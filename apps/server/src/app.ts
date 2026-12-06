@@ -1,0 +1,69 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
+import { secureHeaders } from "hono/secure-headers";
+
+import type { AppDeps, AppEnv } from "./context";
+import { errorBody, handleError } from "./lib/errors";
+import { rateLimit } from "./lib/rate-limit";
+import { loadSession } from "./middleware/auth";
+import { healthRoutes } from "./modules/health/routes";
+import { adminUserRoutes, meRoutes } from "./modules/users/routes";
+
+const MAX_BODY_BYTES = 100 * 1024;
+
+export interface AppOptions {
+	corsOrigin: string;
+	logRequests?: boolean;
+	rateLimitPerMinute?: number;
+}
+
+export function createApp(deps: AppDeps, options: AppOptions) {
+	const app = new Hono<AppEnv>();
+
+	if (options.logRequests ?? true) {
+		app.use(logger());
+	}
+	app.use(secureHeaders());
+	app.use(
+		"/*",
+		cors({
+			allowHeaders: ["Content-Type", "Authorization"],
+			allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+			credentials: true,
+			origin: options.corsOrigin,
+		})
+	);
+	app.use(
+		bodyLimit({
+			maxSize: MAX_BODY_BYTES,
+			onError: (c) =>
+				c.json(errorBody("BAD_REQUEST", "Request body too large"), 413),
+		})
+	);
+	app.use(async (c, next) => {
+		c.set("deps", deps);
+		await next();
+	});
+
+	app.on(["POST", "GET"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
+
+	const api = new Hono<AppEnv>()
+		.use(
+			rateLimit({ max: options.rateLimitPerMinute ?? 300, windowMs: 60_000 })
+		)
+		.use(loadSession)
+		.route("/health", healthRoutes)
+		.route("/me", meRoutes)
+		.route("/admin/users", adminUserRoutes);
+
+	app.route("/api/v1", api);
+
+	app.notFound((c) => c.json(errorBody("NOT_FOUND", "Route not found"), 404));
+	app.onError(handleError);
+
+	return app;
+}
+
+export type ApiApp = ReturnType<typeof createApp>;

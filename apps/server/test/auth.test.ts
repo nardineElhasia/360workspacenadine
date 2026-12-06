@@ -1,0 +1,344 @@
+import { createAuth } from "@360workspacenadine/auth";
+import type { Database } from "@360workspacenadine/db";
+import { user } from "@360workspacenadine/db/schema/auth";
+import { auditLogs, notifications } from "@360workspacenadine/db/schema/system";
+import { resetTestDatabase } from "@360workspacenadine/db/testing";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { type ApiApp, createApp } from "../src/app";
+
+const API_TEST_DATABASE = "workspace360_api_test";
+const ORIGIN = "http://localhost:3001";
+const PASSWORD = "correct-horse-battery";
+const config = {
+	// Test-only value; never used outside this throwaway database.
+	BETTER_AUTH_SECRET: "test-secret-for-integration-tests-only-0123456789",
+	BETTER_AUTH_URL: "http://localhost:3000",
+	CORS_ORIGIN: ORIGIN,
+};
+
+let db: Database;
+let app: ApiApp;
+let counter = 0;
+
+type Role = "admin" | "receptionist" | "subscriber";
+
+interface Account {
+	cookie: string;
+	id: string;
+}
+
+const cookieHeader = (response: Response) =>
+	response.headers
+		.getSetCookie()
+		.map((cookie) => cookie.split(";")[0])
+		.join("; ");
+
+function request(path: string, init: RequestInit & { cookie?: string } = {}) {
+	const headers = new Headers(init.headers);
+	headers.set("Origin", ORIGIN);
+	if (init.cookie) {
+		headers.set("Cookie", init.cookie);
+	}
+	if (init.body) {
+		headers.set("Content-Type", "application/json");
+	}
+	return app.request(path, { ...init, headers });
+}
+
+function signUpRequest(body: Record<string, unknown>) {
+	counter += 1;
+	return request("/api/auth/sign-up/email", {
+		body: JSON.stringify({
+			email: `user${counter}@example.test`,
+			name: `User ${counter}`,
+			password: PASSWORD,
+			phone: `+21891${String(counter).padStart(7, "0")}`,
+			...body,
+		}),
+		method: "POST",
+	});
+}
+
+async function signUp(
+	role: Role = "subscriber",
+	approval: "pending" | "approved" | "rejected" = "pending"
+): Promise<Account> {
+	const response = await signUpRequest({});
+	expect(response.status).toBe(200);
+	const { user: created } = (await response.json()) as { user: { id: string } };
+	if (role !== "subscriber" || approval !== "pending") {
+		await db
+			.update(user)
+			.set({ approvalStatus: approval, role })
+			.where(eq(user.id, created.id));
+	}
+	return { cookie: cookieHeader(response), id: created.id };
+}
+
+const errorCode = async (response: Response) =>
+	((await response.json()) as { error: { code: string } }).error.code;
+
+beforeAll(async () => {
+	db = await resetTestDatabase(API_TEST_DATABASE);
+	const auth = createAuth(config, db, [], { rateLimit: false });
+	app = createApp(
+		{ auth, db },
+		{ corsOrigin: ORIGIN, logRequests: false, rateLimitPerMinute: 10_000 }
+	);
+});
+
+afterAll(async () => {
+	await db.$client.end();
+});
+
+describe("platform", () => {
+	it("reports health", async () => {
+		const response = await request("/api/v1/health");
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ database: "up", status: "ok" });
+	});
+
+	it("returns JSON 404 for unknown routes", async () => {
+		const response = await request("/api/v1/nope");
+		expect(response.status).toBe(404);
+		expect(await errorCode(response)).toBe("NOT_FOUND");
+	});
+
+	it("sets security headers", async () => {
+		const response = await request("/api/v1/health");
+		expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+		expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+	});
+
+	it("rate limits per client", async () => {
+		const auth = createAuth(config, db, [], { rateLimit: false });
+		const limited = createApp(
+			{ auth, db },
+			{ corsOrigin: ORIGIN, logRequests: false, rateLimitPerMinute: 2 }
+		);
+		const statuses: number[] = [];
+		for (const _ of [1, 2, 3]) {
+			// biome-ignore lint/performance/noAwaitInLoops: requests must be sequential to hit the limit.
+			const response = await limited.request("/api/v1/health");
+			statuses.push(response.status);
+		}
+		expect(statuses).toEqual([200, 200, 429]);
+	});
+});
+
+describe("registration", () => {
+	it("creates pending subscribers", async () => {
+		const account = await signUp();
+		const response = await request("/api/v1/me", { cookie: account.cookie });
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({
+			approvalStatus: "pending",
+			role: "subscriber",
+		});
+	});
+
+	it("rejects role and approval injected by the client", async () => {
+		const response = await signUpRequest({
+			approvalStatus: "approved",
+			role: "admin",
+		});
+		expect(response.status).toBe(400);
+		const [row] = await db
+			.select({ id: user.id })
+			.from(user)
+			.where(eq(user.email, `user${counter}@example.test`));
+		expect(row).toBeUndefined();
+	});
+
+	it("requires a valid phone number", async () => {
+		const missing = await signUpRequest({ phone: undefined });
+		expect(missing.status).toBe(400);
+		const invalid = await signUpRequest({ phone: "call me" });
+		expect(invalid.status).toBe(400);
+	});
+
+	it("normalizes phone numbers", async () => {
+		const response = await signUpRequest({ phone: "+218 92-1234567" });
+		expect(response.status).toBe(200);
+		const { user: created } = (await response.json()) as {
+			user: { id: string };
+		};
+		const [row] = await db
+			.select({ phone: user.phone })
+			.from(user)
+			.where(eq(user.id, created.id));
+		expect(row?.phone).toBe("+218921234567");
+	});
+
+	it("rejects a duplicate phone number", async () => {
+		const first = await signUpRequest({ phone: "+218930000001" });
+		expect(first.status).toBe(200);
+		const second = await signUpRequest({ phone: "+218930000001" });
+		expect(second.ok).toBe(false);
+	});
+});
+
+describe("authorization", () => {
+	it("rejects anonymous requests", async () => {
+		const response = await request("/api/v1/me");
+		expect(response.status).toBe(401);
+		expect(await errorCode(response)).toBe("UNAUTHENTICATED");
+	});
+
+	it("blocks pending users from protected actions", async () => {
+		const account = await signUp();
+		const response = await request("/api/v1/me", {
+			body: JSON.stringify({ name: "New Name" }),
+			cookie: account.cookie,
+			method: "PATCH",
+		});
+		expect(response.status).toBe(403);
+		expect(await errorCode(response)).toBe("ACCOUNT_NOT_APPROVED");
+	});
+
+	it("blocks subscribers from admin routes", async () => {
+		const account = await signUp("subscriber", "approved");
+		const response = await request("/api/v1/admin/users", {
+			cookie: account.cookie,
+		});
+		expect(response.status).toBe(403);
+		expect(await errorCode(response)).toBe("FORBIDDEN");
+	});
+
+	it("blocks banned users", async () => {
+		const account = await signUp("admin", "approved");
+		await db.update(user).set({ banned: true }).where(eq(user.id, account.id));
+		const response = await request("/api/v1/admin/users", {
+			cookie: account.cookie,
+		});
+		expect(response.status).toBe(403);
+	});
+
+	it("lets receptionists list users but not decide approvals", async () => {
+		const receptionist = await signUp("receptionist", "approved");
+		const pending = await signUp();
+		const list = await request("/api/v1/admin/users", {
+			cookie: receptionist.cookie,
+		});
+		expect(list.status).toBe(200);
+		const decide = await request(`/api/v1/admin/users/${pending.id}/approve`, {
+			cookie: receptionist.cookie,
+			method: "POST",
+		});
+		expect(decide.status).toBe(403);
+	});
+});
+
+describe("approval workflow", () => {
+	it("approves a pending subscriber with notification and audit", async () => {
+		const admin = await signUp("admin", "approved");
+		const pending = await signUp();
+		const response = await request(
+			`/api/v1/admin/users/${pending.id}/approve`,
+			{
+				body: JSON.stringify({ reason: "Documents verified" }),
+				cookie: admin.cookie,
+				method: "POST",
+			}
+		);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ approvalStatus: "approved" });
+
+		const notes = await db
+			.select({ type: notifications.type })
+			.from(notifications)
+			.where(eq(notifications.userId, pending.id));
+		expect(notes).toEqual([{ type: "account_approved" }]);
+
+		const audit = await db
+			.select({ action: auditLogs.action, actorId: auditLogs.actorId })
+			.from(auditLogs)
+			.where(eq(auditLogs.entityId, pending.id));
+		expect(audit).toEqual([{ action: "user.approve", actorId: admin.id }]);
+
+		const me = await request("/api/v1/me", {
+			body: JSON.stringify({ locale: "en" }),
+			cookie: pending.cookie,
+			method: "PATCH",
+		});
+		expect(me.status).toBe(200);
+
+		const again = await request(`/api/v1/admin/users/${pending.id}/approve`, {
+			cookie: admin.cookie,
+			method: "POST",
+		});
+		expect(again.status).toBe(409);
+	});
+
+	it("rejects, then allows a later approval", async () => {
+		const admin = await signUp("admin", "approved");
+		const pending = await signUp();
+		const reject = await request(`/api/v1/admin/users/${pending.id}/reject`, {
+			cookie: admin.cookie,
+			method: "POST",
+		});
+		expect(reject.status).toBe(200);
+		const approve = await request(`/api/v1/admin/users/${pending.id}/approve`, {
+			cookie: admin.cookie,
+			method: "POST",
+		});
+		expect(approve.status).toBe(200);
+	});
+
+	it("returns 404 for unknown users", async () => {
+		const admin = await signUp("admin", "approved");
+		const response = await request("/api/v1/admin/users/missing/approve", {
+			cookie: admin.cookie,
+			method: "POST",
+		});
+		expect(response.status).toBe(404);
+	});
+
+	it("paginates and filters the user list", async () => {
+		const admin = await signUp("admin", "approved");
+		await signUp();
+		await signUp();
+		const first = await request(
+			"/api/v1/admin/users?approval=pending&limit=1",
+			{ cookie: admin.cookie }
+		);
+		expect(first.status).toBe(200);
+		const page = (await first.json()) as {
+			items: { approvalStatus: string; id: string }[];
+			nextCursor: string | null;
+		};
+		expect(page.items).toHaveLength(1);
+		expect(page.items[0]?.approvalStatus).toBe("pending");
+		expect(page.nextCursor).toBeTruthy();
+
+		const second = await request(
+			`/api/v1/admin/users?approval=pending&limit=1&cursor=${page.nextCursor}`,
+			{ cookie: admin.cookie }
+		);
+		const next = (await second.json()) as { items: { id: string }[] };
+		expect(next.items[0]?.id).not.toBe(page.items[0]?.id);
+	});
+
+	it("validates input", async () => {
+		const admin = await signUp("admin", "approved");
+		const badLimit = await request("/api/v1/admin/users?limit=0", {
+			cookie: admin.cookie,
+		});
+		expect(badLimit.status).toBe(400);
+		expect(await errorCode(badLimit)).toBe("VALIDATION");
+
+		const badCursor = await request("/api/v1/admin/users?cursor=@@", {
+			cookie: admin.cookie,
+		});
+		expect(badCursor.status).toBe(400);
+
+		const unknownField = await request("/api/v1/me", {
+			body: JSON.stringify({ role: "admin" }),
+			cookie: admin.cookie,
+			method: "PATCH",
+		});
+		expect(unknownField.status).toBe(400);
+	});
+});
