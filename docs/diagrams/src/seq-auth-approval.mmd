@@ -1,0 +1,35 @@
+---
+title: "Authentication and approval (implemented, Phase 3)"
+---
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant W as Web app
+    participant BA as Better Auth
+    participant API as Hono API
+    participant DB as PostgreSQL
+    actor A as Administrator
+
+    V->>W: Sign-up form (name, email, phone, password)
+    W->>BA: POST /api/auth/sign-up/email
+    BA->>BA: Hook validates and normalizes phone and locale
+    Note over BA: role and approvalStatus in the body are refused (400)
+    BA->>DB: INSERT user (role subscriber, approval pending)
+    DB-->>BA: ok (unique email and phone)
+    BA-->>W: Session cookie (httpOnly, sameSite lax)
+    W->>API: GET /api/v1/me
+    API-->>W: approvalStatus pending
+    V->>API: Any protected action
+    API-->>V: 403 ACCOUNT_NOT_APPROVED
+
+    A->>API: GET /api/v1/admin/users?approval=pending
+    API->>API: Guard: approved, not banned, user:list
+    API-->>A: Page of pending users + nextCursor
+    A->>API: POST /api/v1/admin/users/{id}/approve
+    API->>API: Guard: user:update (admin only)
+    API->>DB: BEGIN
+    API->>DB: UPDATE user SET approval approved WHERE status allows
+    API->>DB: INSERT notification account_approved
+    API->>DB: INSERT audit_logs user.approve
+    API->>DB: COMMIT
+    API-->>A: 200 updated user (409 if already decided)

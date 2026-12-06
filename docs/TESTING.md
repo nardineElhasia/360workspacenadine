@@ -28,7 +28,9 @@ Runs against `workspace360_test` only (refuses any database not ending in `_test
 | One open visit per person | unique violation |
 | Role/phone constraints | invalid role and duplicate phone refused |
 
-Last run: 14/14 passed, 4 consecutive runs (2026-12-06).
+Audit additions: overlapping live subscriptions refused, back-to-back renewal allowed, booking with someone else's subscription refused, booking charged once and only to its own subscription, peak-concurrency capacity, visit linked only to own booking.
+
+Last run: 19/19 passed, 3 consecutive runs (2026-12-06).
 
 ## API integration suite (`apps/server/test/auth.test.ts`)
 

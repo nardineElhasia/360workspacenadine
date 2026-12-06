@@ -1,0 +1,26 @@
+---
+title: "Deployment target (planned, Phase 10, not deployed; needs approval)"
+---
+flowchart TB
+    classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
+    classDef ext fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+
+    U["Browsers"]:::ext
+    DEVS["Access devices on site LAN or VPN"]:::ext
+
+    subgraph VM["One cloud VM (Docker Compose)"]
+        CADDY["Caddy reverse proxy<br/>TLS, HSTS, one domain"]:::planned
+        WEBC["web container<br/>Next.js server"]:::planned
+        APIC["api container<br/>Hono on Node"]:::planned
+        PGC[("postgres container<br/>PostgreSQL 18, private network only")]:::store
+        BK["Nightly pg_dump + off-site copy"]:::planned
+    end
+
+    U -->|HTTPS 443| CADDY
+    DEVS -->|HTTPS + device key| CADDY
+    CADDY -->|"/ pages"| WEBC
+    CADDY -->|"/api"| APIC
+    WEBC --> APIC
+    APIC --> PGC
+    PGC --> BK

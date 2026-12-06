@@ -1,0 +1,38 @@
+---
+title: "Use cases by role (solid = implemented, dashed = planned)"
+---
+flowchart LR
+    classDef actor fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+
+    V(["Visitor"]):::actor
+    S(["Subscriber"]):::actor
+    R(["Receptionist"]):::actor
+    A(["Administrator"]):::actor
+    D(["Access device"]):::actor
+
+    subgraph SYS["360 Space system"]
+        UC1(["Register with name, phone, email"]):::done
+        UC2(["Sign in, view approval status"]):::done
+        UC3(["Approve or reject registrations"]):::done
+        UC4(["List and search users"]):::done
+        UC5(["Manage plans, spaces, policies, settings"]):::planned
+        UC6(["Create, activate, renew, suspend subscription"]):::planned
+        UC7(["Record payment or refund"]):::planned
+        UC8(["Book space, cancel before deadline"]):::planned
+        UC9(["Walk-in booking at reception"]):::planned
+        UC10(["Show dynamic QR (30 s)"]):::planned
+        UC11(["Scan QR to check in or out"]):::planned
+        UC12(["Manual check-in fallback"]):::planned
+        UC13(["Record meeting or printing usage"]):::planned
+        UC14(["Receive in-app notifications"]):::planned
+        UC15(["Reports, occupancy, audit log"]):::planned
+        UC16(["Register walk-in visitor"]):::planned
+    end
+
+    V --> UC1
+    S --> UC2 & UC8 & UC10 & UC14
+    R --> UC2 & UC4 & UC16 & UC9 & UC12 & UC13
+    A --> UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC15
+    D --> UC11

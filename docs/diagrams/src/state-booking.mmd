@@ -1,0 +1,18 @@
+---
+title: "Booking states (enum booking_status)"
+---
+stateDiagram-v2
+    [*] --> confirmed: created by subscriber or reception
+    confirmed --> checked_in: check-in (QR or manual)
+    confirmed --> cancelled: subscriber before deadline, or staff
+    confirmed --> no_show: start + grace passed without check-in (job)
+    checked_in --> completed: checked out before the end
+    checked_in --> expired: end time reached while still inside (job, after 15-min alert)
+    cancelled --> [*]
+    no_show --> [*]
+    completed --> [*]
+    expired --> [*]
+    note right of confirmed
+        confirmed and checked_in count
+        towards capacity and overlap
+    end note

@@ -1,0 +1,40 @@
+---
+title: "System architecture (C4 container level)"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
+    classDef person fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+
+    subgraph People["People"]
+        SUB["Subscriber<br/>(phone browser)"]:::person
+        REC["Receptionist<br/>(desk browser)"]:::person
+        ADM["Administrator"]:::person
+    end
+    DEV["Access devices<br/>scanner, door, turnstile<br/>simulator until hardware is verified"]:::planned
+
+    subgraph WEB["apps/web : Next.js App Router"]
+        AUTHUI["Sign-in / sign-up<br/>approval status"]:::done
+        APPUI["Subscriber, reception and admin screens<br/>AR/EN, light/dark"]:::planned
+    end
+
+    subgraph API["apps/server : Hono REST API /api/v1"]
+        MW["Middleware<br/>secure headers, CORS, body limit,<br/>rate limit, session, permission guard"]:::done
+        BA["Better Auth /api/auth<br/>email + password, admin plugin"]:::done
+        USERS["users + health modules"]:::done
+        SUBS["subscriptions + payments + credits"]:::planned
+        BOOK["spaces + bookings"]:::planned
+        ACC["access: QR, scan, manual check-in"]:::planned
+        NOTE["notifications + reports + settings"]:::planned
+        JOBS["scheduled jobs<br/>expiry, 15-min alert, renewal, cleanup"]:::planned
+    end
+
+    PG[("PostgreSQL 18<br/>18 tables, constraints,<br/>triggers, exclusion constraints")]:::store
+
+    SUB & REC & ADM -->|HTTPS| WEB
+    WEB -->|JSON + session cookie| MW
+    DEV -.->|device API key| MW
+    MW --> BA & USERS & SUBS & BOOK & ACC & NOTE
+    JOBS -.-> SUBS & BOOK & NOTE
+    BA & USERS & SUBS & BOOK & ACC & NOTE -->|Drizzle, transactions| PG

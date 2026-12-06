@@ -36,7 +36,9 @@
       "!packages/db/src/env.ts",
       "!packages/db/src/migrations",
       "!.agents",
-      "!.claude"
+      "!.claude",
+      "!docs/diagrams/index.html",
+      "!docs/diagrams/svg"
     ]
   },
   "formatter": {

@@ -1,0 +1,92 @@
+---
+title: "Physical ERD: Authentication (generated from PostgreSQL)"
+---
+erDiagram
+
+  user {
+    text approval_status
+    timestamptz ban_expires "null"
+    bool banned
+    text ban_reason "null"
+    timestamptz created_at
+    text email UK
+    bool email_verified
+    text id PK
+    text image "null"
+    text locale
+    text name
+    text phone UK
+    text role
+    timestamptz updated_at
+  }
+  session {
+    timestamptz created_at
+    timestamptz expires_at
+    text id PK
+    text impersonated_by "null"
+    text ip_address "null"
+    text token UK
+    timestamptz updated_at
+    text user_agent "null"
+    text user_id FK
+  }
+  account {
+    text access_token "null"
+    timestamptz access_token_expires_at "null"
+    text account_id
+    timestamptz created_at
+    text id PK
+    text id_token "null"
+    text password "null"
+    text provider_id
+    text refresh_token "null"
+    timestamptz refresh_token_expires_at "null"
+    text scope "null"
+    timestamptz updated_at
+    text user_id FK
+  }
+  verification {
+    timestamptz created_at
+    timestamptz expires_at
+    text id PK
+    text identifier
+    timestamptz updated_at
+    text value
+  }
+  audit_logs {
+  }
+  bookings {
+  }
+  credit_ledger {
+  }
+  devices {
+  }
+  notifications {
+  }
+  payments {
+  }
+  qr_tokens {
+  }
+  subscriptions {
+  }
+  system_settings {
+  }
+  visits {
+  }
+  user ||--o{ account : "user_id"
+  user |o--o{ audit_logs : "actor_id"
+  user |o--o{ bookings : "cancelled_by"
+  user |o--o{ bookings : "created_by"
+  user ||--o{ bookings : "user_id"
+  user |o--o{ credit_ledger : "actor_id"
+  user |o--o{ devices : "created_by"
+  user ||--o{ notifications : "user_id"
+  user ||--o{ payments : "received_by"
+  user ||--o{ qr_tokens : "user_id"
+  user ||--o{ session : "user_id"
+  user |o--o{ subscriptions : "created_by"
+  user ||--o{ subscriptions : "user_id"
+  user |o--o{ system_settings : "updated_by"
+  user |o--o{ visits : "checked_in_by"
+  user |o--o{ visits : "checked_out_by"
+  user ||--o{ visits : "user_id"

@@ -1,0 +1,32 @@
+---
+title: "Booking a space (planned, Phase 5; database rules already enforced)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber
+    participant API as Hono API (bookings service)
+    participant DB as PostgreSQL
+
+    S->>API: POST /api/v1/bookings (spaceId, startsAt, endsAt)
+    API->>API: Zod validation, approved user, booking:create-own
+    API->>DB: BEGIN
+    API->>DB: SELECT current subscription FOR UPDATE
+    API->>API: Check space-type policy (slot size, min and max, advance days, opening hours)
+    API->>API: Check plan limit (max active bookings) while the row is locked
+    API->>DB: INSERT booking (subscription_id = own subscription)
+    Note over DB: Trigger locks the space row and checks peak concurrency against capacity
+    Note over DB: Exclusion constraint blocks the same person's overlapping bookings
+    opt Space type consumes meeting minutes
+        API->>DB: INSERT credit_ledger usage (negative delta, booking_id)
+        Note over DB: Balance trigger refuses a negative balance and a unique index stops double charging
+    end
+    API->>DB: INSERT notification booking_confirmed and audit entry
+    API->>DB: COMMIT
+    API-->>S: 201 booking
+    alt Space full or overlapping booking
+        DB-->>API: 23P01 bookings_capacity or bookings_no_user_overlap
+        API-->>S: 409 BOOKING_CAPACITY or BOOKING_OVERLAP
+    else Not enough credit
+        DB-->>API: 23514 credit_ledger_balance
+        API-->>S: 409 INSUFFICIENT_CREDIT
+    end

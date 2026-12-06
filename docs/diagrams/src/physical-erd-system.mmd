@@ -1,0 +1,35 @@
+---
+title: "Physical ERD: Notifications, audit and settings (generated from PostgreSQL)"
+---
+erDiagram
+
+  notifications {
+    timestamptz created_at
+    jsonb data
+    uuid id PK
+    timestamptz read_at "null"
+    notification_type type
+    text user_id FK
+  }
+  audit_logs {
+    text action
+    text actor_id FK "null"
+    timestamptz created_at
+    jsonb data "null"
+    text entity_id "null"
+    text entity_type
+    int8 id PK
+    text ip_address "null"
+    uuid request_id "null"
+  }
+  system_settings {
+    text key PK
+    timestamptz updated_at
+    text updated_by FK "null"
+    jsonb value
+  }
+  user {
+  }
+  user |o--o{ audit_logs : "actor_id"
+  user ||--o{ notifications : "user_id"
+  user |o--o{ system_settings : "updated_by"

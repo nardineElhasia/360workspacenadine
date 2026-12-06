@@ -1,0 +1,70 @@
+---
+title: "Physical ERD overview (generated from PostgreSQL)"
+---
+erDiagram
+
+  account {
+  }
+  audit_logs {
+  }
+  bookings {
+  }
+  credit_ledger {
+  }
+  devices {
+  }
+  notifications {
+  }
+  payments {
+  }
+  plan_credits {
+  }
+  plans {
+  }
+  qr_tokens {
+  }
+  session {
+  }
+  space_types {
+  }
+  spaces {
+  }
+  subscriptions {
+  }
+  system_settings {
+  }
+  user {
+  }
+  verification {
+  }
+  visits {
+  }
+  user ||--o{ account : "user_id"
+  user |o--o{ audit_logs : "actor_id"
+  user |o--o{ bookings : "cancelled_by"
+  user |o--o{ bookings : "created_by"
+  spaces ||--o{ bookings : "space_id"
+  subscriptions |o--o{ bookings : "subscription_id, user_id"
+  user ||--o{ bookings : "user_id"
+  user |o--o{ credit_ledger : "actor_id"
+  bookings |o--o{ credit_ledger : "booking_id, subscription_id"
+  subscriptions ||--o{ credit_ledger : "subscription_id"
+  user |o--o{ devices : "created_by"
+  user ||--o{ notifications : "user_id"
+  user ||--o{ payments : "received_by"
+  subscriptions ||--o{ payments : "subscription_id"
+  plans ||--o{ plan_credits : "plan_id"
+  devices |o--o{ qr_tokens : "redeemed_device_id"
+  user ||--o{ qr_tokens : "user_id"
+  user ||--o{ session : "user_id"
+  space_types ||--o{ spaces : "space_type_id"
+  user |o--o{ subscriptions : "created_by"
+  plans ||--o{ subscriptions : "plan_id"
+  subscriptions |o--o| subscriptions : "renewed_from_id"
+  user ||--o{ subscriptions : "user_id"
+  user |o--o{ system_settings : "updated_by"
+  bookings |o--o{ visits : "booking_id, user_id"
+  devices |o--o{ visits : "check_in_device_id"
+  user |o--o{ visits : "checked_in_by"
+  user |o--o{ visits : "checked_out_by"
+  user ||--o{ visits : "user_id"

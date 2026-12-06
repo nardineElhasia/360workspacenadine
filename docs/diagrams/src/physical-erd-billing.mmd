@@ -1,0 +1,61 @@
+---
+title: "Physical ERD: Subscriptions and credits (generated from PostgreSQL)"
+---
+erDiagram
+
+  subscriptions {
+    bool auto_renew
+    timestamptz cancelled_at "null"
+    text created_by FK "null"
+    timestamptz ends_at
+    uuid id PK
+    uuid plan_id FK
+    jsonb plan_snapshot
+    int4 price_dirham
+    timestamptz starts_at
+    subscription_status status
+    timestamptz suspended_at "null"
+    text user_id FK
+    timestamptz created_at
+    timestamptz updated_at
+    uuid renewed_from_id UK, FK "null"
+  }
+  payments {
+    int4 amount_dirham
+    timestamptz created_at
+    uuid id PK
+    payment_kind kind
+    payment_method method
+    text note "null"
+    timestamptz received_at
+    text received_by FK
+    text reference "null"
+    uuid subscription_id FK
+  }
+  credit_ledger {
+    text actor_id FK "null"
+    uuid booking_id FK "null"
+    timestamptz created_at
+    credit_type credit_type
+    int4 delta
+    int8 id PK
+    text note "null"
+    ledger_reason reason
+    uuid subscription_id FK
+  }
+  bookings {
+  }
+  user {
+  }
+  plans {
+  }
+  subscriptions |o--o{ bookings : "subscription_id, user_id"
+  user |o--o{ credit_ledger : "actor_id"
+  bookings |o--o{ credit_ledger : "booking_id, subscription_id"
+  subscriptions ||--o{ credit_ledger : "subscription_id"
+  user ||--o{ payments : "received_by"
+  subscriptions ||--o{ payments : "subscription_id"
+  user |o--o{ subscriptions : "created_by"
+  plans ||--o{ subscriptions : "plan_id"
+  subscriptions |o--o| subscriptions : "renewed_from_id"
+  user ||--o{ subscriptions : "user_id"

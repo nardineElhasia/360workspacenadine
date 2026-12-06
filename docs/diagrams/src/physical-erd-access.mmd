@@ -1,0 +1,49 @@
+---
+title: "Physical ERD: Access control (generated from PostgreSQL)"
+---
+erDiagram
+
+  devices {
+    text api_key_hash UK
+    timestamptz created_at
+    text created_by FK "null"
+    uuid id PK
+    bool is_active
+    device_kind kind
+    timestamptz last_seen_at "null"
+    text name
+    timestamptz revoked_at "null"
+  }
+  qr_tokens {
+    timestamptz expires_at
+    uuid id PK
+    timestamptz issued_at
+    timestamptz redeemed_at "null"
+    uuid redeemed_device_id FK "null"
+    text token_hash UK
+    text user_id FK
+  }
+  visits {
+    uuid booking_id FK "null"
+    timestamptz checked_in_at
+    text checked_in_by FK "null"
+    timestamptz checked_out_at "null"
+    text checked_out_by FK "null"
+    uuid check_in_device_id FK "null"
+    access_method check_in_method
+    access_method check_out_method "null"
+    uuid id PK
+    text user_id FK
+  }
+  user {
+  }
+  bookings {
+  }
+  user |o--o{ devices : "created_by"
+  devices |o--o{ qr_tokens : "redeemed_device_id"
+  user ||--o{ qr_tokens : "user_id"
+  bookings |o--o{ visits : "booking_id, user_id"
+  devices |o--o{ visits : "check_in_device_id"
+  user |o--o{ visits : "checked_in_by"
+  user |o--o{ visits : "checked_out_by"
+  user ||--o{ visits : "user_id"

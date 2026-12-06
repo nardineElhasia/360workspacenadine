@@ -7,6 +7,7 @@ Last update: 2026-12-06
 | 1 Foundation audit | ✅ Done | Lint/types/build clean, Lefthook installed, scope renamed (commit 59baff0) |
 | 2 Architecture and database | ✅ Done | 18 tables, 3 migrations, seed, 14 DB integrity tests passing |
 | 3 Authentication and authorization | ✅ Done | Approval gate, role guards, admin approval API, 19 API tests |
+| Audit Architecture and database | ✅ Done | 16 findings (0 critical), 9 fixed, migration `audit_integrity`, 20 diagrams; F4 awaits business decision |
 | 4 Subscription management | ⏳ Next | |
 | 5 Space and booking engine | ☐ | |
 | 6 Attendance and access control | ☐ | |

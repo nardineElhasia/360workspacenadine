@@ -1,0 +1,124 @@
+---
+title: "Logical ERD (keys and main attributes, DBMS-independent)"
+---
+erDiagram
+    USER {
+        string id PK
+        string email UK
+        string phone UK
+        string role "admin | receptionist | subscriber"
+        string approval_status "pending | approved | rejected"
+        string locale "ar | en"
+    }
+    PLAN {
+        uuid id PK
+        string code UK
+        int price_dirham
+        string billing_unit "day | month"
+        int duration_days
+        int max_active_bookings "optional"
+    }
+    PLAN_CREDIT {
+        uuid plan_id PK, FK
+        string credit_type PK "meeting_minutes | printing_pages"
+        int amount
+    }
+    SUBSCRIPTION {
+        uuid id PK
+        string user_id FK
+        uuid plan_id FK
+        uuid renewed_from_id FK, UK "optional"
+        json plan_snapshot "price and allowances at purchase"
+        int price_dirham
+        datetime starts_at
+        datetime ends_at
+        string status
+    }
+    PAYMENT {
+        uuid id PK
+        uuid subscription_id FK
+        int amount_dirham
+        string kind "payment | refund"
+        string received_by FK
+    }
+    CREDIT_LEDGER {
+        bigint id PK
+        uuid subscription_id FK
+        uuid booking_id FK "optional, same subscription"
+        string credit_type
+        int delta "non-zero, balance never negative"
+        string reason
+    }
+    SPACE_TYPE {
+        uuid id PK
+        string code UK
+        string booking_mode "daily | slot"
+        int cancellation_deadline_minutes
+    }
+    SPACE {
+        uuid id PK
+        string code UK
+        uuid space_type_id FK
+        int capacity
+    }
+    BOOKING {
+        uuid id PK
+        string user_id FK
+        uuid space_id FK
+        uuid subscription_id FK "optional, booker's own"
+        datetime starts_at
+        datetime ends_at
+        string status
+        string source "self | reception"
+    }
+    DEVICE {
+        uuid id PK
+        string api_key_hash UK
+        string kind
+    }
+    QR_TOKEN {
+        uuid id PK
+        string user_id FK
+        string token_hash UK
+        datetime expires_at
+        datetime redeemed_at "optional, single use"
+    }
+    VISIT {
+        uuid id PK
+        string user_id FK
+        uuid booking_id FK "optional, visitor's own"
+        datetime checked_in_at
+        datetime checked_out_at "optional"
+        string check_in_method "qr | manual"
+    }
+    NOTIFICATION {
+        uuid id PK
+        string user_id FK
+        string type
+        datetime read_at "optional"
+    }
+    AUDIT_LOG {
+        bigint id PK
+        string actor_id FK "optional"
+        string action
+        string entity_type
+        string entity_id
+    }
+    USER ||--o{ SUBSCRIPTION : holds
+    PLAN ||--o{ SUBSCRIPTION : priced_by
+    PLAN ||--o{ PLAN_CREDIT : includes
+    SUBSCRIPTION |o--o| SUBSCRIPTION : renewed_by
+    SUBSCRIPTION ||--o{ PAYMENT : paid_by
+    SUBSCRIPTION ||--o{ CREDIT_LEDGER : balance
+    SPACE_TYPE ||--o{ SPACE : classifies
+    USER ||--o{ BOOKING : books
+    SPACE ||--o{ BOOKING : reserved
+    SUBSCRIPTION |o--o{ BOOKING : covers
+    BOOKING |o--o{ CREDIT_LEDGER : charged
+    USER ||--o{ QR_TOKEN : issued
+    DEVICE |o--o{ QR_TOKEN : redeemed_at
+    USER ||--o{ VISIT : visits
+    BOOKING |o--o{ VISIT : attended
+    DEVICE |o--o{ VISIT : recorded
+    USER ||--o{ NOTIFICATION : receives
+    USER |o--o{ AUDIT_LOG : acts

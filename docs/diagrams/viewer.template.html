@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta content="width=device-width, initial-scale=1" name="viewport">
+		<title>360 Space · Architecture diagrams</title>
+		<style>
+		:root {
+			--bg: #f6f7f9;
+			--panel: #ffffff;
+			--text: #1d2330;
+			--muted: #5d6675;
+			--line: #dde1e7;
+			--accent: #1a56db;
+			--accent-soft: #e8f0fe;
+			--stage: #ffffff;
+			color-scheme: light dark;
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--bg: #12151b;
+				--panel: #1a1f27;
+				--text: #e6e9ef;
+				--muted: #9aa3b2;
+				--line: #2c333e;
+				--accent: #7aa7ff;
+				--accent-soft: #1f2b44;
+				--stage: #f4f5f7;
+			}
+		}
+		* {
+			box-sizing: border-box;
+		}
+		.sr {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			white-space: nowrap;
+			clip: rect(0 0 0 0);
+		}
+		html,
+		body {
+			height: 100%;
+			margin: 0;
+		}
+		body {
+			display: grid;
+			grid-template-areas: "nav head" "nav main";
+			grid-template-rows: auto 1fr;
+			grid-template-columns: 280px 1fr;
+			font:
+				14px / 1.45 system-ui,
+				-apple-system,
+				"Segoe UI",
+				sans-serif;
+			color: var(--text);
+			background: var(--bg);
+		}
+		header {
+			display: flex;
+			flex-wrap: wrap;
+			grid-area: head;
+			gap: 8px;
+			align-items: center;
+			padding: 10px 14px;
+			background: var(--panel);
+			border-bottom: 1px solid var(--line);
+		}
+		header h1 {
+			margin: 0 auto 0 0;
+			font-size: 16px;
+		}
+		header .status {
+			width: 100%;
+			margin: 0;
+			font-size: 12px;
+			color: var(--muted);
+		}
+		button,
+		a.button {
+			display: inline-flex;
+			align-items: center;
+			min-height: 32px;
+			padding: 5px 10px;
+			font: inherit;
+			color: var(--text);
+			text-decoration: none;
+			cursor: pointer;
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 6px;
+		}
+		button:hover,
+		a.button:hover {
+			border-color: var(--accent);
+		}
+		button:focus-visible,
+		a:focus-visible,
+		input:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
+		}
+		nav {
+			grid-area: nav;
+			padding: 12px;
+			overflow: auto;
+			background: var(--panel);
+			border-right: 1px solid var(--line);
+		}
+		nav .brand {
+			margin: 0 0 10px;
+			font-weight: 600;
+		}
+		nav input {
+			width: 100%;
+			padding: 7px 9px;
+			margin-bottom: 8px;
+			color: var(--text);
+			background: var(--bg);
+			border: 1px solid var(--line);
+			border-radius: 6px;
+		}
+		nav h2 {
+			margin: 14px 0 4px;
+			font-size: 11px;
+			color: var(--muted);
+			text-transform: uppercase;
+			letter-spacing: 0.06em;
+		}
+		nav ul {
+			padding: 0;
+			margin: 0;
+			list-style: none;
+		}
+		nav a {
+			display: block;
+			padding: 6px 8px;
+			color: var(--text);
+			text-decoration: none;
+			border-radius: 6px;
+		}
+		nav a:hover {
+			background: var(--accent-soft);
+		}
+		nav a[aria-current="true"] {
+			font-weight: 600;
+			color: var(--accent);
+			background: var(--accent-soft);
+		}
+		nav a .missing {
+			margin-left: 4px;
+			font-size: 11px;
+			color: #b45309;
+		}
+		main {
+			position: relative;
+			grid-area: main;
+			overflow: hidden;
+		}
+		#stage {
+			position: absolute;
+			inset: 0;
+			overflow: hidden;
+			touch-action: none;
+			cursor: grab;
+			background: var(--stage);
+		}
+		#stage.dragging {
+			cursor: grabbing;
+		}
+		#canvas {
+			position: absolute;
+			top: 0;
+			left: 0;
+			transform-origin: 0 0;
+		}
+		#canvas img {
+			display: block;
+			max-width: none;
+			user-select: none;
+			-webkit-user-drag: none;
+		}
+		#source {
+			position: absolute;
+			inset: 0;
+			display: none;
+			padding: 16px;
+			margin: 0;
+			overflow: auto;
+			font:
+				12px / 1.5 ui-monospace,
+				Menlo,
+				monospace;
+			color: var(--text);
+			white-space: pre;
+			background: var(--panel);
+		}
+		#notice {
+			position: absolute;
+			bottom: 12px;
+			left: 12px;
+			display: none;
+			padding: 6px 10px;
+			color: #5a3b00;
+			background: #fff7e6;
+			border: 1px solid #f0c36d;
+			border-radius: 6px;
+		}
+		#menu {
+			display: none;
+		}
+		@media (max-width: 760px) {
+			body {
+				grid-template-areas: "head" "main";
+				grid-template-columns: 1fr;
+			}
+			nav {
+				position: fixed;
+				inset: 0 25% 0 0;
+				z-index: 10;
+				transform: translateX(-105%);
+				transition: transform 0.2s;
+			}
+			body.nav-open nav {
+				box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+				transform: none;
+			}
+			#menu {
+				display: inline-flex;
+			}
+			header h1 {
+				font-size: 14px;
+			}
+		}
+		@media (prefers-reduced-motion: reduce) {
+			nav {
+				transition: none;
+			}
+		}
+		</style>
+	</head>
+	<body>
+		<nav aria-label="Diagrams" id="nav">
+			<p class="brand">360 Space diagrams</p>
+			<label class="sr" for="filter">Filter</label>
+			<input
+				autocomplete="off"
+				id="filter"
+				placeholder="Filter diagrams…"
+				type="search"
+			>
+			<div id="list"></div>
+		</nav>
+		<header>
+			<button aria-controls="nav" aria-expanded="false" id="menu" type="button">
+				☰
+			</button>
+			<h1 id="title">Diagram</h1>
+			<button
+				aria-label="Previous diagram"
+				id="prev"
+				title="Previous (←)"
+				type="button"
+			>
+				‹
+			</button>
+			<button
+				aria-label="Next diagram"
+				id="next"
+				title="Next (→)"
+				type="button"
+			>
+				›
+			</button>
+			<button
+				aria-label="Zoom out"
+				id="zoom-out"
+				title="Zoom out (-)"
+				type="button"
+			>
+				−
+			</button>
+			<button
+				aria-label="Zoom in"
+				id="zoom-in"
+				title="Zoom in (+)"
+				type="button"
+			>
+				+
+			</button>
+			<button id="fit" title="Fit (0)" type="button">Fit</button>
+			<button id="actual" title="Actual size (1)" type="button">1:1</button>
+			<button
+				aria-pressed="false"
+				id="toggle-source"
+				title="Mermaid source (s)"
+				type="button"
+			>
+				Source
+			</button>
+			<button id="fullscreen" title="Fullscreen (f)" type="button">
+				Fullscreen
+			</button>
+			<a class="button" href="svg/" id="open" rel="noopener" target="_blank"
+				>Open SVG</a
+			>
+			<p class="status" id="status"></p>
+		</header>
+		<main id="main">
+			<div
+				aria-label="Diagram canvas: drag to pan, wheel or pinch to zoom"
+				id="stage"
+				role="img"
+			>
+				<div id="canvas"><img alt="" id="image"></div>
+			</div>
+			<pre id="source"></pre>
+			<p id="notice" role="status">
+				SVG not rendered yet: showing Mermaid source.
+			</p>
+		</main>
+		<script>
+		"use strict";
+		const DIAGRAMS = /*__DIAGRAMS__*/ [];
+		const $ = (id) => document.getElementById(id);
+		const stage = $("stage");
+		const canvas = $("canvas");
+		const image = $("image");
+		const sourceBox = $("source");
+		const view = { scale: 1, x: 0, y: 0 };
+		let index = 0;
+		let showSource = false;
+		const MIN_SCALE = 0.05;
+		const MAX_SCALE = 8;
+
+		function apply() {
+			canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+		}
+		function zoomAt(factor, cx, cy) {
+			const next = Math.min(
+				MAX_SCALE,
+				Math.max(MIN_SCALE, view.scale * factor)
+			);
+			const ratio = next / view.scale;
+			view.x = cx - (cx - view.x) * ratio;
+			view.y = cy - (cy - view.y) * ratio;
+			view.scale = next;
+			apply();
+		}
+		function zoomCenter(factor) {
+			const r = stage.getBoundingClientRect();
+			zoomAt(factor, r.width / 2, r.height / 2);
+		}
+		function fit() {
+			const r = stage.getBoundingClientRect();
+			const w = image.naturalWidth || 1;
+			const h = image.naturalHeight || 1;
+			const pad = 24;
+			view.scale = Math.min(
+				(r.width - pad * 2) / w,
+				(r.height - pad * 2) / h,
+				4
+			);
+			view.x = (r.width - w * view.scale) / 2;
+			view.y = (r.height - h * view.scale) / 2;
+			apply();
+		}
+		function actual() {
+			view.scale = 1;
+			view.x = 24;
+			view.y = 24;
+			apply();
+		}
+		function setSource(on) {
+			showSource = on;
+			$("toggle-source").setAttribute("aria-pressed", String(on));
+			sourceBox.style.display = on ? "block" : "none";
+		}
+		function renderList() {
+			const query = $("filter").value.trim().toLowerCase();
+			const groups = [...new Set(DIAGRAMS.map((d) => d.group))];
+			$("list").innerHTML = groups
+				.map((group) => {
+					const items = DIAGRAMS.map((d, i) => ({ d, i })).filter(
+						({ d }) =>
+							d.group === group && d.title.toLowerCase().includes(query)
+					);
+					if (!items.length) {
+						return "";
+					}
+					return `<h2>${group}</h2><ul>${items
+						.map(
+							({ d, i }) =>
+								`<li><a href="#${d.id}" data-index="${i}" ${i === index ? 'aria-current="true"' : ""}>${d.title}${d.hasSvg ? "" : '<span class="missing">(source only)</span>'}</a></li>`
+						)
+						.join("")}</ul>`;
+				})
+				.join("");
+		}
+		function show(i) {
+			index = (i + DIAGRAMS.length) % DIAGRAMS.length;
+			const d = DIAGRAMS[index];
+			$("title").textContent = d.title;
+			$("status").textContent =
+				`${index + 1} / ${DIAGRAMS.length} · ${d.status}`;
+			document.title = `${d.title} · 360 Space diagrams`;
+			sourceBox.innerHTML = d.source;
+			$("open").href = `svg/${d.id}.svg`;
+			$("open").style.display = d.hasSvg ? "" : "none";
+			$("notice").style.display = d.hasSvg ? "none" : "block";
+			if (d.hasSvg) {
+				image.alt = d.title;
+				image.onload = fit;
+				image.src = `svg/${d.id}.svg`;
+				setSource(showSource);
+			} else {
+				image.removeAttribute("src");
+				setSource(true);
+			}
+			if (location.hash !== `#${d.id}`) {
+				history.replaceState(null, "", `#${d.id}`);
+			}
+			document.body.classList.remove("nav-open");
+			$("menu").setAttribute("aria-expanded", "false");
+			renderList();
+		}
+
+		// Pointer pan and pinch zoom.
+		const pointers = new Map();
+		let pinchDistance = 0;
+		stage.addEventListener("pointerdown", (e) => {
+			stage.setPointerCapture(e.pointerId);
+			pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+			stage.classList.add("dragging");
+		});
+		stage.addEventListener("pointermove", (e) => {
+			const last = pointers.get(e.pointerId);
+			if (!last) {
+				return;
+			}
+			if (pointers.size === 2) {
+				pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+				const [a, b] = [...pointers.values()];
+				const distance = Math.hypot(a.x - b.x, a.y - b.y);
+				if (pinchDistance) {
+					const r = stage.getBoundingClientRect();
+					zoomAt(
+						distance / pinchDistance,
+						(a.x + b.x) / 2 - r.left,
+						(a.y + b.y) / 2 - r.top
+					);
+				}
+				pinchDistance = distance;
+				return;
+			}
+			view.x += e.clientX - last.x;
+			view.y += e.clientY - last.y;
+			pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+			apply();
+		});
+		const release = (e) => {
+			pointers.delete(e.pointerId);
+			pinchDistance = 0;
+			if (!pointers.size) {
+				stage.classList.remove("dragging");
+			}
+		};
+		stage.addEventListener("pointerup", release);
+		stage.addEventListener("pointercancel", release);
+		stage.addEventListener(
+			"wheel",
+			(e) => {
+				e.preventDefault();
+				const r = stage.getBoundingClientRect();
+				zoomAt(
+					Math.exp(-e.deltaY * 0.0015),
+					e.clientX - r.left,
+					e.clientY - r.top
+				);
+			},
+			{ passive: false }
+		);
+		stage.addEventListener("dblclick", fit);
+
+		$("prev").onclick = () => show(index - 1);
+		$("next").onclick = () => show(index + 1);
+		$("zoom-in").onclick = () => zoomCenter(1.25);
+		$("zoom-out").onclick = () => zoomCenter(0.8);
+		$("fit").onclick = fit;
+		$("actual").onclick = actual;
+		$("toggle-source").onclick = () => setSource(!showSource);
+		$("fullscreen").onclick = () => {
+			if (document.fullscreenElement) {
+				document.exitFullscreen();
+			} else {
+				$("main").requestFullscreen?.();
+			}
+		};
+		document.addEventListener("fullscreenchange", () => setTimeout(fit, 50));
+		$("menu").onclick = () => {
+			const open = document.body.classList.toggle("nav-open");
+			$("menu").setAttribute("aria-expanded", String(open));
+		};
+		$("filter").addEventListener("input", renderList);
+		$("list").addEventListener("click", (e) => {
+			const link = e.target.closest("a[data-index]");
+			if (!link) {
+				return;
+			}
+			e.preventDefault();
+			show(Number(link.dataset.index));
+		});
+		document.addEventListener("keydown", (e) => {
+			if (e.target instanceof HTMLInputElement) {
+				return;
+			}
+			const actions = {
+				"-": () => zoomCenter(0.8),
+				"+": () => zoomCenter(1.25),
+				"=": () => zoomCenter(1.25),
+				0: fit,
+				1: actual,
+				ArrowLeft: () => show(index - 1),
+				ArrowRight: () => show(index + 1),
+				f: () => $("fullscreen").click(),
+				s: () => setSource(!showSource),
+			};
+			const action = actions[e.key];
+			if (action) {
+				e.preventDefault();
+				action();
+			}
+		});
+		window.addEventListener("resize", () => {
+			if (image.complete && image.src) {
+				fit();
+			}
+		});
+		window.addEventListener("hashchange", () => {
+			const i = DIAGRAMS.findIndex((d) => `#${d.id}` === location.hash);
+			if (i >= 0 && i !== index) {
+				show(i);
+			}
+		});
+		const start = DIAGRAMS.findIndex((d) => `#${d.id}` === location.hash);
+		show(start >= 0 ? start : 0);
+		</script>
+	</body>
+</html>
