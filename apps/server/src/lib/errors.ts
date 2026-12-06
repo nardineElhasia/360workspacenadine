@@ -1,0 +1,115 @@
+import type { Context } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { ZodError } from "zod";
+
+export type ErrorCode =
+	| "ACCOUNT_NOT_APPROVED"
+	| "BAD_REQUEST"
+	| "BOOKING_CAPACITY"
+	| "BOOKING_OVERLAP"
+	| "CONFLICT"
+	| "FORBIDDEN"
+	| "INTERNAL"
+	| "NOT_FOUND"
+	| "RATE_LIMITED"
+	| "SERVICE_UNAVAILABLE"
+	| "UNAUTHENTICATED"
+	| "VALIDATION";
+
+/** Domain error that maps to an HTTP response; message is safe to show to users. */
+export class AppError extends Error {
+	readonly code: ErrorCode;
+	readonly status: ContentfulStatusCode;
+	readonly details?: unknown;
+
+	constructor(
+		status: ContentfulStatusCode,
+		code: ErrorCode,
+		message: string,
+		details?: unknown,
+		options?: { cause?: unknown }
+	) {
+		super(message, options);
+		this.code = code;
+		this.status = status;
+		this.details = details;
+	}
+}
+
+export const notFound = (what: string) =>
+	new AppError(404, "NOT_FOUND", `${what} not found`);
+
+interface PgLikeError {
+	code?: string;
+	constraint?: string;
+}
+
+const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
+	bookings_capacity: [
+		"BOOKING_CAPACITY",
+		"This space is full for the requested time",
+	],
+	bookings_no_user_overlap: [
+		"BOOKING_OVERLAP",
+		"You already have a booking at that time",
+	],
+};
+
+const PG_CONNECTION_CODES = new Set([
+	"ECONNREFUSED",
+	"57P01",
+	"57P03",
+	"08006",
+]);
+
+/** Translates Postgres errors (possibly wrapped by Drizzle) into AppErrors. */
+export function fromDatabaseError(error: unknown): AppError | null {
+	if (typeof error !== "object" || error === null) {
+		return null;
+	}
+	const wrapped = error as { cause?: PgLikeError };
+	const cause: PgLikeError = wrapped.cause ?? (error as PgLikeError);
+	if (!cause.code) {
+		return null;
+	}
+	const known = cause.constraint && PG_CONSTRAINT_ERRORS[cause.constraint];
+	if (known) {
+		return new AppError(409, known[0], known[1]);
+	}
+	if (cause.code === "23505" || cause.code === "23P01") {
+		return new AppError(409, "CONFLICT", "This conflicts with existing data");
+	}
+	if (PG_CONNECTION_CODES.has(cause.code)) {
+		return new AppError(
+			503,
+			"SERVICE_UNAVAILABLE",
+			"Service temporarily unavailable"
+		);
+	}
+	return null;
+}
+
+export const errorBody = (
+	code: ErrorCode,
+	message: string,
+	details?: unknown
+) => ({ error: { code, details, message } }) as const;
+
+/** Hono onError handler: never leaks internals. */
+export function handleError(error: Error, c: Context) {
+	if (error instanceof ZodError) {
+		return c.json(
+			errorBody("VALIDATION", "Invalid request", error.issues),
+			400
+		);
+	}
+	const appError = error instanceof AppError ? error : fromDatabaseError(error);
+	if (appError) {
+		return c.json(
+			errorBody(appError.code, appError.message, appError.details),
+			appError.status
+		);
+	}
+	console.error(error);
+	return c.json(errorBody("INTERNAL", "Unexpected server error"), 500);
+}

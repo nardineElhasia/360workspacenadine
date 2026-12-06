@@ -17,3 +17,6 @@
 | T13 | 2026-12-06 | Vitest for unit/integration tests | Fast, ESM/TS native, works with the existing stack |
 | T14 | 2026-12-06 | Migrations, generated env files and skill folders excluded from Biome | Generated or third-party; formatting would break checksums or diverge from upstream |
 | T15 | 2026-12-06 | Fix to an applied migration ships as a new migration | Never rewrite applied migrations or reset dev data |
+| T16 | 2026-12-06 | API tests use a separate `workspace360_api_test` database | DB and API suites run in parallel under Turborepo without resetting each other |
+| T17 | 2026-12-06 | No dev seed users with fixed passwords; `admin:create` script instead | Avoid known credentials in the repo; staff are created by an admin and auto-approved |
+| T18 | 2026-12-06 | Phone/locale validated in Better Auth DB hooks as well as Zod routes | `/api/auth/update-user` would otherwise bypass route validation |

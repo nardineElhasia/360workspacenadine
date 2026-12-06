@@ -5,22 +5,24 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { createDb, type Database } from "../src/index";
-import { user } from "../src/schema/auth";
-import { spaces, spaceTypes } from "../src/schema/catalog";
+import { createDb, type Database } from "./index";
+import { user } from "./schema/auth";
+import { spaces, spaceTypes } from "./schema/catalog";
 
 const TEST_DB_SUFFIX = "_test";
 const DEV_DB_SUFFIX_PATTERN = /_(dev|test)$/;
 
 /** Uses TEST_DATABASE_URL, or DATABASE_URL with the database renamed to <name>_test. */
-export function testDatabaseUrl(): string {
+export function testDatabaseUrl(databaseName?: string): string {
 	const explicit = process.env.TEST_DATABASE_URL;
 	const base = process.env.DATABASE_URL;
 	if (!(explicit || base)) {
 		throw new Error("DATABASE_URL or TEST_DATABASE_URL must be set");
 	}
 	const url = new URL(explicit ?? (base as string));
-	if (!explicit) {
+	if (databaseName) {
+		url.pathname = `/${databaseName}`;
+	} else if (!explicit) {
 		url.pathname = `${url.pathname.replace(DEV_DB_SUFFIX_PATTERN, "")}${TEST_DB_SUFFIX}`;
 	}
 	if (!url.pathname.endsWith(TEST_DB_SUFFIX)) {
@@ -30,12 +32,14 @@ export function testDatabaseUrl(): string {
 }
 
 const migrationsFolder = fileURLToPath(
-	new URL("../src/migrations", import.meta.url)
+	new URL("./migrations", import.meta.url)
 );
 
 /** Recreates the public schema of the *_test database and applies all migrations. */
-export async function resetTestDatabase(): Promise<Database> {
-	const db = createDb({ DATABASE_URL: testDatabaseUrl() });
+export async function resetTestDatabase(
+	databaseName?: string
+): Promise<Database> {
+	const db = createDb({ DATABASE_URL: testDatabaseUrl(databaseName) });
 	await db.execute(sql`drop schema if exists public cascade`);
 	await db.execute(sql`drop schema if exists drizzle cascade`);
 	await db.execute(sql`create schema public`);

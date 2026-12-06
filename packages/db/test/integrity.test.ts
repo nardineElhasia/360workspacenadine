@@ -8,7 +8,12 @@ import { user } from "../src/schema/auth";
 import { creditLedger, subscriptions } from "../src/schema/billing";
 import { bookings } from "../src/schema/bookings";
 import { plans } from "../src/schema/catalog";
-import { createSpace, createUser, pgError, resetTestDatabase } from "./helpers";
+import {
+	createSpace,
+	createUser,
+	pgError,
+	resetTestDatabase,
+} from "../src/testing";
 
 const UNIQUE_VIOLATION = "23505";
 const CHECK_VIOLATION = "23514";
