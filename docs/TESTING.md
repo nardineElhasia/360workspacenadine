@@ -30,6 +30,14 @@ Runs against `workspace360_test` only (refuses any database not ending in `_test
 
 Last run: 14/14 passed, 4 consecutive runs (2026-12-06).
 
+## API integration suite (`apps/server/test/auth.test.ts`)
+
+Runs the real Hono app + Better Auth in-process (`app.request`) against its own database `workspace360_api_test` (so it can run in parallel with the DB suite). Covers: health, JSON 404, security headers, 429 rate limit, sign-up → pending subscriber, injected `role`/`approvalStatus` refused, phone required/validated/normalized/unique, 401 anonymous, 403 pending/banned/wrong role, receptionist can list but not approve, approve → notification + audit + 409 on repeat, reject → approve, 404 unknown user, keyset pagination + filters, validation errors (limit, cursor, unknown fields).
+
+One-time setup: `createdb workspace360_api_test`.
+
+Last run: 19/19 passed (2026-12-06).
+
 ## Planned
 
-API integration tests (Phase 3–6), Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Phase 7/9). Manual-only: real QR scanner hardware, real devices, usability with staff.
+API integration tests for Phases 4–6, Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Phase 7/9). Manual-only: real QR scanner hardware, real devices, usability with staff.

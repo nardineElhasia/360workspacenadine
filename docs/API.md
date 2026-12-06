@@ -2,7 +2,7 @@
 
 Base: `/api/v1` (Hono, `apps/server`). Auth: Better Auth at `/api/auth/*` (session cookie). Devices: `Authorization: Device <key>`.
 
-Status: **contract draft — endpoints implemented from Phase 3 onward.** An OpenAPI document will be generated from the Zod schemas.
+Status: **Phase 3 endpoints implemented** (health, me, user approval); the rest is the planned contract. An OpenAPI document will be generated from the Zod schemas.
 
 ## Conventions
 
@@ -10,6 +10,20 @@ Status: **contract draft — endpoints implemented from Phase 3 onward.** An Ope
 - Errors: `{ "error": { "code": "BOOKING_CAPACITY", "message": "…" } }` with codes 400, 401, 403, 404, 409, 429, 500, 503 (see ARCHITECTURE.md).
 - Lists: `?limit=` (max 100) `&cursor=`; filters as query params; responses `{ items, nextCursor }`.
 - Times in ISO 8601 with offset; money as integer dirhams.
+
+## Implemented (Phase 3)
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /health` | public | `200 {status:"ok",database:"up"}` or `503 {status:"degraded"}` |
+| `GET /me` | signed in (any approval state) | Own profile incl. `approvalStatus`, `role` |
+| `PATCH /me` | approved | Strict body: `name`, `phone`, `locale` (`ar`/`en`) |
+| `GET /admin/users` | `user:list` (admin, receptionist) | `?approval=&role=&limit=&cursor=`; newest first |
+| `POST /admin/users/:id/approve` · `/reject` | `user:update` (admin) | Optional `{reason}`; allowed: pending→approved/rejected, rejected→approved; else 409. Writes notification + audit row |
+
+Sign-up: `POST /api/auth/sign-up/email` with `{name,email,password,phone,locale?}`; phone is normalized (spaces/dashes removed) and must match `+?[0-9]{7,15}`; `role`/`approvalStatus` in the body are refused (400).
+
+Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 401, `ACCOUNT_NOT_APPROVED` 403, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT`/`BOOKING_*` 409, `RATE_LIMITED` 429 (+`Retry-After`), `INTERNAL` 500, `SERVICE_UNAVAILABLE` 503.
 
 ## Planned endpoints
 
