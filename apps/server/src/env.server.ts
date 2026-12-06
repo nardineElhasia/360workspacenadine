@@ -1,2 +1,5 @@
 import "varlock/auto-load";
-export { ENV } from "./env";
+
+import { ENV as generatedEnv } from "./env";
+
+export const ENV = generatedEnv;

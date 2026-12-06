@@ -1,4 +1,4 @@
-# 360workspacenadine-
+# 360workspacenadine
 
 This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines Next.js, Hono, and more.
 
@@ -65,7 +65,7 @@ npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
 Import shared components like this:
 
 ```tsx
-import { Button } from "@360workspacenadine-/ui/components/button";
+import { Button } from "@360workspacenadine/ui/components/button";
 ```
 
 ### Add app-specific blocks
@@ -89,7 +89,7 @@ Run standalone Node/Bun tools that use Varlock from the owning app directory so 
 ## Project Structure
 
 ```
-360workspacenadine-/
+360workspacenadine/
 ├── apps/
 │   ├── web/         # Frontend application (Next.js)
 │   └── server/      # Backend API (Hono)

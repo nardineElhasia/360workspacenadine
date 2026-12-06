@@ -10,7 +10,7 @@
   "$schema": "https://r2.better-t-stack.dev/schema.json",
   "version": "3.49.3",
   "createdAt": "2026-12-06T14:50:54.931Z",
-  "reproducibleCommand": "npx create-better-t-stack@latest 360workspacenadine- --frontend next --backend hono --runtime node --database postgres --orm drizzle --api none --auth better-auth --payments none --addons biome lefthook mcp skills turborepo ultracite --examples none --db-setup none --web-deploy none --server-deploy none --git --package-manager npm --install",
+  "reproducibleCommand": "npx create-better-t-stack@latest 360workspacenadine --frontend next --backend hono --runtime node --database postgres --orm drizzle --api none --auth better-auth --payments none --addons biome lefthook mcp skills turborepo ultracite --examples none --db-setup none --web-deploy none --server-deploy none --git --package-manager npm --install",
   "database": "postgres",
   "orm": "drizzle",
   "backend": "hono",

@@ -12,11 +12,11 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@360workspacenadine-/ui/components",
-    "utils": "@360workspacenadine-/ui/lib/utils",
-    "hooks": "@360workspacenadine-/ui/hooks",
-    "lib": "@360workspacenadine-/ui/lib",
-    "ui": "@360workspacenadine-/ui/components"
+    "components": "@360workspacenadine/ui/components",
+    "utils": "@360workspacenadine/ui/lib/utils",
+    "hooks": "@360workspacenadine/ui/hooks",
+    "lib": "@360workspacenadine/ui/lib",
+    "ui": "@360workspacenadine/ui/components"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

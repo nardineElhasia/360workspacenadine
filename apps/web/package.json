@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3001",
     "build": "next build",
     "check-types": "tsc --noEmit",
-    "start": "next start",
-    "env:generate": "varlock codegen"
+    "dev": "next dev --port 3001",
+    "env:generate": "varlock codegen",
+    "start": "next start"
   },
   "dependencies": {
-    "@360workspacenadine-/ui": "*",
+    "@360workspacenadine/ui": "*",
     "@swc/helpers": "^0.5.24",
     "@tanstack/react-form": "^1.33.5",
     "@varlock/nextjs-integration": "2.0.1",
@@ -26,7 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@360workspacenadine-/config": "*",
+    "@360workspacenadine/config": "*",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

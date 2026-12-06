@@ -1,5 +1,5 @@
-import { createAuth } from "@360workspacenadine-/auth";
-import { createDb } from "@360workspacenadine-/db";
+import { createAuth } from "@360workspacenadine/auth";
+import { createDb } from "@360workspacenadine/db";
 
 import { ENV } from "./env.server";
 

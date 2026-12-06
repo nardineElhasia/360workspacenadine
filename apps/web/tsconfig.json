@@ -21,7 +21,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@360workspacenadine-/ui/*": ["../../packages/ui/src/*"]
+      "@360workspacenadine/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": [

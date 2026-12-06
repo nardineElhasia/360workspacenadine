@@ -13,8 +13,8 @@
   "iconLibrary": "lucide",
   "aliases": {
     "components": "@/components",
-    "utils": "@360workspacenadine-/ui/lib/utils",
-    "ui": "@360workspacenadine-/ui/components",
+    "utils": "@360workspacenadine/ui/lib/utils",
+    "ui": "@360workspacenadine/ui/components",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
