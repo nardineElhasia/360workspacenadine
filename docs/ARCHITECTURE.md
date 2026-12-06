@@ -1,0 +1,69 @@
+# Architecture
+
+Modular monolith in a Turborepo: one Next.js web app, one Hono API, shared packages. Deployment target (Phase 10, not deployed): one DigitalOcean Basic Droplet with Docker Compose, Caddy, PostgreSQL and daily backups — costs in `docs/day-08/architecture-studio/nardineElhasia/design.md`.
+
+```mermaid
+flowchart TB
+    subgraph Clients["Browsers (Arabic RTL / English LTR, light / dark)"]
+        S["Subscriber · phone"]
+        R["Receptionist · desk"]
+        A["Admin"]
+    end
+    D["Access devices<br/>scanner · door · turnstile<br/>(simulator until hardware specs exist)"]
+
+    subgraph Web["apps/web · Next.js App Router"]
+        UI["Pages + shadcn/ui<br/>TanStack Query"]
+    end
+
+    subgraph API["apps/server · Hono (Node)"]
+        MW["Middleware<br/>session · role permission · rate limit · Zod"]
+        ROUTES["REST routes /api/v1/*"]
+        SVC["Services (business rules)<br/>bookings · subscriptions · access · notifications"]
+        AUTH["Better Auth<br/>email+password · admin plugin · roles"]
+        JOBS["Scheduled jobs<br/>expiry · credit renewal · 15-min alerts · cleanup"]
+    end
+
+    subgraph Pkgs["packages"]
+        DB["db: Drizzle schema, migrations, seed"]
+        AU["auth: Better Auth config + permissions"]
+        UIK["ui: design system components"]
+    end
+
+    PG[("PostgreSQL 18<br/>triggers · exclusion constraints")]
+
+    Clients -->|HTTPS, same site| UI
+    UI -->|fetch with session cookie| MW
+    D -->|device API key| MW
+    MW --> ROUTES --> SVC
+    MW --> AUTH
+    SVC -->|transactions| PG
+    AUTH --> PG
+    JOBS --> SVC
+    API --- Pkgs
+```
+
+## Layers
+
+| Layer | Rule |
+|---|---|
+| Route handlers | Parse (Zod), authorize, call one service, map result to HTTP. No SQL. |
+| Services | All business rules; run in a DB transaction when they write. Return typed results or domain errors. |
+| Database | Last line of defense: constraints and triggers for capacity, overlap, credits, single-use QR. |
+| Web | Never trusted for rules; shows server results and errors. |
+
+## Error mapping
+
+Domain/DB error → HTTP: validation 400 · no session 401 · missing permission or unapproved account 403 · not found 404 · capacity/overlap/duplicate 409 · rate limit 429 · unexpected 500 (logged, generic body) · DB down 503.
+
+## Access control model
+
+Roles `admin`, `receptionist`, `subscriber` with the permission matrix in `packages/auth/src/permissions.ts` (Better Auth access control). Every route declares the permission it needs. Subscribers with `approval_status <> 'approved'` or `banned` cannot use business endpoints.
+
+## QR flow
+
+1. Approved subscriber opens "My QR"; web calls `POST /api/v1/access/qr` every 25 s.
+2. Server creates 32 random bytes, stores SHA-256 hash with `expires_at = now + qr.ttlSeconds` (30), returns the token.
+3. Scanner/reception posts the token; server redeems atomically (single UPDATE), checks subscription and today's booking, opens or closes a visit.
+4. Manual fallback: reception searches by name/phone; same rules, `method = manual`.
+
+Hardware sits behind a device interface (`devices` table + API key); a labelled simulator is used until real hardware is specified.

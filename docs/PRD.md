@@ -1,121 +1,82 @@
 # 360 Space — Product Requirements Document
 
-> Newly prepared PRD (not a recovered Day 3 submission). Cross-checked against the official client brief:
-> `mosabsomaer/tamakkan/day-08/architecture-studio/brief.md`.
-> Tags: **[M]** mandatory, from the brief · **[P]** proposed addition, beyond the brief.
+Product owner: nardineElhasia · Last update: 2026-12-06
+Source: client brief (Tamakkan Day 8), the 360 Space proposal (plan table), and the product owner's approved decisions below.
 
 ## 1. Problem
 
-360 Space needs a centralized digital management system to replace manual booking and attendance processes, prevent double bookings, and improve workspace operations.
+360 Space (Tanmia 360, Benghazi) runs bookings over WhatsApp and a paper list at reception. Two people have arrived for the same desk. The manager cannot see who came each day, which subscriptions are active, or how many credits remain.
 
-Client's words: subscribers book over WhatsApp, reception keeps a paper list, and twice this month two people came for the same desk.
+## 2. Goals
 
-## 2. Objectives
+- Subscribers book seats, desks and meeting rooms from their phones without double booking.
+- Reception checks people in and out quickly, by QR or manual search.
+- The manager runs subscriptions, payments, spaces, policies and reports without code changes.
 
-- Simplify workspace reservations. **[M]**
-- Prevent bookings beyond available capacity. **[M]**
-- Digitize subscriber and attendance management. **[M]**
-- Provide administrators with operational reports. **[P]** (the brief asks only to "see who came each day")
+## 3. Approved business decisions (final)
 
-## 3. Users
+| # | Decision | Where it lives |
+|---|---|---|
+| D1 | Flexible booking schedule per space type (daily or time slots) | `space_types.booking_mode`, `slot_minutes`, `min/max_minutes` |
+| D2 | Subscription packages configured by the admin | `plans`, `plan_credits` |
+| D3 | QR attendance with manual check-in fallback | `qr_tokens`, `visits.check_in_method` |
+| D4 | Subscriber data limited to name, phone, email (+ auth/operational metadata) | `user` table, no other personal fields |
+| D5 | Cancellation deadlines configured by the admin | `space_types.cancellation_deadline_minutes` |
+| D6 | Booking limits set per subscription plan | `plans.max_active_bookings`, `plans.max_advance_days` |
+| D7 | Reception can create bookings for walk-ins when capacity allows | `bookings.source = 'reception'`, capacity trigger |
+| D8 | Self-registration with admin approval | `user.approval_status` (pending → approved/rejected) |
+| D9 | Full Arabic and English | `user.locale`, bilingual `name_ar/name_en` columns |
+| D10 | Light and dark themes | UI (next-themes), no data impact |
 
-- Admin (the manager): manages spaces, subscribers, capacities, bookings and reports. **[M]**
-- Receptionist (two at launch): verifies reservations and registers attendance. **[M]**
-- Subscriber (about 120): views available spaces, makes reservations and manages personal bookings. **[M]**
+## 4. Users and roles
 
-## 4. Pages
-
-| Page | Tag |
+| Role | Can do (enforced on the server) |
 |---|---|
-| Login | [M] |
-| Subscriber dashboard | [P] |
-| Available spaces | [M] |
-| Booking form | [M] |
-| My bookings | [P] |
-| Digital membership QR code | [P] (check-in method left open by the client) |
-| Receptionist dashboard | [M] |
-| QR check-in | [M] check-in · [P] QR method |
-| Admin dashboard | [M] |
-| Subscriber management | [M] |
-| Space management | [M] |
-| Booking management | [P] |
-| Attendance history | [M] daily view · [P] history |
-| Reports | [P] |
+| Admin | Everything: approvals, plans, subscriptions, payments, spaces, policies, staff, devices, settings, reports, audit |
+| Receptionist | Search subscribers, register walk-ins, create/cancel any booking, QR and manual check-in/out, occupancy, record resource usage |
+| Subscriber | Register, manage own profile, view approval/subscription/credits, book and cancel within policy, booking history, dynamic QR, notifications |
 
-## 5. Functional Requirements
+## 5. Reference subscription packages (seed data, editable)
 
-### Authentication and Authorization
-- Secure authentication using Better Auth. **[M]**
-- Role-based permissions for admin, receptionist and subscriber. **[M]**
-- Admin-managed subscriber accounts. **[M]**
+| Plan | Price | Period | Meeting hours | Printing pages | Internet |
+|---|---:|---|---:|---:|---:|
+| Pro | 500 LYD | month | 0 | 15 | 8 Mbps |
+| Advanced | 750 LYD | month | 5 | 45 | 16 Mbps |
+| Ultimate | 900 LYD | month | 20 | 60 | 24 Mbps |
+| Daily | 50 LYD | day | 0 | 0 | 12 Mbps |
 
-### Space Management
-- Create, update and deactivate spaces. **[M]**
-- Support seats, desks and meeting rooms. **[M]**
-- Configurable capacity and availability. **[M]**
-- Preserve historical booking records. **[P]**
+## 6. Functional requirements
 
-### Booking Management
-- View available spaces by date. **[M]**
-- Create **[M]** and cancel **[P]** eligible reservations.
-- Prevent double bookings and capacity violations. **[M]**
-- Display booking confirmations and validation errors. **[M]**
+- **Accounts:** self-registration (name, phone, email, password) → pending; admin approves/rejects; suspension via ban; staff accounts created by admin.
+- **Subscriptions:** activate, renew, suspend, expire; manual payments and refunds; credit grants, monthly renewal, usage, audited adjustments; plan snapshot keeps historical prices.
+- **Spaces and bookings:** admin-defined types and spaces; availability by date; daily and slot bookings; plan and policy limits; cancellation deadline; walk-in bookings; lifecycle confirmed → checked_in → completed / cancelled / expired / no_show.
+- **Access:** dynamic QR (30 s, single use, no personal data), authorized devices, entry and exit records, manual fallback, live occupancy.
+- **Notifications (in-app):** approval, booking confirmed/cancelled, 15-minute expiry alert, booking expired, subscription expiring/expired, low credits, reception alerts.
+- **Reports:** daily attendance, occupancy, bookings, payments, credit usage; CSV export; audit log.
 
-### Attendance Management
-- Unique digital membership QR code for each subscriber. **[P]**
-- Receptionist scans the QR code and verifies the reservation before recording attendance. **[M]** check-in · **[P]** QR
-- Prevent duplicate check-ins for the same booking. **[M]**
-- Maintain attendance history. **[P]**
+## 7. Non-functional requirements
 
-### Administration and Reporting
-- Manage subscriber accounts **[M]** and membership status **[P]**.
-- View daily bookings and attendance. **[M]**
-- Monitor space occupancy. **[P]**
-- Filter records by date and space. **[P]**
-- Export operational reports as CSV. **[P]**
-
-## 6. Non-Functional Requirements
-
-- Arabic and English support with RTL and LTR. **[P]**
-- Responsive mobile-first design. **[M]** (subscribers book from their phones)
-- WCAG 2.2 AA accessibility target. **[P]**
-- Secure server-side validation. **[M]**
-- Database transactions for concurrent bookings. **[M]**
-- Proper error handling. **[M]**
-- Automated testing. **[P]**
-- Modular and maintainable architecture. **[P]**
-
-## 7. Technical Stack
-
-Next.js · TypeScript · Tailwind CSS · shadcn/ui · Hono REST API · Zod · TanStack Query · PostgreSQL · Drizzle ORM · Better Auth · Turborepo
-
-Note: TanStack Query is listed but not yet installed in this repository.
+Arabic RTL and English LTR · light/dark · mobile-first subscriber UI, desktop reception UI · WCAG 2.2 AA target · OWASP ASVS-guided security · server-side validation and authorization · ACID transactions for bookings and credits · automated tests.
 
 ## 8. Constraints
 
-- Maximum build (setup and services) budget: 5,000 LYD. **[M]**
-- Maximum monthly operating budget: 200 LYD. **[M]**
-- Exchange rate for budgeting: 1 USD = 11.3 LYD. **[M]**
-- Approximately 120 subscribers, two receptionists and one manager initially; about 60 bookings on a busy day. **[M]**
-- Spaces, capacities and subscribers must be configurable, never hardcoded. **[M]**
-- No online payment integration in the initial release. **[P]**
+Build budget 5,000 LYD and running budget 200 LYD/month (infrastructure; development quoted separately) · 1 USD = 11.3 LYD · ~120 subscribers, 2 receptionists, 1 manager, ~60 bookings on a busy day · nothing business-related hard-coded · no online payment, SMS, WhatsApp or paid email without approval.
 
-## 9. Acceptance Criteria
+## 9. Acceptance criteria (testable)
 
-- Reservations are stored in PostgreSQL.
-- Invalid requests are rejected.
-- Concurrent reservations never exceed capacity.
-- QR check-in records attendance correctly.
-- Administrators can view daily attendance.
-- Unauthorized users cannot access restricted operations.
+1. Two simultaneous requests for the last place: exactly one succeeds, the other gets 409.
+2. A pending or rejected account cannot book or check in.
+3. A QR token works once, within 30 seconds, and contains no personal data.
+4. A person cannot have two open visits or two overlapping active bookings.
+5. Credit balances never go negative; every change is a ledger row.
+6. A cancellation after the space type's deadline is refused for subscribers.
+7. A subscriber can never call a receptionist or admin endpoint (403).
+8. Every page works in Arabic (RTL) and English (LTR), light and dark.
 
-## 10. Open questions (not answered by this PRD or the brief)
+## 10. Assumptions (documented, change without code)
 
-These are gaps, not decisions. The design states the assumption it uses for each one.
-
-1. **Booking unit:** a whole day, or time slots? This matters most for meeting rooms.
-2. **Subscription plans:** do plans exist, what do they limit, and how is payment recorded? Payment is offline.
-3. **ID number:** is a national ID stored, and who may see it?
-4. **Cancellation window:** until when may a subscriber cancel?
-5. **Booking limits:** how many bookings may one subscriber hold per day, and how far ahead?
-6. **Walk-ins:** can a subscriber who arrives without a booking be checked in?
+- Monthly plans last 30 days; credits renew monthly (`plan_credits.renewal`).
+- Booking limits per plan are empty (unlimited) until the admin sets them.
+- Opening hours 08:00–22:00 Africa/Tripoli (setting `openingHours`).
+- Meeting rooms are booked as a whole (capacity 1), 30-minute slots, 30–240 minutes.
+- Walk-ins are registered as subscriber accounts (approved by reception) with a Daily plan.
