@@ -1,0 +1,28 @@
+// Better-T-Stack project metadata
+//
+// Keep this file to use the `add` command.
+// Add addons: npx create-better-t-stack@latest add
+//
+// Docs: https://better-t-stack.dev/docs
+// Stack Builder: https://better-t-stack.dev/new
+
+{
+  "$schema": "https://r2.better-t-stack.dev/schema.json",
+  "version": "3.49.3",
+  "createdAt": "2026-12-06T14:50:54.931Z",
+  "reproducibleCommand": "npx create-better-t-stack@latest 360workspacenadine- --frontend next --backend hono --runtime node --database postgres --orm drizzle --api none --auth better-auth --payments none --addons biome lefthook mcp skills turborepo ultracite --examples none --db-setup none --web-deploy none --server-deploy none --git --package-manager npm --install",
+  "database": "postgres",
+  "orm": "drizzle",
+  "backend": "hono",
+  "runtime": "node",
+  "frontend": ["next"],
+  "addons": ["biome", "lefthook", "mcp", "skills", "turborepo", "ultracite"],
+  "examples": [],
+  "auth": "better-auth",
+  "payments": "none",
+  "packageManager": "npm",
+  "dbSetup": "none",
+  "api": "none",
+  "webDeploy": "none",
+  "serverDeploy": "none",
+}

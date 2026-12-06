@@ -1,0 +1,3 @@
+{
+  "extends": "@360workspacenadine-/config/tsconfig.base.json"
+}

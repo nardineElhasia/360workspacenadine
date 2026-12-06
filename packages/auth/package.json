@@ -1,0 +1,23 @@
+{
+  "name": "@360workspacenadine-/auth",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@360workspacenadine-/db": "*",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/drizzle-adapter": "1.7.29",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "1.0.0-rc.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@360workspacenadine-/config": "*",
+    "typescript": "^6.0.3"
+  }
+}
