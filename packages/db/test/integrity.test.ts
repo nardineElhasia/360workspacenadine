@@ -10,6 +10,7 @@ import { bookings } from "../src/schema/bookings";
 import { plans } from "../src/schema/catalog";
 import {
 	createSpace,
+	createSpaceType,
 	createUser,
 	pgError,
 	resetTestDatabase,
@@ -171,10 +172,11 @@ describe("booking capacity (database-enforced)", () => {
 });
 
 describe("booking rules", () => {
-	it("stops one person holding overlapping bookings in different spaces", async () => {
+	it("stops one person holding two overlapping bookings of the same space type", async () => {
+		const typeId = await createSpaceType(db);
 		const [spaceA, spaceB] = await Promise.all([
-			createSpace(db, 5),
-			createSpace(db, 5),
+			createSpace(db, 5, true, typeId),
+			createSpace(db, 5, true, typeId),
 		]);
 		const userId = await createUser(db);
 		await db.insert(bookings).values({ ...day(5), spaceId: spaceA, userId });
@@ -186,6 +188,31 @@ describe("booking rules", () => {
 			code: EXCLUSION_VIOLATION,
 			constraint: "bookings_no_user_overlap",
 		});
+	});
+
+	it("lets a person hold a desk and a meeting room at the same time", async () => {
+		const [desk, room] = await Promise.all([
+			createSpace(db, 5),
+			createSpace(db, 5),
+		]);
+		const userId = await createUser(db);
+		await db.insert(bookings).values({ ...day(6), spaceId: desk, userId });
+		expect(
+			await pgError(
+				db.insert(bookings).values({ ...day(6), spaceId: room, userId })
+			)
+		).toBeNull();
+	});
+
+	it("copies the space type onto the booking", async () => {
+		const typeId = await createSpaceType(db);
+		const spaceId = await createSpace(db, 5, true, typeId);
+		const userId = await createUser(db);
+		const [booking] = await db
+			.insert(bookings)
+			.values({ ...day(9), spaceId, userId })
+			.returning({ spaceTypeId: bookings.spaceTypeId });
+		expect(booking?.spaceTypeId).toBe(typeId);
 	});
 
 	it("rejects a period that ends before it starts", async () => {

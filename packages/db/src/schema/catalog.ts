@@ -7,6 +7,7 @@ import {
 	pgTable,
 	primaryKey,
 	text,
+	unique,
 	uuid,
 } from "drizzle-orm/pg-core";
 
@@ -130,5 +131,7 @@ export const spaces = pgTable(
 	(table) => [
 		check("spaces_capacity_check", sql`${table.capacity} > 0`),
 		index("spaces_space_type_idx").on(table.spaceTypeId),
+		// Target of bookings(space_id, space_type_id), which scopes the per-person overlap rule.
+		unique("spaces_id_type_unique").on(table.id, table.spaceTypeId),
 	]
 );
