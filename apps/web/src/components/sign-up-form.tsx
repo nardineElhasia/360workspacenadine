@@ -10,6 +10,9 @@ import { authClient } from "@/lib/auth-client";
 import { selectSubmitState, TextField } from "./form-field";
 import Loader from "./loader";
 
+const MIN_PASSWORD_LENGTH = 10;
+const PHONE_PATTERN = /^\+?[0-9\s-]{7,20}$/;
+
 export default function SignUpForm({
 	onSwitchToSignIn,
 }: {
@@ -23,6 +26,7 @@ export default function SignUpForm({
 			email: "",
 			name: "",
 			password: "",
+			phone: "",
 		},
 		onSubmit: async ({ value }) => {
 			await authClient.signUp.email(
@@ -30,6 +34,7 @@ export default function SignUpForm({
 					email: value.email,
 					name: value.name,
 					password: value.password,
+					phone: value.phone,
 				},
 				{
 					onError: (error) => {
@@ -37,7 +42,7 @@ export default function SignUpForm({
 					},
 					onSuccess: () => {
 						router.push("/dashboard");
-						toast.success("Sign up successful");
+						toast.success("Account created. An administrator will review it.");
 					},
 				}
 			);
@@ -46,7 +51,16 @@ export default function SignUpForm({
 			onSubmit: z.object({
 				email: z.email("Invalid email address"),
 				name: z.string().min(2, "Name must be at least 2 characters"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
+				password: z
+					.string()
+					.min(MIN_PASSWORD_LENGTH, "Password must be at least 10 characters"),
+				phone: z
+					.string()
+					.trim()
+					.regex(
+						PHONE_PATTERN,
+						"Enter a valid phone number, e.g. +218912345678"
+					),
 			}),
 		},
 	});
@@ -78,6 +92,12 @@ export default function SignUpForm({
 				<div>
 					<form.Field name="email">
 						{(field) => <TextField field={field} label="Email" type="email" />}
+					</form.Field>
+				</div>
+
+				<div>
+					<form.Field name="phone">
+						{(field) => <TextField field={field} label="Phone" type="tel" />}
 					</form.Field>
 				</div>
 

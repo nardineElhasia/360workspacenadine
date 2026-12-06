@@ -19,6 +19,13 @@ export default async function DashboardPage() {
 		<div>
 			<h1>Dashboard</h1>
 			<p>Welcome {session.user.name}</p>
+			{session.user.approvalStatus === "approved" ? null : (
+				<p role="status">
+					{session.user.approvalStatus === "rejected"
+						? "Your registration was not approved. Please contact reception."
+						: "Your account is waiting for administrator approval."}
+				</p>
+			)}
 		</div>
 	);
 }
