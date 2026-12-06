@@ -3,12 +3,14 @@ import {
 	bigint,
 	boolean,
 	check,
+	foreignKey,
 	index,
 	integer,
 	jsonb,
 	pgTable,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
@@ -58,6 +60,8 @@ export const subscriptions = pgTable(
 			.references(() => plans.id, { onDelete: "restrict" }),
 		planSnapshot: jsonb("plan_snapshot").$type<PlanSnapshot>().notNull(),
 		priceDirham: integer("price_dirham").notNull(),
+		/** The subscription this one renews (one successor per subscription). */
+		renewedFromId: uuid("renewed_from_id").unique(),
 		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
 		status: subscriptionStatus("status").default("pending_payment").notNull(),
 		suspendedAt: timestamp("suspended_at", { withTimezone: true }),
@@ -72,9 +76,14 @@ export const subscriptions = pgTable(
 			sql`${table.endsAt} > ${table.startsAt}`
 		),
 		check("subscriptions_price_check", sql`${table.priceDirham} >= 0`),
-		uniqueIndex("subscriptions_one_active_per_user_idx")
-			.on(table.userId)
-			.where(sql`${table.status} = 'active'`),
+		// Live periods of one person never overlap: exclusion constraint
+		// `subscriptions_no_overlap` (custom SQL in migrations).
+		unique("subscriptions_id_user_unique").on(table.id, table.userId),
+		foreignKey({
+			columns: [table.renewedFromId],
+			foreignColumns: [table.id],
+			name: "subscriptions_renewed_from_fkey",
+		}).onDelete("restrict"),
 		index("subscriptions_user_idx").on(table.userId),
 		index("subscriptions_status_ends_idx").on(table.status, table.endsAt),
 	]
@@ -117,9 +126,7 @@ export const creditLedger = pgTable(
 		actorId: text("actor_id").references(() => user.id, {
 			onDelete: "set null",
 		}),
-		bookingId: uuid("booking_id").references(() => bookings.id, {
-			onDelete: "restrict",
-		}),
+		bookingId: uuid("booking_id"),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
@@ -141,5 +148,17 @@ export const creditLedger = pgTable(
 			table.creditType
 		),
 		index("credit_ledger_booking_idx").on(table.bookingId),
+		// The booking must belong to the same subscription.
+		foreignKey({
+			columns: [table.bookingId, table.subscriptionId],
+			foreignColumns: [bookings.id, bookings.subscriptionId],
+			name: "credit_ledger_booking_subscription_fkey",
+		}).onDelete("restrict"),
+		// A booking is charged (and reversed) at most once per credit type.
+		uniqueIndex("credit_ledger_booking_once_idx")
+			.on(table.bookingId, table.creditType, table.reason)
+			.where(
+				sql`${table.bookingId} is not null and ${table.reason} in ('usage', 'reversal')`
+			),
 	]
 );

@@ -16,6 +16,7 @@ import {
 } from "../src/testing";
 
 const UNIQUE_VIOLATION = "23505";
+const FOREIGN_KEY_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
 const EXCLUSION_VIOLATION = "23P01";
 const INSUFFICIENT_PRIVILEGE = "42501";
@@ -113,6 +114,53 @@ describe("booking capacity (database-enforced)", () => {
 		).toBeNull();
 	});
 
+	it("measures capacity by peak concurrency, not by any overlap", async () => {
+		const spaceId = await createSpace(db, 2);
+		const users = await Promise.all([
+			createUser(db),
+			createUser(db),
+			createUser(db),
+			createUser(db),
+		]);
+		const at = (hour: string) => new Date(`2030-02-02T${hour}:00Z`);
+		await db.insert(bookings).values([
+			{
+				endsAt: at("10:00"),
+				spaceId,
+				startsAt: at("09:00"),
+				userId: users[0] as string,
+			},
+			{
+				endsAt: at("11:00"),
+				spaceId,
+				startsAt: at("10:00"),
+				userId: users[1] as string,
+			},
+		]);
+		// Peak is 1 at any instant of 09:00–11:00, so a second seat is free.
+		expect(
+			await pgError(
+				db.insert(bookings).values({
+					endsAt: at("11:00"),
+					spaceId,
+					startsAt: at("09:00"),
+					userId: users[2] as string,
+				})
+			)
+		).toBeNull();
+		// Now 2 are running at 09:30, so a third is refused.
+		expect(
+			await pgError(
+				db.insert(bookings).values({
+					endsAt: at("09:45"),
+					spaceId,
+					startsAt: at("09:15"),
+					userId: users[3] as string,
+				})
+			)
+		).toEqual({ code: EXCLUSION_VIOLATION, constraint: "bookings_capacity" });
+	});
+
 	it("rejects bookings on an inactive space", async () => {
 		const spaceId = await createSpace(db, 5, false);
 		const userId = await createUser(db);
@@ -194,25 +242,113 @@ describe("subscriptions and credits", () => {
 		return subscription as { id: string; planId: string };
 	};
 
-	it("allows only one active subscription per user", async () => {
+	const subscriptionValues = (
+		userId: string,
+		planId: string,
+		period: { endsAt: Date; startsAt: Date }
+	) => ({
+		...period,
+		planId,
+		planSnapshot: {} as never,
+		priceDirham: 0,
+		status: "active" as const,
+		userId,
+	});
+
+	it("refuses overlapping live subscriptions for one person", async () => {
 		const userId = await createUser(db);
 		const { planId } = await createSubscription(userId);
-		const { startsAt, endsAt } = day(8);
+		expect(
+			await pgError(
+				db
+					.insert(subscriptions)
+					.values(subscriptionValues(userId, planId, day(7)))
+			)
+		).toEqual({
+			code: EXCLUSION_VIOLATION,
+			constraint: "subscriptions_no_overlap",
+		});
+	});
+
+	it("allows a renewal for the period right after the current one", async () => {
+		const userId = await createUser(db);
+		const { id, planId } = await createSubscription(userId);
 		expect(
 			await pgError(
 				db.insert(subscriptions).values({
-					endsAt,
-					planId,
-					planSnapshot: {} as never,
-					priceDirham: 0,
-					startsAt,
-					status: "active",
-					userId,
+					...subscriptionValues(userId, planId, day(8)),
+					renewedFromId: id,
+				})
+			)
+		).toBeNull();
+	});
+
+	it("refuses a booking paid by someone else's subscription", async () => {
+		const [owner, other] = await Promise.all([createUser(db), createUser(db)]);
+		const { id: subscriptionId } = await createSubscription(owner);
+		const spaceId = await createSpace(db, 5);
+		expect(
+			await pgError(
+				db.insert(bookings).values({
+					...day(7),
+					spaceId,
+					subscriptionId,
+					userId: other,
 				})
 			)
 		).toEqual({
+			code: FOREIGN_KEY_VIOLATION,
+			constraint: "bookings_subscription_user_fkey",
+		});
+	});
+
+	it("charges a booking at most once and only to its own subscription", async () => {
+		const [owner, other] = await Promise.all([createUser(db), createUser(db)]);
+		const { id: subscriptionId } = await createSubscription(owner);
+		const { id: otherSubscriptionId } = await createSubscription(other);
+		const spaceId = await createSpace(db, 5);
+		const [booking] = await db
+			.insert(bookings)
+			.values({ ...day(7), spaceId, subscriptionId, userId: owner })
+			.returning({ id: bookings.id });
+		const bookingId = (booking as { id: string }).id;
+		await db.insert(creditLedger).values([
+			{
+				creditType: "meeting_minutes",
+				delta: 120,
+				reason: "grant",
+				subscriptionId,
+			},
+			{
+				creditType: "meeting_minutes",
+				delta: 120,
+				reason: "grant",
+				subscriptionId: otherSubscriptionId,
+			},
+		]);
+		const usage = {
+			bookingId,
+			creditType: "meeting_minutes" as const,
+			delta: -60,
+			reason: "usage" as const,
+			subscriptionId,
+		};
+		expect(await pgError(db.insert(creditLedger).values(usage))).toBeNull();
+		expect(await pgError(db.insert(creditLedger).values(usage))).toEqual({
 			code: UNIQUE_VIOLATION,
-			constraint: "subscriptions_one_active_per_user_idx",
+			constraint: "credit_ledger_booking_once_idx",
+		});
+		expect(
+			await pgError(
+				db.insert(creditLedger).values({
+					...usage,
+					reason: "adjustment",
+					subscriptionId: otherSubscriptionId,
+				})
+			)
+		).toEqual({
+			code: FOREIGN_KEY_VIOLATION,
+			constraint: "credit_ledger_booking_subscription_fkey",
 		});
 	});
 
@@ -296,6 +432,27 @@ describe("access control data", () => {
 		const tokenHash = await issueToken(userId, 0.5);
 		await new Promise((resolve) => setTimeout(resolve, 600));
 		expect(await redeem(tokenHash)).toHaveLength(0);
+	});
+
+	it("links a visit only to the visitor's own booking", async () => {
+		const [owner, other] = await Promise.all([createUser(db), createUser(db)]);
+		const spaceId = await createSpace(db, 5);
+		const [booking] = await db
+			.insert(bookings)
+			.values({ ...day(20), spaceId, userId: owner })
+			.returning({ id: bookings.id });
+		expect(
+			await pgError(
+				db.insert(visits).values({
+					bookingId: (booking as { id: string }).id,
+					checkInMethod: "manual",
+					userId: other,
+				})
+			)
+		).toEqual({
+			code: FOREIGN_KEY_VIOLATION,
+			constraint: "visits_booking_user_fkey",
+		});
 	});
 
 	it("allows only one open visit per person", async () => {

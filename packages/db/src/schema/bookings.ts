@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
 	check,
+	foreignKey,
 	index,
 	pgTable,
 	text,
 	timestamp,
+	unique,
 	uuid,
 } from "drizzle-orm/pg-core";
 
@@ -37,9 +39,7 @@ export const bookings = pgTable(
 			.references(() => spaces.id, { onDelete: "restrict" }),
 		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
 		status: bookingStatus("status").default("confirmed").notNull(),
-		subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
-			onDelete: "restrict",
-		}),
+		subscriptionId: uuid("subscription_id"),
 		userId: text("user_id")
 			.notNull()
 			.references(() => user.id, { onDelete: "restrict" }),
@@ -54,5 +54,17 @@ export const bookings = pgTable(
 		index("bookings_space_starts_idx").on(table.spaceId, table.startsAt),
 		index("bookings_user_starts_idx").on(table.userId, table.startsAt),
 		index("bookings_status_ends_idx").on(table.status, table.endsAt),
+		// The subscription paying for a booking must be the booker's own.
+		foreignKey({
+			columns: [table.subscriptionId, table.userId],
+			foreignColumns: [subscriptions.id, subscriptions.userId],
+			name: "bookings_subscription_user_fkey",
+		}).onDelete("restrict"),
+		// Targets for composite foreign keys from visits and credit_ledger.
+		unique("bookings_id_user_unique").on(table.id, table.userId),
+		unique("bookings_id_subscription_unique").on(
+			table.id,
+			table.subscriptionId
+		),
 	]
 );

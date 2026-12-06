@@ -1,0 +1,607 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba3ec511-869e-4092-bf66-ad19155ee216",
+  "prevIds": [
+    "71c3e606-8809-4a42-bff0-1703645e1491"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|fk|public.visits.visits_booking_id_bookings_id_fkey",
+        "n|fk|public.visits.visits_booking_id_bookings_id_fkey",
+        "e|fk|public.visits.visits_booking_id_bookings_id_fkey",
+        "n|con|public.visits.visits_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "e|col|public.visits.booking_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_ledger"
+      ],
+      "writes": [
+        "s|fk|public.credit_ledger.credit_ledger_booking_id_bookings_id_fkey",
+        "n|fk|public.credit_ledger.credit_ledger_booking_id_bookings_id_fkey",
+        "e|fk|public.credit_ledger.credit_ledger_booking_id_bookings_id_fkey",
+        "n|con|public.credit_ledger.credit_ledger_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public",
+        "e|col|public.credit_ledger.booking_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|fk|public.bookings.bookings_subscription_id_subscriptions_id_fkey",
+        "n|fk|public.bookings.bookings_subscription_id_subscriptions_id_fkey",
+        "e|fk|public.bookings.bookings_subscription_id_subscriptions_id_fkey",
+        "n|con|public.bookings.bookings_subscription_id_subscriptions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "e|col|public.bookings.subscription_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "subscriptions",
+        "subscriptions_one_active_per_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.subscriptions_one_active_per_user_idx",
+        "n|idx|public.subscriptions_one_active_per_user_idx",
+        "e|idx|public.subscriptions_one_active_per_user_idx",
+        "n|rel|public.subscriptions_one_active_per_user_idx"
+      ],
+      "reads": [
+        "e|tbl|public.subscriptions",
+        "n|sch|public",
+        "e|col|public.subscriptions.user_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "subscriptions",
+        "renewed_from_id"
+      ],
+      "writes": [
+        "s|col|public.subscriptions.renewed_from_id",
+        "n|col|public.subscriptions.renewed_from_id",
+        "e|col|public.subscriptions.renewed_from_id"
+      ],
+      "reads": [
+        "n|tbl|public.subscriptions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriptions"
+      ],
+      "writes": [
+        "s|uq|public.subscriptions.subscriptions_id_user_unique",
+        "n|uq|public.subscriptions.subscriptions_id_user_unique",
+        "e|uq|public.subscriptions.subscriptions_id_user_unique",
+        "n|con|public.subscriptions.subscriptions_id_user_unique",
+        "n|rel|public.subscriptions_id_user_unique"
+      ],
+      "reads": [
+        "n|tbl|public.subscriptions",
+        "n|sch|public",
+        "n|col|public.subscriptions.id",
+        "n|col|public.subscriptions.user_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriptions"
+      ],
+      "writes": [
+        "s|uq|public.subscriptions.subscriptions_renewed_from_id_key",
+        "n|uq|public.subscriptions.subscriptions_renewed_from_id_key",
+        "e|uq|public.subscriptions.subscriptions_renewed_from_id_key",
+        "n|con|public.subscriptions.subscriptions_renewed_from_id_key",
+        "n|rel|public.subscriptions_renewed_from_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.subscriptions",
+        "n|sch|public",
+        "n|col|public.subscriptions.renewed_from_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|uq|public.bookings.bookings_id_user_unique",
+        "n|uq|public.bookings.bookings_id_user_unique",
+        "e|uq|public.bookings.bookings_id_user_unique",
+        "n|con|public.bookings.bookings_id_user_unique",
+        "n|rel|public.bookings_id_user_unique"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.user_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|uq|public.bookings.bookings_id_subscription_unique",
+        "n|uq|public.bookings.bookings_id_subscription_unique",
+        "e|uq|public.bookings.bookings_id_subscription_unique",
+        "n|con|public.bookings.bookings_id_subscription_unique",
+        "n|rel|public.bookings_id_subscription_unique"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.subscription_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "visits",
+        "visits_user_checked_in_idx"
+      ],
+      "writes": [
+        "s|idx|public.visits_user_checked_in_idx",
+        "n|idx|public.visits_user_checked_in_idx",
+        "e|idx|public.visits_user_checked_in_idx",
+        "n|rel|public.visits_user_checked_in_idx"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.user_id",
+        "n|col|public.visits.checked_in_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credit_ledger",
+        "credit_ledger_booking_once_idx"
+      ],
+      "writes": [
+        "s|idx|public.credit_ledger_booking_once_idx",
+        "n|idx|public.credit_ledger_booking_once_idx",
+        "e|idx|public.credit_ledger_booking_once_idx",
+        "n|rel|public.credit_ledger_booking_once_idx"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public",
+        "n|col|public.credit_ledger.booking_id",
+        "n|col|public.credit_ledger.credit_type",
+        "n|col|public.credit_ledger.reason"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|fk|public.visits.visits_booking_user_fkey",
+        "n|fk|public.visits.visits_booking_user_fkey",
+        "e|fk|public.visits.visits_booking_user_fkey",
+        "n|con|public.visits.visits_booking_user_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.visits.booking_id",
+        "n|col|public.visits.user_id",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.user_id",
+        "e|uniqueness|public.bookings.id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_ledger"
+      ],
+      "writes": [
+        "s|fk|public.credit_ledger.credit_ledger_booking_subscription_fkey",
+        "n|fk|public.credit_ledger.credit_ledger_booking_subscription_fkey",
+        "e|fk|public.credit_ledger.credit_ledger_booking_subscription_fkey",
+        "n|con|public.credit_ledger.credit_ledger_booking_subscription_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.credit_ledger.booking_id",
+        "n|col|public.credit_ledger.subscription_id",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.subscription_id",
+        "e|uniqueness|public.bookings.id.subscription_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriptions"
+      ],
+      "writes": [
+        "s|fk|public.subscriptions.subscriptions_renewed_from_fkey",
+        "n|fk|public.subscriptions.subscriptions_renewed_from_fkey",
+        "e|fk|public.subscriptions.subscriptions_renewed_from_fkey",
+        "n|con|public.subscriptions.subscriptions_renewed_from_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.subscriptions",
+        "n|sch|public",
+        "n|tbl|public.subscriptions",
+        "n|sch|public",
+        "n|col|public.subscriptions.renewed_from_id",
+        "n|col|public.subscriptions.id",
+        "e|uniqueness|public.subscriptions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|fk|public.bookings.bookings_subscription_user_fkey",
+        "n|fk|public.bookings.bookings_subscription_user_fkey",
+        "e|fk|public.bookings.bookings_subscription_user_fkey",
+        "n|con|public.bookings.bookings_subscription_user_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|tbl|public.subscriptions",
+        "n|sch|public",
+        "n|col|public.bookings.subscription_id",
+        "n|col|public.bookings.user_id",
+        "n|col|public.subscriptions.id",
+        "n|col|public.subscriptions.user_id",
+        "e|uniqueness|public.subscriptions.id.user_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "qr_tokens"
+      ],
+      "writes": [
+        "s|ck|public.qr_tokens.qr_tokens_redeemed_check",
+        "n|ck|public.qr_tokens.qr_tokens_redeemed_check",
+        "e|ck|public.qr_tokens.qr_tokens_redeemed_check",
+        "n|con|public.qr_tokens.qr_tokens_redeemed_check"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public",
+        "n|col|public.qr_tokens.redeemed_device_id",
+        "n|col|public.qr_tokens.redeemed_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriptions",
+        "name": "renewed_from_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_user_checked_in_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "checked_in_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_ledger",
+        "name": "credit_ledger_booking_once_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "credit_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reason",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"booking_id\" is not null and \"reason\" in ('usage', 'reversal')",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_booking_user_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "booking_id",
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id",
+          "user_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_ledger",
+        "name": "credit_ledger_booking_subscription_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "booking_id",
+          "subscription_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id",
+          "subscription_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriptions",
+        "name": "subscriptions_renewed_from_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "renewed_from_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "subscriptions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_subscription_user_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "subscription_id",
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "subscriptions",
+        "columnsTo": [
+          "id",
+          "user_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriptions",
+        "name": "subscriptions_id_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_id_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_id_subscription_unique",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "subscription_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriptions",
+        "name": "subscriptions_renewed_from_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "renewed_from_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "qr_tokens_redeemed_check",
+        "value": "\"redeemed_device_id\" is null or \"redeemed_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"subscriptions_one_active_per_user_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"visits\",\"visits_booking_id_bookings_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"credit_ledger\",\"credit_ledger_booking_id_bookings_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bookings\",\"bookings_subscription_id_subscriptions_id_fkey\"]"
+    }
+  ]
+}

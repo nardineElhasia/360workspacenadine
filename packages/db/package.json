@@ -7,6 +7,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
+    "db:erd": "tsx src/erd.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:deploy": "drizzle-kit migrate",
@@ -24,6 +25,7 @@
     "@360workspacenadine/config": "*",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "1.0.0-rc.6",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "varlock": "1.25.0",
     "vitest": "^5.1.2"
