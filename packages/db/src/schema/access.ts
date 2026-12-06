@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
 	boolean,
 	check,
+	foreignKey,
 	index,
 	pgTable,
 	text,
@@ -66,6 +67,10 @@ export const qrTokens = pgTable(
 			"qr_tokens_expiry_check",
 			sql`${table.expiresAt} > ${table.issuedAt}`
 		),
+		check(
+			"qr_tokens_redeemed_check",
+			sql`${table.redeemedDeviceId} is null or ${table.redeemedAt} is not null`
+		),
 		index("qr_tokens_user_idx").on(table.userId),
 		index("qr_tokens_expires_idx").on(table.expiresAt),
 	]
@@ -75,9 +80,7 @@ export const qrTokens = pgTable(
 export const visits = pgTable(
 	"visits",
 	{
-		bookingId: uuid("booking_id").references(() => bookings.id, {
-			onDelete: "restrict",
-		}),
+		bookingId: uuid("booking_id"),
 		checkedInAt: timestamp("checked_in_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
@@ -112,5 +115,12 @@ export const visits = pgTable(
 			.where(sql`${table.checkedOutAt} is null`),
 		index("visits_checked_in_at_idx").on(table.checkedInAt),
 		index("visits_booking_idx").on(table.bookingId),
+		index("visits_user_checked_in_idx").on(table.userId, table.checkedInAt),
+		// A visit can only be linked to the visitor's own booking.
+		foreignKey({
+			columns: [table.bookingId, table.userId],
+			foreignColumns: [bookings.id, bookings.userId],
+			name: "visits_booking_user_fkey",
+		}).onDelete("restrict"),
 	]
 );

@@ -1,0 +1,39 @@
+---
+title: "Physical ERD: Bookings (generated from PostgreSQL)"
+---
+erDiagram
+
+  bookings {
+    timestamptz cancelled_at "null"
+    text cancelled_by FK "null"
+    text cancel_reason "null"
+    text created_by FK "null"
+    timestamptz ends_at
+    uuid id PK
+    booking_source source
+    uuid space_id FK
+    timestamptz starts_at
+    booking_status status
+    uuid subscription_id FK "null"
+    text user_id FK
+    timestamptz created_at
+    timestamptz updated_at
+    uuid space_type_id FK
+  }
+  user {
+  }
+  spaces {
+  }
+  subscriptions {
+  }
+  credit_ledger {
+  }
+  visits {
+  }
+  user |o--o{ bookings : "cancelled_by"
+  user |o--o{ bookings : "created_by"
+  spaces ||--o{ bookings : "space_id, space_type_id"
+  subscriptions |o--o{ bookings : "subscription_id, user_id"
+  user ||--o{ bookings : "user_id"
+  bookings |o--o{ credit_ledger : "booking_id, subscription_id"
+  bookings |o--o{ visits : "booking_id, user_id"

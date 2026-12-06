@@ -1,0 +1,32 @@
+---
+title: "Subscription purchase and renewal (planned, Phase 4)"
+---
+sequenceDiagram
+    autonumber
+    actor A as Admin
+    participant API as Hono API (subscriptions service)
+    participant DB as PostgreSQL
+    participant J as Scheduled job
+
+    A->>API: POST /admin/subscriptions (userId, planId, startsAt)
+    API->>DB: BEGIN
+    API->>DB: Read plan + plan_credits
+    API->>DB: INSERT subscription pending_payment with plan_snapshot and price
+    Note over DB: subscriptions_no_overlap refuses a second live period for the same person
+    API->>DB: COMMIT
+    A->>API: POST /admin/subscriptions/{id}/payments (amount, method)
+    API->>DB: BEGIN, lock subscription, INSERT payment
+    alt Paid total reaches the price
+        API->>DB: UPDATE status active
+        API->>DB: INSERT credit_ledger grant rows from the snapshot
+        API->>DB: INSERT notification and audit
+    end
+    API->>DB: COMMIT
+
+    J->>DB: Daily, find active subscriptions ending within 3 days
+    J->>DB: INSERT notification subscription_expiring
+    A->>API: POST /admin/subscriptions/{id}/renew
+    API->>DB: INSERT new subscription (renewed_from_id = old, starts_at = old ends_at, current plan price)
+    Note over DB: Half-open periods let the renewal start exactly when the old one ends
+    J->>DB: At ends_at, UPDATE old subscription to expired
+    Note over DB: Unused credits stay on the old subscription and do not carry over

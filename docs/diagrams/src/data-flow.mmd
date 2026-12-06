@@ -1,0 +1,45 @@
+---
+title: "Data flow (level 1)"
+---
+flowchart LR
+    classDef ext fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+    classDef proc fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
+
+    SUB["Subscriber"]:::ext
+    REC["Receptionist"]:::ext
+    ADM["Administrator"]:::ext
+    DEV["Access device"]:::ext
+
+    P1(("1 Identity and approval")):::proc
+    P2(("2 Subscriptions and payments")):::planned
+    P3(("3 Bookings")):::planned
+    P4(("4 Access control")):::planned
+    P5(("5 Notifications and reports")):::planned
+
+    D1[("D1 user, session, account")]:::store
+    D2[("D2 plans, subscriptions, payments, credit_ledger")]:::store
+    D3[("D3 spaces, bookings")]:::store
+    D4[("D4 qr_tokens, visits, devices")]:::store
+    D5[("D5 notifications, audit_logs, settings")]:::store
+
+    SUB -->|name, phone, email, password| P1
+    ADM -->|approve or reject| P1
+    P1 <--> D1
+    P1 -->|decision| D5
+    ADM -->|plan, payment| P2
+    P2 <--> D2
+    SUB -->|booking request| P3
+    REC -->|walk-in booking| P3
+    P3 <--> D3
+    P3 -->|credit usage| D2
+    SUB -->|QR request| P4
+    DEV -->|scanned token| P4
+    REC -->|manual check-in| P4
+    P4 <--> D4
+    P4 -->|attendance| D3
+    D2 & D3 & D4 --> P5
+    P5 --> D5
+    P5 -->|in-app notices| SUB
+    P5 -->|reports, CSV| ADM

@@ -1,0 +1,66 @@
+---
+title: "Physical ERD: Catalog (generated from PostgreSQL)"
+---
+erDiagram
+
+  plans {
+    billing_unit billing_unit
+    text code UK
+    text description_ar "null"
+    text description_en "null"
+    int4 duration_days
+    uuid id PK
+    int4 internet_mbps "null"
+    bool is_active
+    int4 max_active_bookings "null"
+    int4 max_advance_days "null"
+    text name_ar
+    text name_en
+    int4 price_dirham
+    int4 sort_order
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  plan_credits {
+    int4 amount
+    credit_type credit_type PK
+    uuid plan_id PK, FK
+    credit_renewal renewal
+  }
+  space_types {
+    booking_mode booking_mode
+    int4 cancellation_deadline_minutes
+    text code UK
+    credit_type consumes_credit "null"
+    uuid id PK
+    bool is_active
+    int4 max_advance_days
+    int4 max_minutes "null"
+    int4 min_minutes "null"
+    text name_ar
+    text name_en
+    int4 slot_minutes "null"
+    int4 sort_order
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  spaces {
+    int4 capacity
+    text code UK
+    uuid id PK
+    bool is_active
+    text name_ar
+    text name_en
+    text notes "null"
+    uuid space_type_id FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  bookings {
+  }
+  subscriptions {
+  }
+  spaces ||--o{ bookings : "space_id, space_type_id"
+  plans ||--o{ plan_credits : "plan_id"
+  space_types ||--o{ spaces : "space_type_id"
+  plans ||--o{ subscriptions : "plan_id"

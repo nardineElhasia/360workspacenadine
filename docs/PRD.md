@@ -67,7 +67,7 @@ Build budget 5,000 LYD and running budget 200 LYD/month (infrastructure; develop
 1. Two simultaneous requests for the last place: exactly one succeeds, the other gets 409.
 2. A pending or rejected account cannot book or check in.
 3. A QR token works once, within 30 seconds, and contains no personal data.
-4. A person cannot have two open visits or two overlapping active bookings.
+4. A person cannot have two open visits or two overlapping active bookings of the same space type (a desk and a meeting room at the same time is allowed; confirmed by the product owner 2026-12-06).
 5. Credit balances never go negative; every change is a ledger row.
 6. A cancellation after the space type's deadline is refused for subscribers.
 7. A subscriber can never call a receptionist or admin endpoint (403).

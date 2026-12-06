@@ -1,5 +1,7 @@
 # Architecture
 
+Full diagram set (C4, ERDs generated from PostgreSQL, sequences, states, data flow, deployment): [diagrams/README.md](diagrams/README.md) · viewer `diagrams/index.html` · audit: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
+
 Modular monolith in a Turborepo: one Next.js web app, one Hono API, shared packages. Deployment target (Phase 10, not deployed): one DigitalOcean Basic Droplet with Docker Compose, Caddy, PostgreSQL and daily backups — costs in `docs/day-08/architecture-studio/nardineElhasia/design.md`.
 
 ```mermaid

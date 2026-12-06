@@ -1,0 +1,21 @@
+---
+title: "Conceptual ERD (business entities)"
+---
+erDiagram
+    PERSON ||--o{ SUBSCRIPTION : "subscribes"
+    PLAN ||--o{ SUBSCRIPTION : "is sold as"
+    PLAN ||--o{ PLAN_ALLOWANCE : "includes"
+    SUBSCRIPTION ||--o{ PAYMENT : "is paid by"
+    SUBSCRIPTION ||--o{ CREDIT_MOVEMENT : "has"
+    SUBSCRIPTION |o--o| SUBSCRIPTION : "renews"
+    SPACE_TYPE ||--o{ SPACE : "classifies"
+    PERSON ||--o{ BOOKING : "makes"
+    SPACE ||--o{ BOOKING : "is reserved by"
+    SUBSCRIPTION |o--o{ BOOKING : "covers"
+    BOOKING |o--o{ CREDIT_MOVEMENT : "consumes"
+    PERSON ||--o{ ENTRY_PASS : "shows"
+    PERSON ||--o{ VISIT : "enters and leaves"
+    BOOKING |o--o{ VISIT : "is attended by"
+    DEVICE |o--o{ VISIT : "records"
+    PERSON ||--o{ NOTIFICATION : "receives"
+    PERSON |o--o{ AUDIT_ENTRY : "acts in"

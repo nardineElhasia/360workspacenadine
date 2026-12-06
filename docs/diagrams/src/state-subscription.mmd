@@ -1,0 +1,20 @@
+---
+title: "Subscription states (enum subscription_status)"
+---
+stateDiagram-v2
+    [*] --> pending_payment: created by admin (plan snapshot stored)
+    pending_payment --> active: payments reach the price, credits granted
+    pending_payment --> cancelled: abandoned
+    active --> suspended: admin suspends
+    suspended --> active: admin reinstates
+    active --> expired: ends_at reached (job)
+    suspended --> expired: ends_at reached (job)
+    active --> cancelled: admin cancels (optional refund)
+    suspended --> cancelled: admin cancels
+    expired --> [*]
+    cancelled --> [*]
+    note right of active
+        Renewal is a new row with renewed_from_id.
+        pending_payment, active and suspended
+        periods of one person may not overlap.
+    end note

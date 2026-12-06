@@ -1,0 +1,23 @@
+---
+title: "Two requests race for the last seat (verified by DB integrity tests)"
+---
+sequenceDiagram
+    autonumber
+    participant T1 as Transaction 1
+    participant DB as PostgreSQL
+    participant T2 as Transaction 2
+
+    par Same moment
+        T1->>DB: INSERT booking (space X, 10:00-11:00)
+    and
+        T2->>DB: INSERT booking (space X, 10:00-11:00)
+    end
+    DB->>DB: T1 trigger: SELECT space X FOR UPDATE (lock granted)
+    DB->>DB: T2 trigger: SELECT space X FOR UPDATE (waits for T1)
+    DB->>DB: T1 peak concurrency 0 is below capacity 1
+    T1->>DB: COMMIT
+    DB-->>T1: Booking saved
+    DB->>DB: T2 lock granted and it now sees T1's booking
+    DB->>DB: T2 peak concurrency 1 reaches capacity 1
+    DB-->>T2: ERROR 23P01 bookings_capacity
+    Note over T2: API maps it to 409 BOOKING_CAPACITY and nothing is written

@@ -1,0 +1,36 @@
+---
+title: "QR check-in and check-out with manual fallback (planned, Phase 6)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber phone
+    participant API as Hono API (access service)
+    participant DB as PostgreSQL
+    participant D as Scanner or simulator
+    actor R as Receptionist
+
+    S->>API: POST /api/v1/access/qr
+    API->>API: Approved user with a current subscription or booking
+    API->>DB: INSERT qr_token (sha256 hash, expires in 30 s)
+    API-->>S: Random token (no personal data), refreshed every 30 s
+    D->>API: POST /api/v1/access/scan (token) with device API key
+    API->>DB: BEGIN
+    API->>DB: UPDATE qr_tokens SET redeemed WHERE hash matches AND not redeemed AND not expired RETURNING user
+    alt Token valid (exactly one scan wins)
+        alt No open visit
+            API->>DB: INSERT visit (check_in_method qr, device)
+            Note over DB: Partial unique index allows one open visit per person
+        else Open visit exists
+            API->>DB: UPDATE visit SET checked_out_at, check_out_method qr
+        end
+        API->>DB: COMMIT
+        API-->>D: 200 allow (enter or exit)
+    else Expired, reused or unknown
+        API->>DB: ROLLBACK
+        API-->>D: 409 deny
+    end
+    opt Phone or scanner unavailable
+        R->>API: Search subscriber by name or phone
+        R->>API: POST /api/v1/reception/check-in (userId)
+        API->>DB: INSERT visit (check_in_method manual, checked_in_by staff) + audit
+    end

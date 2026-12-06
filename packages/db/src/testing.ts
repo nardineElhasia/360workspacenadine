@@ -62,11 +62,7 @@ export async function createUser(
 	return id;
 }
 
-export async function createSpace(
-	db: Database,
-	capacity: number,
-	isActive = true
-): Promise<string> {
+export async function createSpaceType(db: Database): Promise<string> {
 	const [type] = await db
 		.insert(spaceTypes)
 		.values({
@@ -77,6 +73,17 @@ export async function createSpace(
 			slotMinutes: 30,
 		})
 		.returning({ id: spaceTypes.id });
+	return (type as { id: string }).id;
+}
+
+/** Creates a space; with no type given, each space gets its own new type. */
+export async function createSpace(
+	db: Database,
+	capacity: number,
+	isActive = true,
+	spaceTypeId?: string
+): Promise<string> {
+	const typeId = spaceTypeId ?? (await createSpaceType(db));
 	const [space] = await db
 		.insert(spaces)
 		.values({
@@ -85,7 +92,7 @@ export async function createSpace(
 			isActive,
 			nameAr: "مساحة",
 			nameEn: "Space",
-			spaceTypeId: (type as { id: string }).id,
+			spaceTypeId: typeId,
 		})
 		.returning({ id: spaces.id });
 	return (space as { id: string }).id;

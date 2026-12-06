@@ -20,3 +20,8 @@
 | T16 | 2026-12-06 | API tests use a separate `workspace360_api_test` database | DB and API suites run in parallel under Turborepo without resetting each other |
 | T17 | 2026-12-06 | No dev seed users with fixed passwords; `admin:create` script instead | Avoid known credentials in the repo; staff are created by an admin and auto-approved |
 | T18 | 2026-12-06 | Phone/locale validated in Better Auth DB hooks as well as Zod routes | `/api/auth/update-user` would otherwise bypass route validation |
+| T19 | 2026-12-06 | Renewal = new subscription row (`renewed_from_id`); live periods may not overlap (exclusion) instead of "one active per user" | Keeps each period's price snapshot and credits separate; allows paying a renewal in advance |
+| T20 | 2026-12-06 | Ownership enforced with composite FKs (booking↔subscription, ledger↔booking, visit↔booking) | Cross-user misuse impossible even if a service has a bug |
+| T21 | 2026-12-06 | Physical ERDs generated from PostgreSQL metadata; Mermaid sources + build script in `docs/diagrams` | Diagrams cannot drift from the real schema |
+| T22 | 2026-12-06 | Capacity measured by peak concurrency | Exact for slot bookings with capacity > 1 |
+| T23 | 2026-12-06 | Per-person booking overlap scoped to space type (product owner approved) | A subscriber at a desk can book a meeting room; no two desks/rooms at once |
