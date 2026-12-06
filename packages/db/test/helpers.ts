@@ -1,0 +1,106 @@
+import "varlock/auto-load";
+
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+
+import { createDb, type Database } from "../src/index";
+import { user } from "../src/schema/auth";
+import { spaces, spaceTypes } from "../src/schema/catalog";
+
+const TEST_DB_SUFFIX = "_test";
+const DEV_DB_SUFFIX_PATTERN = /_(dev|test)$/;
+
+/** Uses TEST_DATABASE_URL, or DATABASE_URL with the database renamed to <name>_test. */
+export function testDatabaseUrl(): string {
+	const explicit = process.env.TEST_DATABASE_URL;
+	const base = process.env.DATABASE_URL;
+	if (!(explicit || base)) {
+		throw new Error("DATABASE_URL or TEST_DATABASE_URL must be set");
+	}
+	const url = new URL(explicit ?? (base as string));
+	if (!explicit) {
+		url.pathname = `${url.pathname.replace(DEV_DB_SUFFIX_PATTERN, "")}${TEST_DB_SUFFIX}`;
+	}
+	if (!url.pathname.endsWith(TEST_DB_SUFFIX)) {
+		throw new Error("Refusing to run tests against a non-test database");
+	}
+	return url.toString();
+}
+
+const migrationsFolder = fileURLToPath(
+	new URL("../src/migrations", import.meta.url)
+);
+
+/** Recreates the public schema of the *_test database and applies all migrations. */
+export async function resetTestDatabase(): Promise<Database> {
+	const db = createDb({ DATABASE_URL: testDatabaseUrl() });
+	await db.execute(sql`drop schema if exists public cascade`);
+	await db.execute(sql`drop schema if exists drizzle cascade`);
+	await db.execute(sql`create schema public`);
+	await migrate(db, { migrationsFolder });
+	return db;
+}
+
+export async function createUser(
+	db: Database,
+	role: "admin" | "receptionist" | "subscriber" = "subscriber"
+): Promise<string> {
+	const id = randomUUID();
+	await db.insert(user).values({
+		email: `${id}@example.test`,
+		id,
+		name: `Test ${role}`,
+		phone: `+2189${id.replaceAll(/\D/g, "").slice(0, 8)}`,
+		role,
+	});
+	return id;
+}
+
+export async function createSpace(
+	db: Database,
+	capacity: number,
+	isActive = true
+): Promise<string> {
+	const [type] = await db
+		.insert(spaceTypes)
+		.values({
+			bookingMode: "slot",
+			code: `type-${randomUUID()}`,
+			nameAr: "نوع",
+			nameEn: "Type",
+			slotMinutes: 30,
+		})
+		.returning({ id: spaceTypes.id });
+	const [space] = await db
+		.insert(spaces)
+		.values({
+			capacity,
+			code: `space-${randomUUID()}`,
+			isActive,
+			nameAr: "مساحة",
+			nameEn: "Space",
+			spaceTypeId: (type as { id: string }).id,
+		})
+		.returning({ id: spaces.id });
+	return (space as { id: string }).id;
+}
+
+interface PgError {
+	code?: string;
+	constraint?: string;
+}
+
+/** Resolves to the Postgres error (code + constraint) a query raised, or null if it succeeded. */
+export async function pgError(
+	query: Promise<unknown>
+): Promise<PgError | null> {
+	try {
+		await query;
+		return null;
+	} catch (error) {
+		const cause = (error as { cause?: PgError }).cause ?? (error as PgError);
+		return { code: cause.code, constraint: cause.constraint };
+	}
+}

@@ -1,0 +1,145 @@
+import { sql } from "drizzle-orm";
+import {
+	bigint,
+	boolean,
+	check,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid,
+} from "drizzle-orm/pg-core";
+
+import { user } from "./auth";
+import { bookings } from "./bookings";
+import { plans } from "./catalog";
+import {
+	creditType,
+	ledgerReason,
+	paymentKind,
+	paymentMethod,
+	subscriptionStatus,
+	timestamps,
+} from "./enums";
+
+/** Snapshot of the plan at purchase time, so later plan edits never rewrite history. */
+export interface PlanSnapshot {
+	billingUnit: "day" | "month";
+	code: string;
+	credits: {
+		amount: number;
+		creditType: "meeting_minutes" | "printing_pages";
+		renewal: "once" | "monthly";
+	}[];
+	durationDays: number;
+	internetMbps: number | null;
+	maxActiveBookings: number | null;
+	maxAdvanceDays: number | null;
+	nameAr: string;
+	nameEn: string;
+	priceDirham: number;
+}
+
+export const subscriptions = pgTable(
+	"subscriptions",
+	{
+		autoRenew: boolean("auto_renew").default(false).notNull(),
+		cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+		createdBy: text("created_by").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+		id: uuid("id").primaryKey().defaultRandom(),
+		planId: uuid("plan_id")
+			.notNull()
+			.references(() => plans.id, { onDelete: "restrict" }),
+		planSnapshot: jsonb("plan_snapshot").$type<PlanSnapshot>().notNull(),
+		priceDirham: integer("price_dirham").notNull(),
+		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+		status: subscriptionStatus("status").default("pending_payment").notNull(),
+		suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		...timestamps,
+	},
+	(table) => [
+		check(
+			"subscriptions_period_check",
+			sql`${table.endsAt} > ${table.startsAt}`
+		),
+		check("subscriptions_price_check", sql`${table.priceDirham} >= 0`),
+		uniqueIndex("subscriptions_one_active_per_user_idx")
+			.on(table.userId)
+			.where(sql`${table.status} = 'active'`),
+		index("subscriptions_user_idx").on(table.userId),
+		index("subscriptions_status_ends_idx").on(table.status, table.endsAt),
+	]
+);
+
+/** Manually recorded payments; refunds are separate rows, never edits. */
+export const payments = pgTable(
+	"payments",
+	{
+		amountDirham: integer("amount_dirham").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		id: uuid("id").primaryKey().defaultRandom(),
+		kind: paymentKind("kind").default("payment").notNull(),
+		method: paymentMethod("method").notNull(),
+		note: text("note"),
+		receivedAt: timestamp("received_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		receivedBy: text("received_by")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		reference: text("reference"),
+		subscriptionId: uuid("subscription_id")
+			.notNull()
+			.references(() => subscriptions.id, { onDelete: "restrict" }),
+	},
+	(table) => [
+		check("payments_amount_check", sql`${table.amountDirham} > 0`),
+		index("payments_subscription_idx").on(table.subscriptionId),
+		index("payments_received_at_idx").on(table.receivedAt),
+	]
+);
+
+/** Append-only credit ledger. Balance = SUM(delta) per subscription and credit type. */
+export const creditLedger = pgTable(
+	"credit_ledger",
+	{
+		actorId: text("actor_id").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		bookingId: uuid("booking_id").references(() => bookings.id, {
+			onDelete: "restrict",
+		}),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		creditType: creditType("credit_type").notNull(),
+		delta: integer("delta").notNull(),
+		id: bigint("id", { mode: "number" })
+			.primaryKey()
+			.generatedAlwaysAsIdentity(),
+		note: text("note"),
+		reason: ledgerReason("reason").notNull(),
+		subscriptionId: uuid("subscription_id")
+			.notNull()
+			.references(() => subscriptions.id, { onDelete: "restrict" }),
+	},
+	(table) => [
+		check("credit_ledger_delta_check", sql`${table.delta} <> 0`),
+		index("credit_ledger_subscription_type_idx").on(
+			table.subscriptionId,
+			table.creditType
+		),
+		index("credit_ledger_booking_idx").on(table.bookingId),
+	]
+);

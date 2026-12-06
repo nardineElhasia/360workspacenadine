@@ -14,13 +14,15 @@
     "db:generate": "turbo run db:generate -F @360workspacenadine/db --",
     "db:migrate": "turbo run db:migrate -F @360workspacenadine/db --",
     "db:push": "turbo run db:push -F @360workspacenadine/db --",
+    "db:seed": "turbo run db:seed -F @360workspacenadine/db --",
     "db:studio": "turbo run db:studio -F @360workspacenadine/db --",
     "dev": "turbo run dev",
     "dev:server": "turbo run dev -F server --",
     "dev:web": "turbo run dev -F web --",
     "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
     "fix": "ultracite fix",
-    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/"
+    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
+    "test": "turbo run test"
   },
   "overrides": {
     "@next/env": "npm:@varlock/nextjs-integration@2.0.1"

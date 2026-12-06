@@ -34,6 +34,7 @@
       "!apps/web/src/env.ts",
       "!apps/server/src/env.ts",
       "!packages/db/src/env.ts",
+      "!packages/db/src/migrations",
       "!.agents",
       "!.claude"
     ]

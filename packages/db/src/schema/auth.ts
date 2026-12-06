@@ -1,28 +1,62 @@
-import { defineRelationsPart } from "drizzle-orm";
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+	boolean,
+	check,
+	index,
+	pgTable,
+	text,
+	timestamp,
+} from "drizzle-orm/pg-core";
 
-export const user = pgTable("user", {
-	createdAt: timestamp("created_at").defaultNow().notNull(),
-	email: text("email").notNull().unique(),
-	emailVerified: boolean("email_verified").default(false).notNull(),
-	id: text("id").primaryKey(),
-	image: text("image"),
-	name: text("name").notNull(),
-	updatedAt: timestamp("updated_at")
-		.defaultNow()
-		.$onUpdate(() => /* @__PURE__ */ new Date())
-		.notNull(),
-});
+export const user = pgTable(
+	"user",
+	{
+		approvalStatus: text("approval_status").default("pending").notNull(),
+		banExpires: timestamp("ban_expires", { withTimezone: true }),
+		banned: boolean("banned").default(false).notNull(),
+		banReason: text("ban_reason"),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		email: text("email").notNull().unique(),
+		emailVerified: boolean("email_verified").default(false).notNull(),
+		id: text("id").primaryKey(),
+		image: text("image"),
+		locale: text("locale").default("ar").notNull(),
+		name: text("name").notNull(),
+		phone: text("phone").notNull().unique(),
+		role: text("role").default("subscriber").notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.$onUpdate(() => /* @__PURE__ */ new Date())
+			.notNull(),
+	},
+	(table) => [
+		check(
+			"user_approval_status_check",
+			sql`${table.approvalStatus} in ('pending', 'approved', 'rejected')`
+		),
+		check("user_locale_check", sql`${table.locale} in ('ar', 'en')`),
+		check(
+			"user_role_check",
+			sql`${table.role} in ('admin', 'receptionist', 'subscriber')`
+		),
+		index("user_approval_status_idx").on(table.approvalStatus),
+	]
+);
 
 export const session = pgTable(
 	"session",
 	{
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-		expiresAt: timestamp("expires_at").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 		id: text("id").primaryKey(),
+		impersonatedBy: text("impersonated_by"),
 		ipAddress: text("ip_address"),
 		token: text("token").notNull().unique(),
-		updatedAt: timestamp("updated_at")
+		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull(),
 		userAgent: text("user_agent"),
@@ -37,17 +71,23 @@ export const account = pgTable(
 	"account",
 	{
 		accessToken: text("access_token"),
-		accessTokenExpiresAt: timestamp("access_token_expires_at"),
+		accessTokenExpiresAt: timestamp("access_token_expires_at", {
+			withTimezone: true,
+		}),
 		accountId: text("account_id").notNull(),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
 		id: text("id").primaryKey(),
 		idToken: text("id_token"),
 		password: text("password"),
 		providerId: text("provider_id").notNull(),
 		refreshToken: text("refresh_token"),
-		refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+		refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+			withTimezone: true,
+		}),
 		scope: text("scope"),
-		updatedAt: timestamp("updated_at")
+		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull(),
 		userId: text("user_id")
@@ -60,11 +100,13 @@ export const account = pgTable(
 export const verification = pgTable(
 	"verification",
 	{
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-		expiresAt: timestamp("expires_at").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 		id: text("id").primaryKey(),
 		identifier: text("identifier").notNull(),
-		updatedAt: timestamp("updated_at")
+		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull(),
@@ -72,33 +114,3 @@ export const verification = pgTable(
 	},
 	(table) => [index("verification_identifier_idx").on(table.identifier)]
 );
-
-export const authRelations = defineRelationsPart(
-	{ account, session, user, verification },
-	(r) => ({
-		account: {
-			user: r.one.user({
-				from: r.account.userId,
-				to: r.user.id,
-			}),
-		},
-		session: {
-			user: r.one.user({
-				from: r.session.userId,
-				to: r.user.id,
-			}),
-		},
-		user: {
-			accounts: r.many.account({
-				from: r.user.id,
-				to: r.account.userId,
-			}),
-			sessions: r.many.session({
-				from: r.user.id,
-				to: r.session.userId,
-			}),
-		},
-	})
-);
-
-export const authTables = { account, session, user, verification };
