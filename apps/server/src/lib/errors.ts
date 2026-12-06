@@ -9,10 +9,12 @@ export type ErrorCode =
 	| "BOOKING_OVERLAP"
 	| "CONFLICT"
 	| "FORBIDDEN"
+	| "INSUFFICIENT_CREDIT"
 	| "INTERNAL"
 	| "NOT_FOUND"
 	| "RATE_LIMITED"
 	| "SERVICE_UNAVAILABLE"
+	| "SUBSCRIPTION_OVERLAP"
 	| "UNAUTHENTICATED"
 	| "VALIDATION";
 
@@ -53,6 +55,11 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 		"BOOKING_OVERLAP",
 		"You already have a booking at that time",
 	],
+	credit_ledger_balance: ["INSUFFICIENT_CREDIT", "Not enough credit left"],
+	subscriptions_no_overlap: [
+		"SUBSCRIPTION_OVERLAP",
+		"This person already has a subscription for that period",
+	],
 };
 
 const PG_CONNECTION_CODES = new Set([
@@ -76,7 +83,11 @@ export function fromDatabaseError(error: unknown): AppError | null {
 	if (known) {
 		return new AppError(409, known[0], known[1]);
 	}
-	if (cause.code === "23505" || cause.code === "23P01") {
+	if (
+		cause.code === "23503" ||
+		cause.code === "23505" ||
+		cause.code === "23P01"
+	) {
 		return new AppError(409, "CONFLICT", "This conflicts with existing data");
 	}
 	if (PG_CONNECTION_CODES.has(cause.code)) {
