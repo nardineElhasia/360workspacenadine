@@ -48,7 +48,7 @@
 			display: grid;
 			grid-template-areas: "nav head" "nav main";
 			grid-template-rows: auto 1fr;
-			grid-template-columns: 280px 1fr;
+			grid-template-columns: 280px minmax(0, 1fr);
 			font:
 				14px / 1.45 system-ui,
 				-apple-system,
@@ -213,7 +213,7 @@
 		@media (max-width: 760px) {
 			body {
 				grid-template-areas: "head" "main";
-				grid-template-columns: 1fr;
+				grid-template-columns: minmax(0, 1fr);
 			}
 			nav {
 				position: fixed;
@@ -532,11 +532,12 @@
 				action();
 			}
 		});
-		window.addEventListener("resize", () => {
-			if (image.complete && image.src) {
+		// Refit when the canvas changes size (window resize, toolbar wrapping, fullscreen).
+		new ResizeObserver(() => {
+			if (image.complete && image.getAttribute("src")) {
 				fit();
 			}
-		});
+		}).observe(stage);
 		window.addEventListener("hashchange", () => {
 			const i = DIAGRAMS.findIndex((d) => `#${d.id}` === location.hash);
 			if (i >= 0 && i !== index) {

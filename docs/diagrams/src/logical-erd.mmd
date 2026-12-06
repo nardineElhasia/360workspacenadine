@@ -65,6 +65,7 @@ erDiagram
         uuid id PK
         string user_id FK
         uuid space_id FK
+        uuid space_type_id FK "copy of the space's type"
         uuid subscription_id FK "optional, booker's own"
         datetime starts_at
         datetime ends_at

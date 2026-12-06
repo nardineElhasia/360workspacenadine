@@ -10,6 +10,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+const DATA_PLACEHOLDER = /\/\*__DIAGRAMS__\*\/\s*\[\]/;
+
 const root = fileURLToPath(new URL("./", import.meta.url));
 
 /** Order, grouping and implementation status of every diagram. */
@@ -120,6 +122,10 @@ Open \`index.html\` for the zoomable viewer. Audit findings: [../ARCHITECTURE-AU
 Conventions: green solid = implemented, grey dashed = planned, blue = data store, amber = people/external.
 ER notation is crow's foot: \`||\` exactly one, \`|o\` zero or one, \`o{\` zero or many.
 
+**Rendering** (SVGs in \`svg/\`): with Mermaid CLI 12 and a local Chrome, run for each source
+\`mmdc -p puppeteer.json -b white -i src/<id>.mmd -o svg/<id>.svg\` where \`puppeteer.json\` sets \`executablePath\` to Chrome; then \`node docs/diagrams/build.mjs\`.
+Mermaid CLI is not a project dependency (it bundles a headless browser); last rendered 2026-12-06 with mmdc 12.2.0, 20/20 diagrams, no syntax errors.
+
 ${toc}
 
 ${sections}
@@ -127,26 +133,55 @@ ${sections}
 	writeFileSync(`${root}README.md`, readme);
 }
 
+const ROOT_SVG = /^<svg\b[^>]*>/;
+const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/;
+const SIZE_ATTRIBUTES = /\s(?:width|height)="[^"]*"/g;
+
+/** Mermaid exports width="100%"; give each SVG its intrinsic size so <img> and browsers can scale it. */
+function normalizeSvg(id) {
+	const file = `${root}svg/${id}.svg`;
+	if (!existsSync(file)) {
+		return false;
+	}
+	const svg = readFileSync(file, "utf8");
+	const [rootTag] = svg.match(ROOT_SVG) ?? [];
+	const box = rootTag?.match(VIEW_BOX);
+	if (!(rootTag && box)) {
+		throw new Error(`svg/${id}.svg has no root viewBox`);
+	}
+	const width = Math.ceil(Number(box[1]));
+	const height = Math.ceil(Number(box[2]));
+	const sized = rootTag
+		.replace(SIZE_ATTRIBUTES, "")
+		.replace("<svg", `<svg width="${width}" height="${height}"`);
+	writeFileSync(file, svg.replace(rootTag, sized));
+	return true;
+}
+
 function buildViewer() {
 	const items = DIAGRAMS.map((d) => ({
 		...d,
-		hasSvg: existsSync(`${root}svg/${d.id}.svg`),
+		hasSvg: normalizeSvg(d.id),
 		source: source(d.id),
 	}));
 	const template = readFileSync(`${root}viewer.template.html`, "utf8");
-	const html = template.replace(
-		"/*__DIAGRAMS__*/[]",
-		JSON.stringify(
-			items.map(({ group, hasSvg, id, status, title, source: text }) => ({
-				group,
-				hasSvg,
-				id,
-				source: escapeHtml(text),
-				status: STATUS_TEXT[status],
-				title,
-			}))
-		).replaceAll("</", "<\\/")
-	);
+	if (!DATA_PLACEHOLDER.test(template)) {
+		throw new Error(
+			"viewer.template.html lost its /*__DIAGRAMS__*/ [] placeholder"
+		);
+	}
+	const data = JSON.stringify(
+		items.map(({ group, hasSvg, id, status, title, source: text }) => ({
+			group,
+			hasSvg,
+			id,
+			source: escapeHtml(text),
+			status: STATUS_TEXT[status],
+			title,
+		}))
+	).replaceAll("</", "<\\/");
+	// Function replacement: the data must not be read as a replacement pattern.
+	const html = template.replace(DATA_PLACEHOLDER, () => data);
 	writeFileSync(`${root}index.html`, html);
 	return items.filter((d) => !d.hasSvg).map((d) => d.id);
 }

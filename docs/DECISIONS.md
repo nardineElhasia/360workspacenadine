@@ -24,3 +24,4 @@
 | T20 | 2026-12-06 | Ownership enforced with composite FKs (booking↔subscription, ledger↔booking, visit↔booking) | Cross-user misuse impossible even if a service has a bug |
 | T21 | 2026-12-06 | Physical ERDs generated from PostgreSQL metadata; Mermaid sources + build script in `docs/diagrams` | Diagrams cannot drift from the real schema |
 | T22 | 2026-12-06 | Capacity measured by peak concurrency | Exact for slot bookings with capacity > 1 |
+| T23 | 2026-12-06 | Per-person booking overlap scoped to space type (product owner approved) | A subscriber at a desk can book a meeting room; no two desks/rooms at once |

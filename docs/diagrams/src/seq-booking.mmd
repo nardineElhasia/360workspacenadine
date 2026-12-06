@@ -15,7 +15,7 @@ sequenceDiagram
     API->>API: Check plan limit (max active bookings) while the row is locked
     API->>DB: INSERT booking (subscription_id = own subscription)
     Note over DB: Trigger locks the space row and checks peak concurrency against capacity
-    Note over DB: Exclusion constraint blocks the same person's overlapping bookings
+    Note over DB: Exclusion constraint blocks the same person's overlapping bookings of the same space type
     opt Space type consumes meeting minutes
         API->>DB: INSERT credit_ledger usage (negative delta, booking_id)
         Note over DB: Balance trigger refuses a negative balance and a unique index stops double charging

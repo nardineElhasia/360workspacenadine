@@ -43,7 +43,7 @@ erDiagram
   user |o--o{ audit_logs : "actor_id"
   user |o--o{ bookings : "cancelled_by"
   user |o--o{ bookings : "created_by"
-  spaces ||--o{ bookings : "space_id"
+  spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
   user ||--o{ bookings : "user_id"
   user |o--o{ credit_ledger : "actor_id"

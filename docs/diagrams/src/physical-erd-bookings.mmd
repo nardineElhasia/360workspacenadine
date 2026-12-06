@@ -18,6 +18,7 @@ erDiagram
     text user_id FK
     timestamptz created_at
     timestamptz updated_at
+    uuid space_type_id FK
   }
   user {
   }
@@ -31,7 +32,7 @@ erDiagram
   }
   user |o--o{ bookings : "cancelled_by"
   user |o--o{ bookings : "created_by"
-  spaces ||--o{ bookings : "space_id"
+  spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
   user ||--o{ bookings : "user_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"

@@ -31,7 +31,7 @@ Tables (18): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 |---|---|
 | Space capacity never exceeded | `bookings_capacity_guard` trigger locks the space row (`FOR UPDATE`) and compares the **peak concurrency** of active bookings during the requested period with capacity → `23P01 bookings_capacity` |
 | Inactive space not bookable | same trigger → `23514 bookings_space_active` |
-| One person, no overlapping active bookings | exclusion constraint `bookings_no_user_overlap` (btree_gist, `tstzrange [)`) |
+| One person, no overlapping active bookings **of the same space type** | exclusion constraint `bookings_no_user_overlap (user_id, space_type_id, tstzrange [))`; `space_type_id` filled by trigger `bookings_space_type_fill`, guarded by composite FK `bookings_space_type_fkey` |
 | Valid periods | CHECK `ends_at > starts_at` on bookings and subscriptions |
 | One live subscription period per person | exclusion constraint `subscriptions_no_overlap` on `pending_payment/active/suspended` periods (a renewal may start exactly at the previous `ends_at`) |
 | Renewal chain | `subscriptions.renewed_from_id` self-FK, unique (one successor) |
@@ -45,7 +45,7 @@ Tables (18): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 | QR token single use | `UPDATE … WHERE redeemed_at IS NULL AND expires_at > now() RETURNING` |
 | Enumerated values | Postgres enums + CHECKs on `user.role/approval_status/locale` |
 
-Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` (2026-12-06 architecture audit, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)).
+Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 architecture audit, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)).
 
 Users are never hard-deleted while they have subscriptions, bookings, payments or visits (`ON DELETE RESTRICT`); erasure requests are handled by anonymizing name/email/phone (planned, Phase 9).
 

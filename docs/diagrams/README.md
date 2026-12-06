@@ -7,6 +7,10 @@ Open `index.html` for the zoomable viewer. Audit findings: [../ARCHITECTURE-AUDI
 Conventions: green solid = implemented, grey dashed = planned, blue = data store, amber = people/external.
 ER notation is crow's foot: `||` exactly one, `|o` zero or one, `o{` zero or many.
 
+**Rendering** (SVGs in `svg/`): with Mermaid CLI 12 and a local Chrome, run for each source
+`mmdc -p puppeteer.json -b white -i src/<id>.mmd -o svg/<id>.svg` where `puppeteer.json` sets `executablePath` to Chrome; then `node docs/diagrams/build.mjs`.
+Mermaid CLI is not a project dependency (it bundles a headless browser); last rendered 2026-12-06 with mmdc 12.2.0, 20/20 diagrams, no syntax errors.
+
 - **Architecture:** [System architecture](#system-architecture) · [Deployment architecture](#deployment) · [Data flow diagram](#data-flow)
 - **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings](#physical-erd-system)
 - **Behaviour:** [Use case diagram](#use-cases) · [Sequence: authentication and approval](#seq-auth-approval) · [Sequence: booking](#seq-booking) · [Booking concurrency](#booking-concurrency) · [Sequence: subscription and renewal](#seq-subscription-renewal) · [Sequence: QR check-in and check-out](#seq-qr-access) · [State: booking](#state-booking) · [State: subscription](#state-subscription)
@@ -253,6 +257,7 @@ erDiagram
         uuid id PK
         string user_id FK
         uuid space_id FK
+        uuid space_type_id FK "copy of the space's type"
         uuid subscription_id FK "optional, booker's own"
         datetime starts_at
         datetime ends_at
@@ -364,7 +369,7 @@ erDiagram
   user |o--o{ audit_logs : "actor_id"
   user |o--o{ bookings : "cancelled_by"
   user |o--o{ bookings : "created_by"
-  spaces ||--o{ bookings : "space_id"
+  spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
   user ||--o{ bookings : "user_id"
   user |o--o{ credit_ledger : "actor_id"
@@ -561,7 +566,7 @@ erDiagram
   }
   subscriptions {
   }
-  spaces ||--o{ bookings : "space_id"
+  spaces ||--o{ bookings : "space_id, space_type_id"
   plans ||--o{ plan_credits : "plan_id"
   space_types ||--o{ spaces : "space_type_id"
   plans ||--o{ subscriptions : "plan_id"
@@ -664,6 +669,7 @@ erDiagram
     text user_id FK
     timestamptz created_at
     timestamptz updated_at
+    uuid space_type_id FK
   }
   user {
   }
@@ -677,7 +683,7 @@ erDiagram
   }
   user |o--o{ bookings : "cancelled_by"
   user |o--o{ bookings : "created_by"
-  spaces ||--o{ bookings : "space_id"
+  spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
   user ||--o{ bookings : "user_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
@@ -794,43 +800,64 @@ Status: Partly implemented (solid = implemented, dashed = planned) · Source: [s
 
 ```mermaid
 ---
-title: "Use cases by role (solid = implemented, dashed = planned)"
+title: "Use cases by role (green solid = implemented, grey dashed = planned)"
 ---
 flowchart LR
-    classDef actor fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+    classDef actor fill:#fff7e6,stroke:#b7791f,color:#5a3b00,font-weight:bold
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
     classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
 
-    V(["Visitor"]):::actor
-    S(["Subscriber"]):::actor
-    R(["Receptionist"]):::actor
-    A(["Administrator"]):::actor
-    D(["Access device"]):::actor
-
-    subgraph SYS["360 Space system"]
-        UC1(["Register with name, phone, email"]):::done
-        UC2(["Sign in, view approval status"]):::done
-        UC3(["Approve or reject registrations"]):::done
-        UC4(["List and search users"]):::done
-        UC5(["Manage plans, spaces, policies, settings"]):::planned
-        UC6(["Create, activate, renew, suspend subscription"]):::planned
-        UC7(["Record payment or refund"]):::planned
-        UC8(["Book space, cancel before deadline"]):::planned
-        UC9(["Walk-in booking at reception"]):::planned
-        UC10(["Show dynamic QR (30 s)"]):::planned
-        UC11(["Scan QR to check in or out"]):::planned
-        UC12(["Manual check-in fallback"]):::planned
-        UC13(["Record meeting or printing usage"]):::planned
-        UC14(["Receive in-app notifications"]):::planned
-        UC15(["Reports, occupancy, audit log"]):::planned
-        UC16(["Register walk-in visitor"]):::planned
+    subgraph VIS["Visitor"]
+        direction TB
+        V("Visitor"):::actor
+        V1("Register with name, phone, email"):::done
+        V ~~~ V1
     end
 
-    V --> UC1
-    S --> UC2 & UC8 & UC10 & UC14
-    R --> UC2 & UC4 & UC16 & UC9 & UC12 & UC13
-    A --> UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC15
-    D --> UC11
+    subgraph SUBS["Subscriber"]
+        direction TB
+        S("Subscriber"):::actor
+        S1("Sign in, view approval status"):::done
+        S2("Edit own profile and language"):::done
+        S3("Book a space, cancel before deadline"):::planned
+        S4("Show dynamic QR (30 s)"):::planned
+        S5("View credits and subscription"):::planned
+        S6("Receive in-app notifications"):::planned
+        S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S6
+    end
+
+    subgraph RECS["Receptionist"]
+        direction TB
+        R("Receptionist"):::actor
+        R1("List and search users"):::done
+        R2("Register walk-in visitor"):::planned
+        R3("Walk-in booking"):::planned
+        R4("Manual check-in and check-out"):::planned
+        R5("Record meeting or printing usage"):::planned
+        R6("View live occupancy"):::planned
+        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R6
+    end
+
+    subgraph ADMS["Administrator"]
+        direction TB
+        A("Administrator"):::actor
+        A1("Approve or reject registrations"):::done
+        A2("Manage plans, spaces, policies, settings"):::planned
+        A3("Create, activate, renew, suspend subscriptions"):::planned
+        A4("Record payments and refunds"):::planned
+        A5("Reports, CSV export, audit log"):::planned
+        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5
+    end
+
+    subgraph DEVS["Access device"]
+        direction TB
+        D("Scanner or simulator"):::actor
+        D1("Scan QR to check in or out"):::planned
+        D ~~~ D1
+    end
+
+
+    VIS ~~~ SUBS ~~~ RECS ~~~ ADMS ~~~ DEVS
 ```
 
 <a id="seq-auth-approval"></a>
@@ -901,7 +928,7 @@ sequenceDiagram
     API->>API: Check plan limit (max active bookings) while the row is locked
     API->>DB: INSERT booking (subscription_id = own subscription)
     Note over DB: Trigger locks the space row and checks peak concurrency against capacity
-    Note over DB: Exclusion constraint blocks the same person's overlapping bookings
+    Note over DB: Exclusion constraint blocks the same person's overlapping bookings of the same space type
     opt Space type consumes meeting minutes
         API->>DB: INSERT credit_ledger usage (negative delta, booking_id)
         Note over DB: Balance trigger refuses a negative balance and a unique index stops double charging

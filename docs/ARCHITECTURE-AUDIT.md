@@ -7,8 +7,8 @@ Scope: PRD (D1–D10), ARCHITECTURE/DATABASE/API/SECURITY docs, Drizzle schema, 
 | Check | Result |
 |---|---|
 | Physical ERD vs database | Generated from `information_schema` + `pg_constraint` by `packages/db/src/erd.ts`, not drawn by hand: 18 tables, 29 foreign keys |
-| Drizzle schema vs migrations | `drizzle-kit generate` → "No schema changes, nothing to migrate" after the fix migration |
-| Migrations vs database | `drizzle.__drizzle_migrations` = 4 on dev; test databases rebuilt from migrations on every run |
+| Drizzle schema vs migrations | `drizzle-kit generate` → "No schema changes, nothing to migrate" after the fix migrations |
+| Migrations vs database | `drizzle.__drizzle_migrations` = 5 on dev; test databases rebuilt from migrations on every run |
 | Documentation vs implementation | Mismatches listed below (F10–F12) and corrected |
 | Data preserved | Dev catalog seed intact after migration (4 plans, 5 plan credits, 3 space types, 13 spaces, 6 settings); no reset |
 
@@ -19,7 +19,7 @@ Scope: PRD (D1–D10), ARCHITECTURE/DATABASE/API/SECURITY docs, Drizzle schema, 
 | F1 | High | A booking could reference **another person's** subscription (`bookings.subscription_id` had a plain FK). Credits of user A could pay for user B. | Fixed: composite FK `(subscription_id, user_id) → subscriptions(id, user_id)`. Test added. |
 | F2 | High | A credit usage row could point to a booking of a **different subscription**, and the same booking could be **charged twice** (API retry, double click). | Fixed: composite FK `(booking_id, subscription_id) → bookings(id, subscription_id)` and partial unique `(booking_id, credit_type, reason)` for `usage`/`reversal`. Tests added. |
 | F3 | High | "One **active** subscription per user" (partial unique) made renewal impossible without a gap: a paid renewal cannot be activated until the old one expires, and overlapping `pending_payment` / `suspended` rows were not prevented at all. No link between a renewal and its predecessor. | Fixed: exclusion constraint `subscriptions_no_overlap` on live periods (half-open, so back-to-back renewal is allowed) + `renewed_from_id` (unique self-FK). Tests added. |
-| F4 | High — **needs business confirmation** | `bookings_no_user_overlap` forbids **any** two overlapping bookings of one person, across all spaces. A subscriber holding a desk for the day cannot book a meeting room inside that day (Ultimate includes 20 meeting hours). PRD acceptance 4 states the rule literally. | **Not changed** (it is an approved acceptance criterion). Recommendation: scope the rule per space type (no two desks or two rooms at once). Doesn't block Phase 4; must be settled before Phase 5. |
+| F4 | High | `bookings_no_user_overlap` forbids **any** two overlapping bookings of one person, across all spaces. A subscriber holding a desk for the day cannot book a meeting room inside that day (Ultimate includes 20 meeting hours). PRD acceptance 4 states the rule literally. | Fixed after product-owner confirmation: rule scoped per space type (migration `booking_overlap_per_space_type`; PRD acceptance 4 updated). Tests: same type refused, desk + room allowed. |
 | F5 | Medium | Capacity trigger counted **every** overlapping booking, not peak concurrency: capacity 2 with 09–10 and 10–11 refused a 09–11 booking. | Fixed: trigger now computes peak concurrency at interval start points. Test added. |
 | F6 | Medium | A visit could be linked to **another person's** booking. | Fixed: composite FK `visits(booking_id, user_id) → bookings(id, user_id)`. Test added. |
 | F7 | Medium | PRD: receptionist "registers walk-ins (approved by reception)", but approval requires `user:update` (admin only) and staff-created subscribers start `pending`. | Planned (Phase 4/5): dedicated walk-in endpoint that creates and approves in one audited transaction, under a receptionist permission. |
@@ -37,7 +37,7 @@ No Critical findings: nothing exploitable exists yet, because the subscription, 
 
 Confirmed sound: integer dirhams; `timestamptz` everywhere with business timezone in settings; plan snapshot + price on each subscription (historical pricing); append-only ledger and audit (triggers); non-negative balance under concurrency (row lock); single-use hashed QR with 30 s TTL; one open visit per person; manual check-in recorded with staff id and method; approval gate and role guards (Phase 3 tests).
 
-Migration: `20261206172826_audit_integrity` (generated + custom SQL for the exclusion constraint and trigger). Additive on existing data except dropping the superseded unique index and replacing three single-column FKs with stricter composite ones.
+Migrations: `20261206172826_audit_integrity` and `20261206174215_booking_overlap_per_space_type` (column added nullable, backfilled, then NOT NULL) (generated + custom SQL for the exclusion constraint and trigger). Additive on existing data except dropping the superseded unique index and replacing three single-column FKs with stricter composite ones.
 
 ## Requirements traceability
 
