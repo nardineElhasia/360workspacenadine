@@ -6,11 +6,15 @@ export type ErrorCode =
 	| "ACCOUNT_NOT_APPROVED"
 	| "BAD_REQUEST"
 	| "BOOKING_CAPACITY"
+	| "BOOKING_LIMIT"
 	| "BOOKING_OVERLAP"
+	| "BOOKING_RULE"
+	| "CANCELLATION_DEADLINE"
 	| "CONFLICT"
 	| "FORBIDDEN"
 	| "INSUFFICIENT_CREDIT"
 	| "INTERNAL"
+	| "NO_ACTIVE_SUBSCRIPTION"
 	| "NOT_FOUND"
 	| "RATE_LIMITED"
 	| "SERVICE_UNAVAILABLE"
@@ -51,12 +55,26 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 		"BOOKING_CAPACITY",
 		"This space is full for the requested time",
 	],
+	bookings_no_guest_overlap: [
+		"BOOKING_OVERLAP",
+		"This guest already has a booking at that time",
+	],
 	bookings_no_user_overlap: [
 		"BOOKING_OVERLAP",
 		"You already have a booking at that time",
 	],
+	bookings_space_active: ["CONFLICT", "This space is not bookable"],
 	credit_ledger_balance: ["INSUFFICIENT_CREDIT", "Not enough credit left"],
+	guests_phone_live_idx: ["CONFLICT", "A guest with this phone already exists"],
 	plans_code_key: ["CONFLICT", "A plan with this code already exists"],
+	spaces_capacity_below_bookings: [
+		"CONFLICT",
+		"Future bookings need more places than this capacity",
+	],
+	spaces_has_active_bookings: [
+		"CONFLICT",
+		"This space has future bookings; cancel or move them first",
+	],
 	staff_permissions_grantee: [
 		"CONFLICT",
 		"Financial permissions apply to receptionists only",
@@ -100,6 +118,7 @@ export function fromDatabaseError(error: unknown): AppError | null {
 	if (
 		cause.code === "23503" ||
 		cause.code === "23505" ||
+		cause.code === "23514" ||
 		cause.code === "23P01"
 	) {
 		return new AppError(409, "CONFLICT", "This conflicts with existing data");

@@ -36,5 +36,8 @@
 | T32 | 2026-12-07 | A subscription activates when net payments reach its price (partial payments allowed, overpayment refused) | Manual cash/transfer flow; no separate "activate" step to forget |
 | T33 | 2026-12-07 | Monthly credits of longer plans: a `renewal` entry per completed 30-day cycle (setting); unused credit stays until the period ends, then the rollover policy applies | Matches "credits renew monthly" without inventing a reset rule |
 | T34 | 2026-12-07 | Suspension does not extend the period; cancellation forfeits remaining credits and cancels future confirmed bookings; money refunds are separate | Predictable rules; refunds stay an explicit admin decision |
+| T37 | 2026-12-07 | Daily bookings cover the opening window of a local date; slot bookings align to `slot_minutes` from opening time | Same rule for availability and booking; all from data |
+| T38 | 2026-12-07 | Guest day-pass amount entered by reception (requires `payment.record`); no fixed guest price yet | No approved guest price exists; the Daily plan (50 LYD) is the likely reference — to confirm with the product owner |
+| T39 | 2026-12-07 | Reception may book the current slot (ends in future); subscribers only future starts | Walk-ins arrive mid-slot |
 | T36 | 2026-12-07 | Receptionist financial permissions as per-user grants (`staff_permissions`), admins implicit; reuse role guard for admin-only management | Product owner request; immediate effect without session refresh; minimal schema |
 | T35 | 2026-12-07 | Desk usage accepts a client `requestId` (ledger idempotency key) | A retried request never charges twice |

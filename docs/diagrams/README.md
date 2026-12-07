@@ -1096,7 +1096,7 @@ flowchart LR
         S1("Register, sign in, see approval"):::done
         S2("Edit own profile and language"):::done
         S3("Enroll this phone"):::planned
-        S4("Book, reschedule, cancel"):::planned
+        S4("Book, reschedule, cancel"):::partial
         S5("Show device-bound QR (30 s)"):::planned
         S6("Credits, subscription, notices"):::planned
         S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S6
@@ -1106,8 +1106,8 @@ flowchart LR
         direction TB
         R("Receptionist"):::actor
         R1("List and search users"):::done
-        R2("Register walk-in guest"):::planned
-        R3("Book for guest or member, day pass"):::planned
+        R2("Register walk-in guest"):::partial
+        R3("Book for guest or member, day pass"):::partial
         R4("Manual entry and exit"):::planned
         R5("Record meeting or printing usage"):::partial
         R7("Payments, installments, refunds, finance report (only if granted)"):::partial
@@ -1123,7 +1123,7 @@ flowchart LR
         A3("Plans, rollover, policies, settings"):::partial
         A4("Subscriptions, payments, refunds"):::partial
         A7("Grant or revoke receptionist financial permissions"):::partial
-        A5("Locations, access points, spaces"):::planned
+        A5("Locations, access points, spaces"):::partial
         A6("Reports, audit log"):::planned
         A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A5 ~~~ A6
     end
