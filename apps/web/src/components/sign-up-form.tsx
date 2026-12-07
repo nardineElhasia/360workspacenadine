@@ -6,6 +6,8 @@ import { type FormEvent, useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { useText } from "@/lib/i18n";
+import { authText } from "@/lib/messages/auth";
 
 import { selectSubmitState, TextField } from "./form-field";
 import Loader from "./loader";
@@ -15,12 +17,6 @@ type Status =
 	| { kind: "idle" | "loading" | "success" }
 	| { kind: "validation" | "server" | "network"; message: string };
 
-const NETWORK_MESSAGE =
-	"Could not reach the server. Check your connection and try again; your details are kept.";
-const SERVER_MESSAGE =
-	"The server could not complete the registration. Please try again in a moment.";
-const RATE_LIMIT_MESSAGE =
-	"Too many attempts. Please wait a minute, then try again.";
 const SERVER_ERROR_STATUS = 500;
 const TOO_MANY_REQUESTS = 429;
 
@@ -30,17 +26,27 @@ interface AuthError {
 	status?: number;
 }
 
+/** Server validation messages are joined with ". "; known ones are shown in the interface language. */
+const translateServerMessage = (message: string, t: typeof authText.en) =>
+	message
+		.split(". ")
+		.map((part) => {
+			const known = (t as Record<string, string>)[part];
+			return known ?? part;
+		})
+		.join(" · ");
+
 /** Maps a Better Auth error response to a form status (4xx: input, 5xx/429: server, none: network). */
-function errorStatus(error: AuthError): Status {
+function errorStatus(error: AuthError, t: typeof authText.en): Status {
 	const status = error.status ?? 0;
 	if (status === 0) {
-		return { kind: "network", message: NETWORK_MESSAGE };
+		return { kind: "network", message: t.network };
 	}
 	if (status === TOO_MANY_REQUESTS) {
-		return { kind: "server", message: RATE_LIMIT_MESSAGE };
+		return { kind: "server", message: t.rateLimited };
 	}
 	if (status >= SERVER_ERROR_STATUS) {
-		return { kind: "server", message: SERVER_MESSAGE };
+		return { kind: "server", message: t.server };
 	}
 	if (error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
 		return {
@@ -51,7 +57,9 @@ function errorStatus(error: AuthError): Status {
 	}
 	return {
 		kind: "validation",
-		message: error.message || "Please check the highlighted details.",
+		message: error.message
+			? translateServerMessage(error.message, t)
+			: t.checkDetails,
 	};
 }
 
@@ -61,6 +69,7 @@ export default function SignUpForm({
 	onSwitchToSignIn: () => void;
 }) {
 	const router = useRouter();
+	const t = useText(authText);
 	const { isPending } = authClient.useSession();
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
 	// Second guard besides the disabled button: one request at a time, even on Enter or double click.
@@ -78,7 +87,7 @@ export default function SignUpForm({
 				return;
 			}
 			if (typeof navigator !== "undefined" && !navigator.onLine) {
-				setStatus({ kind: "network", message: NETWORK_MESSAGE });
+				setStatus({ kind: "network", message: t.network });
 				return;
 			}
 			inFlight.current = true;
@@ -91,15 +100,15 @@ export default function SignUpForm({
 					phone: value.phone.trim(),
 				});
 				if (error) {
-					setStatus(errorStatus(error));
+					setStatus(errorStatus(error, t));
 					return;
 				}
 				setStatus({ kind: "success" });
-				toast.success("Account created. An administrator will review it.");
-				router.push("/dashboard");
+				toast.success(t.accountCreated);
+				router.push("/home");
 			} catch {
 				// fetch rejects only when no response arrived (offline, DNS, CORS, server down).
-				setStatus({ kind: "network", message: NETWORK_MESSAGE });
+				setStatus({ kind: "network", message: t.network });
 			} finally {
 				inFlight.current = false;
 			}
@@ -124,36 +133,38 @@ export default function SignUpForm({
 
 	return (
 		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-bold text-3xl">Create Account</h1>
+			<h1 className="mb-6 text-center font-bold text-3xl">{t.createAccount}</h1>
 
 			<form className="space-y-4" onSubmit={handleSubmit}>
 				<div>
 					<form.Field name="name">
-						{(field) => <TextField field={field} label="Name" />}
+						{(field) => <TextField field={field} label={t.name} />}
 					</form.Field>
 				</div>
 
 				<div>
 					<form.Field name="email">
-						{(field) => <TextField field={field} label="Email" type="email" />}
+						{(field) => (
+							<TextField field={field} label={t.email} type="email" />
+						)}
 					</form.Field>
 				</div>
 
 				<div>
 					<form.Field name="phone">
-						{(field) => <TextField field={field} label="Phone" type="tel" />}
+						{(field) => <TextField field={field} label={t.phone} type="tel" />}
 					</form.Field>
 				</div>
 
 				<div>
 					<form.Field name="password">
 						{(field) => (
-							<TextField field={field} label="Password" type="password" />
+							<TextField field={field} label={t.password} type="password" />
 						)}
 					</form.Field>
 				</div>
 
-				<FormStatus status={status} />
+				<FormStatus status={status} t={t} />
 
 				<form.Subscribe selector={selectSubmitState}>
 					{({ canSubmit, isSubmitting }) => (
@@ -163,7 +174,7 @@ export default function SignUpForm({
 							disabled={!canSubmit || isSubmitting || status.kind === "success"}
 							type="submit"
 						>
-							{submitLabel(isSubmitting, status)}
+							{submitLabel(isSubmitting, status, t)}
 						</Button>
 					)}
 				</form.Subscribe>
@@ -175,32 +186,36 @@ export default function SignUpForm({
 					onClick={onSwitchToSignIn}
 					variant="link"
 				>
-					Already have an account? Sign In
+					{t.haveAccount}
 				</Button>
 			</div>
 		</div>
 	);
 }
 
-function submitLabel(isSubmitting: boolean, status: Status) {
+function submitLabel(
+	isSubmitting: boolean,
+	status: Status,
+	t: typeof authText.en
+) {
 	if (isSubmitting || status.kind === "loading") {
-		return "Submitting...";
+		return t.submitting;
 	}
 	if (status.kind === "success") {
-		return "Account created";
+		return t.accountCreatedButton;
 	}
 	if (status.kind === "server" || status.kind === "network") {
-		return "Try again";
+		return t.tryAgain;
 	}
-	return "Sign Up";
+	return t.signUp;
 }
 
 /** In-form message for the current status (announced to screen readers). */
-function FormStatus({ status }: { status: Status }) {
+function FormStatus({ status, t }: { status: Status; t: typeof authText.en }) {
 	if (status.kind === "success") {
 		return (
 			<p data-status="success" role="status">
-				Account created. An administrator will review it; redirecting…
+				{t.accountCreatedRedirect}
 			</p>
 		);
 	}

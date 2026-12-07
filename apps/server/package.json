@@ -9,6 +9,7 @@
     "check-types": "tsc --noEmit",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "tsx watch src/index.ts",
+    "dev:accounts": "tsx src/scripts/dev-accounts.ts",
     "env:generate": "varlock codegen",
     "simulate:access": "tsx src/scripts/access-simulator.ts",
     "start": "node dist/index.mjs",

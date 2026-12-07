@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { useText } from "@/lib/i18n";
+import { authText } from "@/lib/messages/auth";
 
 import { selectSubmitState, TextField } from "./form-field";
 import Loader from "./loader";
@@ -16,6 +18,7 @@ export default function SignInForm({
 	onSwitchToSignUp: () => void;
 }) {
 	const router = useRouter();
+	const t = useText(authText);
 	const { isPending } = authClient.useSession();
 
 	const form = useForm({
@@ -31,11 +34,18 @@ export default function SignInForm({
 				},
 				{
 					onError: (error) => {
-						toast.error(error.error.message || error.error.statusText);
+						const { status } = error.error;
+						if (status === 401) {
+							toast.error(t.invalidCredentials);
+						} else if (status === 429) {
+							toast.error(t.rateLimited);
+						} else {
+							toast.error(status ? t.server : t.network);
+						}
 					},
 					onSuccess: () => {
-						router.push("/dashboard");
-						toast.success("Sign in successful");
+						toast.success(t.signInSuccess);
+						router.push("/home");
 					},
 				}
 			);
@@ -63,19 +73,21 @@ export default function SignInForm({
 
 	return (
 		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-bold text-3xl">Welcome Back</h1>
+			<h1 className="mb-6 text-center font-bold text-3xl">{t.welcome}</h1>
 
 			<form className="space-y-4" onSubmit={handleSubmit}>
 				<div>
 					<form.Field name="email">
-						{(field) => <TextField field={field} label="Email" type="email" />}
+						{(field) => (
+							<TextField field={field} label={t.email} type="email" />
+						)}
 					</form.Field>
 				</div>
 
 				<div>
 					<form.Field name="password">
 						{(field) => (
-							<TextField field={field} label="Password" type="password" />
+							<TextField field={field} label={t.password} type="password" />
 						)}
 					</form.Field>
 				</div>
@@ -87,7 +99,7 @@ export default function SignInForm({
 							disabled={!canSubmit || isSubmitting}
 							type="submit"
 						>
-							{isSubmitting ? "Submitting..." : "Sign In"}
+							{isSubmitting ? t.submitting : t.signIn}
 						</Button>
 					)}
 				</form.Subscribe>
@@ -99,7 +111,7 @@ export default function SignInForm({
 					onClick={onSwitchToSignUp}
 					variant="link"
 				>
-					Need an account? Sign Up
+					{t.needAccount}
 				</Button>
 			</div>
 		</div>
