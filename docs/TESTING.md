@@ -62,7 +62,11 @@ Hardening additions: Better Auth endpoints (receptionist cannot create an admin 
 
 Financial permissions (5 tests): none by default (payments, refunds, payment list, finance report 403; detail hides money); installment vs settling payment; revocation effective on the next request; bounded refunds and finance report when granted; escalation blocked (self-grant, receptionist managing grants, grants to subscribers/admins, unknown permission, direct DB insert by non-admin, grants dropped on role change); grant/revoke audited once.
 
-Server total: 58/58 passed (23 auth + 12 jobs + 23 subscriptions, 3 consecutive runs of the new suite, 2026-12-07).
+## Booking suite (`apps/server/test/bookings.test.ts`, `workspace360_bookings_test`)
+
+12 tests: space management permissions and schedule validation; availability per slot matches bookings (28 slots, daily 1); capacity reduction refused; meeting-minute charge; schedule rules (slot boundary, opening hours, max duration, past, advance window) → `BOOKING_RULE`; pending 403, no subscription 409; 5 simultaneous requests for the last place → 1 booking, 1 charge; same-type overlap refused, desk + room allowed; plan active-booking limit; insufficient credit leaves no booking; 3 concurrent cancellations → one, credit restored once, others' bookings 404; late owner cancellation refused, staff late cancellation per policy; reschedule atomic (original kept when target full), linked, balance unchanged; guests without accounts, duplicate phone 409, search, day pass needs `payment.record`, guest overlap; reception member booking, member payment refused, scoped lists. Stable over 3 runs.
+
+Server total: 70/70 passed (23 auth + 12 jobs + 23 subscriptions + 12 bookings, 2026-12-07). Earlier: 58/58 passed (23 auth + 12 jobs + 23 subscriptions, 3 consecutive runs of the new suite, 2026-12-07).
 
 ## Planned
 

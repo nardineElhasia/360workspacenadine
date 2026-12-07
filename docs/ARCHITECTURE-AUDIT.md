@@ -65,17 +65,17 @@ Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) �
 
 | Requirement | Entities | Rules (DB) | Endpoints | UI | Tests | Status |
 |---|---|---|---|---|---|---|
-| D1 Flexible schedules | `space_types`, `system_settings` | slot/min/max checks | spaces, bookings (Ph 5) | Admin space types | integrity | 🟦 |
+| D1 Flexible schedules | `space_types`, `system_settings` | slot/min/max checks | `/spaces/*`, `/admin/spaces/*`, `/bookings` | Admin space types (Ph 7) | integrity, bookings | ✅ API · UI Ph 7 |
 | D2 Admin packages, rollover | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | rollover check, immutable terms, no overlap | `/plans`, `/admin/plans`, `/admin/subscriptions/*` | Admin plans (Ph 7) | hardening, jobs, subscriptions | ✅ API · UI Ph 7 |
 | D3 QR + manual entry/exit | `subscriber_devices`, `qr_tokens`, `access_points`, `access_events`, `visits` | device limit, replay/expiry, append-only, one open visit | access, devices (Ph 6) | My QR, reception, simulator | integrity, hardening | 🟦 / 🟧 door |
 | D4 Minimal personal data | `user`, `guests` | phone unique, guest phone unique (live) | users | Sign-up, profile | auth | ✅ |
-| D5 Cancellation deadline | `space_types` (deadline, late restore) | reversal bounded, once | bookings (Ph 5) | Booking list | hardening | 🟦 |
-| D6 Booking limits | `plans.max_active_bookings`, `max_advance_days` | — (service) | bookings (Ph 5) | — | — | ☐ |
-| D7 Walk-ins | `guests`, `bookings.guest_id`, `payments.booking_id` | one owner, guest overlap, one payment target | reception (Ph 5) | Reception | hardening | 🟦 |
+| D5 Cancellation deadline | `space_types` (deadline, late restore) | reversal bounded, once | `/bookings/:id/cancel`, `/reception/bookings/:id/cancel` | Booking list (Ph 7) | hardening, bookings | ✅ API · UI Ph 7 |
+| D6 Booking limits | `plans.max_active_bookings`, `max_advance_days` (snapshot) | service, under user + subscription locks | `/bookings` | — | bookings | ✅ API |
+| D7 Walk-ins | `guests`, `bookings.guest_id`, `payments.booking_id` | one owner, guest overlap, one payment target | `/reception/guests`, `/reception/bookings` | Reception (Ph 7) | hardening, bookings | ✅ API · UI Ph 7 |
 | D8 Registration + approval | `user`, `notifications`, `audit_logs` | role/approval checks, hooks | `/admin/users/*`, Better Auth | Sign-up, approvals | auth (23) | ✅ |
 | D9 Arabic/English | `user.locale`, `*_ar/*_en` | locale check | all | All screens | — | 🟦 UI Ph 7 |
 | D10 Light/dark | — | — | — | Theme toggle | — | 🟦 Ph 7 |
-| Capacity, no double booking | `bookings`, `spaces` | peak occupancy trigger, exclusions, capacity guard | bookings (Ph 5) | — | integrity, hardening | 🟦 |
+| Capacity, no double booking | `bookings`, `spaces` | peak occupancy trigger, exclusions, capacity guard | `/bookings`, `/reception/bookings`, `/spaces/availability` | — | integrity, hardening, bookings | ✅ |
 | Credits never negative | `credit_ledger` | balance guard, sign, idempotency | `/admin/subscriptions/:id/usage`, `/adjustments` | Credits (Ph 7) | integrity, hardening, subscriptions | ✅ API · UI Ph 7 |
 | Expiry alerts, renewals, no-shows | `jobs`, `notifications` | dedupe keys, lease | worker (internal) | In-app | jobs (12) | ✅ jobs · UI Ph 8 |
 | Receptionist financial permissions | `staff_permissions`, `audit_logs` | grantee/grantor trigger, role-change drop | `/admin/staff/:id/permissions/*`, payments, refunds, `/admin/reports/finance` | Admin staff screen (Ph 7) | subscriptions (5 permission tests) | ✅ API · UI Ph 7 |

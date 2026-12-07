@@ -11,8 +11,8 @@ Last update: 2026-12-07
 | Hardening Architecture and database | ✅ Done | 18 → 24 tables, migration `architecture_hardening`, job queue + worker, 53 DB + 35 server tests, 29 diagrams in a self-contained viewer |
 | 4 Subscription management | ✅ Done | Plans API, subscription lifecycle, payments/refunds, credits (grant, cycles, usage, adjustments), self-service, 18 API tests |
 | 4b Receptionist financial permissions | ✅ Done | Per-user grants, admin-managed, immediate, audited; UI in Phase 7 admin staff screen |
-| 5 Space and booking engine | ⏳ Next | |
-| 6 Attendance and access control | ☐ | |
+| 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
+| 6 Attendance and access control | ⏳ Next | |
 | 7 Interface and design system | ☐ | Includes admin staff screen to grant/revoke receptionist financial permissions |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |

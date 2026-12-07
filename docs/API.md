@@ -49,6 +49,22 @@ Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 4
 
 Malformed or unknown ids → 404. Jobs (`sweep.subscriptions`): monthly credit cycles (`subscription.creditCycleDays`, default 30) and cancellation of unpaid periods that ended.
 
+## Implemented (Phase 5: spaces and bookings)
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /spaces` · `/spaces/types` · `/spaces/availability?date=YYYY-MM-DD&spaceTypeId=` | `space:read` | Availability per slot (or whole day for daily types) within opening hours (settings), using the DB peak-occupancy function |
+| `POST /admin/spaces/types` · `PATCH /admin/spaces/types/:id` · `POST /admin/spaces` · `PATCH /admin/spaces/:id` | `space:manage` | Audited; booking mode immutable; capacity reduction/deactivation under future bookings → 409 |
+| `GET /bookings?from=&to=` | `booking:read-own` | Own bookings (range ≤ 62 days) |
+| `POST /bookings` | `booking:create-own` | `{spaceId, date}` (daily) or `{spaceId, startsAt, endsAt}` (slot); rules: opening hours, slot alignment, min/max minutes, not in the past, advance window (type and plan), active subscription covering the period, plan active-booking limit, meeting-minute charge in the same transaction |
+| `POST /bookings/:id/cancel` · `/reschedule` | `booking:cancel-own` (+`create-own`) | Before the deadline only; credit restored once; reschedule = cancel + linked new booking, atomic, same space type |
+| `GET /reception/bookings?from=&to=&userId=&guestId=&spaceId=&status=` | `booking:read-any` | |
+| `POST /reception/bookings` | `booking:create-any` | Exactly one of `userId` / `guestId`; optional guest day-pass `payment` needs the `payment.record` grant (admins implicit); may book the current slot |
+| `POST /reception/bookings/:id/cancel` · `/reschedule` | `booking:cancel-any` | Late cancellation allowed; credit restored only if `late_cancellation_restores_credit`; audited |
+| `GET /reception/guests?q=` · `POST /reception/guests` | `booking:create-any` | Name + phone or email; phone normalized, one live record per phone (409) |
+
+Errors: `BOOKING_RULE` 400, `BOOKING_CAPACITY` / `BOOKING_OVERLAP` / `BOOKING_LIMIT` / `NO_ACTIVE_SUBSCRIPTION` / `CANCELLATION_DEADLINE` / `INSUFFICIENT_CREDIT` 409. Any other DB check violation → 409 (never 500).
+
 ## Planned endpoints
 
 | Area | Endpoints | Permission |

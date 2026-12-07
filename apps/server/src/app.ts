@@ -8,9 +8,11 @@ import type { AppDeps, AppEnv } from "./context";
 import { errorBody, handleError } from "./lib/errors";
 import { rateLimit } from "./lib/rate-limit";
 import { loadSession } from "./middleware/auth";
+import { bookingRoutes, receptionRoutes } from "./modules/bookings/routes";
 import { healthRoutes } from "./modules/health/routes";
 import { adminPlanRoutes, planRoutes } from "./modules/plans/routes";
 import { financeReportRoutes } from "./modules/reports/routes";
+import { adminSpaceRoutes, spaceRoutes } from "./modules/spaces/routes";
 import { adminStaffRoutes } from "./modules/staff/routes";
 import {
 	adminPaymentRoutes,
@@ -66,6 +68,10 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/me/subscriptions", mySubscriptionRoutes)
 		.route("/me", meRoutes)
 		.route("/plans", planRoutes)
+		.route("/spaces", spaceRoutes)
+		.route("/bookings", bookingRoutes)
+		.route("/reception", receptionRoutes)
+		.route("/admin/spaces", adminSpaceRoutes)
 		.route("/admin/users", adminUserRoutes)
 		.route("/admin/plans", adminPlanRoutes)
 		.route("/admin/subscriptions", adminSubscriptionRoutes)
