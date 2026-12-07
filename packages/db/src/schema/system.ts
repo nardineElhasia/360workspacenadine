@@ -4,13 +4,35 @@ import {
 	index,
 	jsonb,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	uuid,
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { notificationType } from "./enums";
+import { financialPermission, notificationType } from "./enums";
+
+/**
+ * Financial permissions granted to a receptionist. None by default; read on every
+ * protected request, so grants and revocations apply immediately. History is in audit_logs.
+ */
+export const staffPermissions = pgTable(
+	"staff_permissions",
+	{
+		grantedAt: timestamp("granted_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		grantedBy: text("granted_by")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		permission: financialPermission("permission").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.permission] })]
+);
 
 /** In-app notifications. Text is rendered client-side from `type` + `data` in the user's locale. */
 export const notifications = pgTable(

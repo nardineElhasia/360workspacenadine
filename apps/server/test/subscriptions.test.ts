@@ -7,7 +7,10 @@ import {
 	subscriptions,
 } from "@360workspacenadine/db/schema/billing";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
-import { auditLogs } from "@360workspacenadine/db/schema/system";
+import {
+	auditLogs,
+	staffPermissions,
+} from "@360workspacenadine/db/schema/system";
 import { createSpace, resetTestDatabase } from "@360workspacenadine/db/testing";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -606,5 +609,142 @@ describe("subscription jobs", () => {
 			.from(subscriptions)
 			.where(eq(subscriptions.id, created.id));
 		expect(row?.status).toBe("cancelled");
+	});
+});
+
+describe("financial permissions", () => {
+	const grant = (
+		staff: Account,
+		permission: string,
+		method = "PUT",
+		by = admin
+	) => call(`/admin/staff/${staff.id}/permissions/${permission}`, by, method);
+	const refund = (id: string, amountDirham: number, by: Account) =>
+		call(`/admin/subscriptions/${id}/refunds`, by, "POST", {
+			amountDirham,
+			method: "cash",
+		});
+
+	it("gives receptionists no financial access by default", async () => {
+		const staff = await account("receptionist");
+		const { subscription } = await activeSubscription();
+		expect((await pay(subscription.id, 1, staff)).status).toBe(403);
+		expect((await refund(subscription.id, 1, staff)).status).toBe(403);
+		expect((await call("/admin/payments", staff)).status).toBe(403);
+		const range = "from=2020-01-01T00:00:00Z&to=2020-12-31T00:00:00Z";
+		expect((await call(`/admin/reports/finance?${range}`, staff)).status).toBe(
+			403
+		);
+		const detail = (await (
+			await call(`/admin/subscriptions/${subscription.id}`, staff)
+		).json()) as Record<string, unknown>;
+		expect(detail).not.toHaveProperty("payments");
+		expect(detail).not.toHaveProperty("paidDirham");
+	});
+
+	it("separates installments from settling payments, effective immediately", async () => {
+		const staff = await account("receptionist");
+		const subscriber = await account();
+		const plan = await createPlan();
+		const created = await subscribe(subscriber.id, plan.id);
+
+		expect((await grant(staff, "payment.installment")).status).toBe(200);
+		expect((await pay(created.id, 100_000, staff)).status).toBe(201);
+		expect((await pay(created.id, 400_000, staff)).status).toBe(403);
+
+		await grant(staff, "payment.installment", "DELETE");
+		expect((await pay(created.id, 100_000, staff)).status).toBe(403);
+
+		await grant(staff, "payment.record");
+		const settled = await pay(created.id, 400_000, staff);
+		expect(settled.status).toBe(201);
+		const body = (await settled.json()) as Record<string, unknown>;
+		expect(body.status).toBe("active");
+		expect(body).not.toHaveProperty("payments");
+
+		await grant(staff, "payment.read");
+		const detail = (await (
+			await call(`/admin/subscriptions/${created.id}`, staff)
+		).json()) as Detail;
+		expect(detail.paidDirham).toBe(500_000);
+		expect((await call("/admin/payments", staff)).status).toBe(200);
+	});
+
+	it("allows bounded refunds and finance reports only when granted", async () => {
+		const staff = await account("receptionist");
+		const { subscription } = await activeSubscription();
+		await grant(staff, "payment.refund");
+		expect((await refund(subscription.id, 500_001, staff)).status).toBe(409);
+		expect((await refund(subscription.id, 50_000, staff)).status).toBe(201);
+
+		await grant(staff, "report.finance");
+		const from = new Date(Date.now() - 60_000).toISOString();
+		const to = new Date(Date.now() + 60_000).toISOString();
+		const report = await call(
+			`/admin/reports/finance?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+			staff
+		);
+		expect(report.status).toBe(200);
+		const totals = (await report.json()) as {
+			netDirham: number;
+			refundedDirham: number;
+		};
+		expect(totals.refundedDirham).toBeGreaterThanOrEqual(50_000);
+		expect(totals.netDirham).toBeGreaterThan(0);
+	});
+
+	it("prevents privilege escalation", async () => {
+		const staff = await account("receptionist");
+		const subscriber = await account();
+		const otherAdmin = await account("admin");
+		expect((await grant(staff, "payment.record", "PUT", staff)).status).toBe(
+			403
+		);
+		expect(
+			(await call(`/admin/staff/${staff.id}/permissions`, staff)).status
+		).toBe(403);
+		expect((await grant(subscriber, "payment.read")).status).toBe(409);
+		expect((await grant(otherAdmin, "payment.read")).status).toBe(409);
+		expect((await grant(staff, "user.admin")).status).toBe(400);
+		await expect(
+			db.insert(staffPermissions).values({
+				grantedBy: staff.id,
+				permission: "payment.read",
+				userId: staff.id,
+			})
+		).rejects.toThrow();
+
+		await grant(staff, "payment.read");
+		await db
+			.update(user)
+			.set({ role: "subscriber" })
+			.where(eq(user.id, staff.id));
+		const remaining = await db
+			.select()
+			.from(staffPermissions)
+			.where(eq(staffPermissions.userId, staff.id));
+		expect(remaining).toHaveLength(0);
+	});
+
+	it("audits each grant and revocation once", async () => {
+		const staff = await account("receptionist");
+		await grant(staff, "payment.read");
+		await grant(staff, "payment.read");
+		const listed = (await (
+			await call(`/admin/staff/${staff.id}/permissions`, admin)
+		).json()) as { items: { permission: string }[] };
+		expect(listed.items.map((item) => item.permission)).toEqual([
+			"payment.read",
+		]);
+		await grant(staff, "payment.read", "DELETE");
+		await grant(staff, "payment.read", "DELETE");
+		const audit = await db
+			.select({ action: auditLogs.action })
+			.from(auditLogs)
+			.where(eq(auditLogs.entityId, staff.id));
+		expect(audit.map((row) => row.action).sort()).toEqual([
+			"staff.permission.grant",
+			"staff.permission.revoke",
+		]);
 	});
 });

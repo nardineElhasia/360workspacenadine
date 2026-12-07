@@ -60,7 +60,9 @@ Hardening additions: Better Auth endpoints (receptionist cannot create an admin 
 
 18 tests: plan permissions and rollover validation, inactive plans hidden, plan edits never change existing subscriptions; eligibility (pending/staff/inactive plan refused, receptionist 403); partial and full payment, overpayment and receptionist payment refused; 5 concurrent full payments → one activation, credits granted once; free plan; overlap 409; refund bound; 3 concurrent renewals → one; suspend/resume/cancel with forfeiture, future booking cancelled, audit trail; desk usage idempotent by `requestId`; 8 concurrent usages never below zero; adjustments (note required, admin only, bounded, audited); own subscriptions/ledger only; reception reads subscriptions not payments; malformed ids 404; monthly credit cycles once; unpaid expired periods cancelled.
 
-Server total: 53/53 passed (23 auth + 12 jobs + 18 subscriptions, 3 consecutive runs of the new suite, 2026-12-07).
+Financial permissions (5 tests): none by default (payments, refunds, payment list, finance report 403; detail hides money); installment vs settling payment; revocation effective on the next request; bounded refunds and finance report when granted; escalation blocked (self-grant, receptionist managing grants, grants to subscribers/admins, unknown permission, direct DB insert by non-admin, grants dropped on role change); grant/revoke audited once.
+
+Server total: 58/58 passed (23 auth + 12 jobs + 23 subscriptions, 3 consecutive runs of the new suite, 2026-12-07).
 
 ## Planned
 

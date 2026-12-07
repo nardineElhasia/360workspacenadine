@@ -10,6 +10,8 @@ import { rateLimit } from "./lib/rate-limit";
 import { loadSession } from "./middleware/auth";
 import { healthRoutes } from "./modules/health/routes";
 import { adminPlanRoutes, planRoutes } from "./modules/plans/routes";
+import { financeReportRoutes } from "./modules/reports/routes";
+import { adminStaffRoutes } from "./modules/staff/routes";
 import {
 	adminPaymentRoutes,
 	adminSubscriptionRoutes,
@@ -36,7 +38,7 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		"/*",
 		cors({
 			allowHeaders: ["Content-Type", "Authorization"],
-			allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			credentials: true,
 			origin: options.corsOrigin,
 		})
@@ -67,7 +69,9 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/admin/users", adminUserRoutes)
 		.route("/admin/plans", adminPlanRoutes)
 		.route("/admin/subscriptions", adminSubscriptionRoutes)
-		.route("/admin/payments", adminPaymentRoutes);
+		.route("/admin/payments", adminPaymentRoutes)
+		.route("/admin/staff", adminStaffRoutes)
+		.route("/admin/reports", financeReportRoutes);
 
 	app.route("/api/v1", api);
 

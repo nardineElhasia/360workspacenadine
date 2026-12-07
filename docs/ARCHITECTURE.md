@@ -61,6 +61,8 @@ Domain/DB error → HTTP: validation 400 · no session 401 · missing permission
 
 Roles `admin`, `receptionist`, `subscriber` with the permission matrix in `packages/auth/src/permissions.ts` (Better Auth access control). Every route declares the permission it needs. Subscribers with `approval_status <> 'approved'` or `banned` cannot use business endpoints.
 
+Financial permissions (`payment.read`, `payment.record`, `payment.installment`, `payment.refund`, `report.finance`) are data, not role code: admins hold all; a receptionist holds only rows in `staff_permissions`, granted by an admin and read on every request (`lib/financial.ts`), so grants and revocations apply immediately. A payment that settles the balance needs `payment.record`, a smaller one `payment.installment` (decided inside the locked transaction). Without `payment.read`, subscription responses omit payments and amounts. DB triggers allow grants only to receptionists and only by admins, and drop all grants when a receptionist's role changes.
+
 ## Subscriber devices (planned API, DB implemented)
 
 The phone creates a non-extractable WebCrypto key pair (ECDSA P-256) and registers the public key (JWK + SHA-256 thumbprint); an admin approves it. Default one active device per person. The key is software-bound: it identifies the browser profile, not hardware (clearing site data or another browser needs re-enrollment); no fingerprinting is used. Revocation is final and takes effect immediately (the DB refuses QR tokens of a non-active device).

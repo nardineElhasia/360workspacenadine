@@ -13,7 +13,7 @@ ER notation is crow's foot: `||` exactly one, `|o` zero or one, `o{` zero or man
 Mermaid CLI is not a project dependency (it bundles a headless browser). The viewer embeds every SVG, so `index.html` works on its own (file://, offline, no CDN).
 
 - **Architecture:** [System architecture](#system-architecture) · [Deployment architecture](#deployment) · [Data flow diagram](#data-flow)
-- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs](#physical-erd-system)
+- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs, staff permissions](#physical-erd-system)
 - **Behaviour:** [Use case diagram](#use-cases) · [Sequence: authentication and approval](#seq-auth-approval) · [Sequence: device enrollment and revocation](#seq-device-enrollment) · [Sequence: booking](#seq-booking) · [Booking concurrency](#booking-concurrency) · [Sequence: cancellation and credit restoration](#seq-cancellation) · [Sequence: walk-in guest](#seq-guest-walk-in) · [Sequence: subscription, renewal and rollover](#seq-subscription-renewal) · [Sequence: entry and exit](#seq-entry-exit) · [Sequence: scheduled jobs](#seq-scheduled-jobs)
 - **States:** [State: booking](#state-booking) · [State: subscription](#state-subscription) · [State: visit](#state-visit) · [State: subscriber device](#state-subscriber-device) · [State: job](#state-job)
 
@@ -354,7 +354,7 @@ erDiagram
 
 ### Physical ERD: overview
 
-> كل الجداول الفعلية (24) وعلاقاتها، مولّدة آلياً من PostgreSQL.
+> كل الجداول الفعلية (25) وعلاقاتها، مولّدة آلياً من PostgreSQL.
 
 Status: Implemented and verified by automated tests · Source: [src/physical-erd-overview.mmd](src/physical-erd-overview.mmd) · SVG: [svg/physical-erd-overview.svg](svg/physical-erd-overview.svg)
 
@@ -399,6 +399,8 @@ erDiagram
   space_types {
   }
   spaces {
+  }
+  staff_permissions {
   }
   subscriber_devices {
   }
@@ -446,6 +448,7 @@ erDiagram
   user ||--o{ session : ""
   locations |o--o{ spaces : ""
   space_types ||--o{ spaces : ""
+  user ||--o{ staff_permissions : ""
   user ||--o{ subscriber_devices : ""
   subscriber_devices |o--o{ subscriber_devices : ""
   user ||--o{ subscriptions : ""
@@ -541,6 +544,8 @@ erDiagram
   }
   qr_tokens {
   }
+  staff_permissions {
+  }
   subscriber_devices {
   }
   subscriptions {
@@ -561,6 +566,7 @@ erDiagram
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
   user ||--o{ session : "user_id"
+  user ||--o{ staff_permissions : "granted_by / user_id"
   user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
   user ||--o{ subscriptions : "created_by / user_id"
   user |o--o{ system_settings : "updated_by"
@@ -998,15 +1004,15 @@ erDiagram
 
 <a id="physical-erd-system"></a>
 
-### Physical ERD: notifications, audit, settings, jobs
+### Physical ERD: notifications, audit, settings, jobs, staff permissions
 
-> الإشعارات وسجل التدقيق والإعدادات وطابور المهام.
+> الإشعارات وسجل التدقيق والإعدادات وطابور المهام، وصلاحيات الاستقبال المالية.
 
 Status: Implemented and verified by automated tests · Source: [src/physical-erd-system.mmd](src/physical-erd-system.mmd) · SVG: [svg/physical-erd-system.svg](svg/physical-erd-system.svg)
 
 ```mermaid
 ---
-title: "Physical ERD: Notifications, audit, settings and jobs (generated from PostgreSQL)"
+title: "Physical ERD: Notifications, audit, settings, jobs and staff permissions (generated from PostgreSQL)"
 ---
 erDiagram
 
@@ -1051,10 +1057,17 @@ erDiagram
     timestamptz run_at
     job_status status
   }
+  staff_permissions {
+    timestamptz granted_at
+    text granted_by FK
+    financial_permission permission PK
+    text user_id PK, FK
+  }
   user {
   }
   user |o--o{ audit_logs : "actor_id"
   user ||--o{ notifications : "user_id"
+  user ||--o{ staff_permissions : "granted_by / user_id"
   user |o--o{ system_settings : "updated_by"
 ```
 
@@ -1068,12 +1081,13 @@ Status: Partly implemented (database rules tested; API or UI planned) · Source:
 
 ```mermaid
 ---
-title: "Use cases by role (green = implemented, grey dashed = planned, orange = hardware-dependent)"
+title: "Use cases by role (green = implemented, blue dotted = API done, UI planned, grey dashed = planned, orange = hardware-dependent)"
 ---
 flowchart LR
     classDef actor fill:#fff7e6,stroke:#b7791f,color:#5a3b00,font-weight:bold
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
     classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    classDef partial fill:#e8f4fb,stroke:#1f6f9f,stroke-dasharray:2 2,color:#0b3550
     classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
 
     subgraph SUBS["Subscriber"]
@@ -1095,9 +1109,10 @@ flowchart LR
         R2("Register walk-in guest"):::planned
         R3("Book for guest or member, day pass"):::planned
         R4("Manual entry and exit"):::planned
-        R5("Record meeting or printing usage"):::planned
+        R5("Record meeting or printing usage"):::partial
+        R7("Payments, installments, refunds, finance report (only if granted)"):::partial
         R6("Live occupancy per zone"):::planned
-        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R6
+        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R7 ~~~ R6
     end
 
     subgraph ADMS["Administrator"]
@@ -1105,11 +1120,12 @@ flowchart LR
         A("Administrator"):::actor
         A1("Approve or reject registrations"):::done
         A2("Approve, revoke, replace devices"):::planned
-        A3("Plans, rollover, policies, settings"):::planned
-        A4("Subscriptions, payments, refunds"):::planned
+        A3("Plans, rollover, policies, settings"):::partial
+        A4("Subscriptions, payments, refunds"):::partial
+        A7("Grant or revoke receptionist financial permissions"):::partial
         A5("Locations, access points, spaces"):::planned
         A6("Reports, audit log"):::planned
-        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5 ~~~ A6
+        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A5 ~~~ A6
     end
 
     subgraph SYS["System and devices"]

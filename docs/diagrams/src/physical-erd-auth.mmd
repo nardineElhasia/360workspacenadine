@@ -71,6 +71,8 @@ erDiagram
   }
   qr_tokens {
   }
+  staff_permissions {
+  }
   subscriber_devices {
   }
   subscriptions {
@@ -91,6 +93,7 @@ erDiagram
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
   user ||--o{ session : "user_id"
+  user ||--o{ staff_permissions : "granted_by / user_id"
   user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
   user ||--o{ subscriptions : "created_by / user_id"
   user |o--o{ system_settings : "updated_by"

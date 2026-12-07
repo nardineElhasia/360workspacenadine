@@ -14,7 +14,12 @@ import { planCredits, plans, spaces, spaceTypes } from "./schema/catalog";
 import { guests } from "./schema/guests";
 import { jobs } from "./schema/jobs";
 import { accessPoints, locations } from "./schema/locations";
-import { auditLogs, notifications, systemSettings } from "./schema/system";
+import {
+	auditLogs,
+	notifications,
+	staffPermissions,
+	systemSettings,
+} from "./schema/system";
 
 export const tables = {
 	accessEvents,
@@ -35,6 +40,7 @@ export const tables = {
 	session,
 	spaces,
 	spaceTypes,
+	staffPermissions,
 	subscriberDevices,
 	subscriptions,
 	systemSettings,

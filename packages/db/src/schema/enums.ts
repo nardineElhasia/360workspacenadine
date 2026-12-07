@@ -104,6 +104,15 @@ export const notificationType = pgEnum("notification_type", [
 	"device_revoked",
 ]);
 
+/** Financial capabilities an admin grants to individual receptionists (admins hold all). */
+export const financialPermission = pgEnum("financial_permission", [
+	"payment.read",
+	"payment.record",
+	"payment.installment",
+	"payment.refund",
+	"report.finance",
+]);
+
 /** Shared audit timestamps (timezone-aware). */
 export const timestamps = {
 	createdAt: timestamp("created_at", { withTimezone: true })

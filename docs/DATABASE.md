@@ -24,7 +24,7 @@ Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `n
 The hand-drawn ERD that used to live here drifted from the schema, so it has been replaced by diagrams generated from PostgreSQL metadata:
 [physical overview and per-domain ERDs](diagrams/README.md#physical-erd-overview) (`npm run db:erd -w @360workspacenadine/db`), plus [conceptual](diagrams/README.md#conceptual-erd) and [logical](diagrams/README.md#logical-erd) ERDs.
 
-Tables (24): `user`, `session`, `account`, `verification` (Better Auth) · `plans`, `plan_credits`, `space_types`, `spaces` · `locations`, `access_points` · `subscriptions`, `payments`, `credit_ledger` · `bookings` · `guests` · `devices`, `subscriber_devices`, `qr_tokens`, `visits`, `access_events` · `notifications`, `audit_logs`, `system_settings`, `jobs`.
+Tables (25): `user`, `session`, `account`, `verification` (Better Auth) · `plans`, `plan_credits`, `space_types`, `spaces` · `locations`, `access_points` · `subscriptions`, `payments`, `credit_ledger` · `bookings` · `guests` · `devices`, `subscriber_devices`, `qr_tokens`, `visits`, `access_events` · `notifications`, `audit_logs`, `system_settings`, `jobs`, `staff_permissions`.
 
 ## Integrity rules enforced by the database
 
@@ -55,10 +55,11 @@ Tables (24): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 | Locations | site at the root, floors/zones below (`locations_parent_check`) |
 | Jobs | `dedupe_key` unique; running ⇔ lease (`jobs_lease_check`); claimed with `FOR UPDATE SKIP LOCKED` |
 | Notifications | `dedupe_key` unique (a reminder is sent once) |
+| Staff financial permissions | PK `(user_id, permission)`; trigger `staff_permissions_guard` (grantee receptionist, grantor admin); `user_role_change_drops_staff_permissions` |
 
 Lock order (avoids deadlocks): user → subscription → space → booking rows; transient errors (40001/40P01) are retried by `withTransaction`.
 
-Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)).
+Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)) → `staff_financial_permissions` (additive).
 
 `architecture_hardening` is additive except one deliberate step: unbound QR tokens (≤ 30 s credentials with no device) are deleted before `subscriber_device_id` becomes NOT NULL. It is tested by `migration.test.ts` (upgrade from the 5-migration schema with data, and from an empty database).
 

@@ -28,6 +28,10 @@ import {
 	writeAudit,
 } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
+import {
+	type FinancialPermission,
+	financialForbidden,
+} from "../../lib/financial";
 import { type Cursor, toPage } from "../../lib/pagination";
 import { type CreditType, getPlan } from "../plans/service";
 
@@ -205,6 +209,20 @@ async function activateIfPaid(
 	});
 }
 
+/** Hides money (payments, amount paid) from staff without `payment.read`. */
+export function forViewer<
+	T extends { paidDirham: number; payments: unknown[] },
+>(
+	detail: T,
+	allowed: ReadonlySet<FinancialPermission>
+): T | Omit<T, "paidDirham" | "payments"> {
+	if (allowed.has("payment.read")) {
+		return detail;
+	}
+	const { paidDirham: _paid, payments: _payments, ...rest } = detail;
+	return rest;
+}
+
 export async function getSubscriptionDetail(executor: Executor, id: string) {
 	const [row] = await executor
 		.select()
@@ -327,7 +345,8 @@ export async function recordPayment(
 	{ db }: AppDeps,
 	id: string,
 	input: PaymentInput,
-	actor: Actor
+	actor: Actor,
+	allowed: ReadonlySet<FinancialPermission>
 ) {
 	return await withTransaction(db, async (tx) => {
 		const row = await lockSubscription(tx, id);
@@ -342,6 +361,13 @@ export async function recordPayment(
 					`Payment exceeds the amount due (${row.priceDirham - paid} dirhams)`
 				);
 			}
+			// Settling the balance is a payment; anything less is an installment.
+			const settles = paid + input.amountDirham === row.priceDirham;
+			if (!allowed.has(settles ? "payment.record" : "payment.installment")) {
+				throw financialForbidden();
+			}
+		} else if (!allowed.has("payment.refund")) {
+			throw financialForbidden();
 		} else if (input.amountDirham > paid) {
 			throw conflict(`Refund exceeds the amount received (${paid} dirhams)`);
 		}
