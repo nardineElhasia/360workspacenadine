@@ -7,7 +7,7 @@ PostgreSQL 18 (local: Postgres.app) · Drizzle ORM 1.0-rc · migrations in `pack
 | `workspace360_dev` | Development (`DATABASE_URL` in `apps/server/.env`) |
 | `workspace360_test` | DB integrity tests; reset by the suite on every run |
 | `workspace360_api_test` | API integration tests; reset by the suite on every run |
-| `workspace360_hardening_test` · `workspace360_jobs_test` · `workspace360_migration_test` | Hardening, job-queue and upgrade suites; reset on every run |
+| `workspace360_hardening_test` · `workspace360_jobs_test` · `workspace360_migration_test` · `workspace360_subscriptions_test` | Hardening, job-queue and upgrade suites; reset on every run |
 
 Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `npm run db:seed` (idempotent) · `npm test`.
 

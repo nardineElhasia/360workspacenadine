@@ -33,3 +33,7 @@
 | T29 | 2026-12-07 | Lifecycle and ledger-bound rules as triggers | Services cannot accidentally break invariants |
 | T30 | 2026-12-07 | Delete unbound legacy QR tokens in the hardening migration | They live ≤ 30 s and cannot be bound to a device; no history is lost |
 | T31 | 2026-12-07 | Diagram viewer embeds SVGs (base64) | Works offline from a single file |
+| T32 | 2026-12-07 | A subscription activates when net payments reach its price (partial payments allowed, overpayment refused) | Manual cash/transfer flow; no separate "activate" step to forget |
+| T33 | 2026-12-07 | Monthly credits of longer plans: a `renewal` entry per completed 30-day cycle (setting); unused credit stays until the period ends, then the rollover policy applies | Matches "credits renew monthly" without inventing a reset rule |
+| T34 | 2026-12-07 | Suspension does not extend the period; cancellation forfeits remaining credits and cancels future confirmed bookings; money refunds are separate | Predictable rules; refunds stay an explicit admin decision |
+| T35 | 2026-12-07 | Desk usage accepts a client `requestId` (ledger idempotency key) | A retried request never charges twice |

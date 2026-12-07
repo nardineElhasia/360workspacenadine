@@ -9,8 +9,8 @@ Last update: 2026-12-07
 | 3 Authentication and authorization | ✅ Done | Approval gate, role guards, admin approval API, 19 API tests |
 | Audit Architecture and database | ✅ Done | 16 findings (0 critical), 10 fixed, 2 migrations, 20 diagrams rendered to SVG |
 | Hardening Architecture and database | ✅ Done | 18 → 24 tables, migration `architecture_hardening`, job queue + worker, 53 DB + 35 server tests, 29 diagrams in a self-contained viewer |
-| 4 Subscription management | ⏳ Next | |
-| 5 Space and booking engine | ☐ | |
+| 4 Subscription management | ✅ Done | Plans API, subscription lifecycle, payments/refunds, credits (grant, cycles, usage, adjustments), self-service, 18 API tests |
+| 5 Space and booking engine | ⏳ Next | |
 | 6 Attendance and access control | ☐ | |
 | 7 Interface and design system | ☐ | |
 | 8 Notifications and reporting | ☐ | |

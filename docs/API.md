@@ -27,6 +27,25 @@ Better Auth endpoints (`/api/auth/*`) are part of the attack surface: `admin/cre
 
 Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 401, `ACCOUNT_NOT_APPROVED` 403, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT`/`BOOKING_*` 409, `RATE_LIMITED` 429 (+`Retry-After`), `INTERNAL` 500, `SERVICE_UNAVAILABLE` 503.
 
+## Implemented (Phase 4: plans and subscriptions)
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /plans` · `GET /plans/:id` | `plan:read` (all approved roles) | Active plans with credits; `?includeInactive=true` honoured only for `plan:manage` |
+| `POST /admin/plans` · `PATCH /admin/plans/:id` | `plan:manage` (admin) | Strict body; `credits` replaces the set; rollover `limited` needs `rolloverMax`; edits affect future sales only (snapshot). Audited |
+| `GET /admin/subscriptions` | `subscription:read` (admin, receptionist) | `?userId=&status=&limit=&cursor=` |
+| `GET /admin/subscriptions/:id` · `/:id/ledger` | `subscription:read` | Detail with `balances`, `paidDirham`, `payments`; ledger `?before=<id>&limit=` |
+| `POST /admin/subscriptions` | `subscription:manage` (admin) | `{userId, planId, startsAt?}`; approved, non-banned subscribers and active plans only; created `pending_payment` (free plans activate at once); overlap → 409 `SUBSCRIPTION_OVERLAP` |
+| `POST /admin/subscriptions/:id/renew` | `subscription:manage` | `{planId?}`; from active/suspended; starts at the current `endsAt`; one successor (409 on repeat) |
+| `POST /admin/subscriptions/:id/payments` · `/refunds` | `payment:create` (admin) | `{amountDirham, method, reference?, note?}`; partial payments allowed, never above the price; refunds never above net received; full payment activates and grants credits once |
+| `POST /admin/subscriptions/:id/suspend` · `/resume` · `/cancel` | `subscription:manage` | `{reason?}`; cancel forfeits remaining credits and cancels future confirmed bookings (with notification); suspension does not extend the period |
+| `POST /admin/subscriptions/:id/adjustments` | `subscription:manage` | `{creditType, delta≠0, note}`; balance never negative (409 `INSUFFICIENT_CREDIT`) |
+| `POST /admin/subscriptions/:id/usage` | `subscription:record-usage` (admin, receptionist) | `{creditType, amount, note?, requestId?}`; active and in period; same `requestId` → 200 with `replayed: true`, no second charge |
+| `GET /admin/payments` | `payment:read` (admin) | `?from=&to=&limit=&cursor=` |
+| `GET /me/subscriptions` · `/me/subscriptions/:id/ledger` | approved, own data only | Others' ids → 404 |
+
+Malformed or unknown ids → 404. Jobs (`sweep.subscriptions`): monthly credit cycles (`subscription.creditCycleDays`, default 30) and cancellation of unpaid periods that ended.
+
 ## Planned endpoints
 
 | Area | Endpoints | Permission |

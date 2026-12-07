@@ -147,6 +147,7 @@ const settingsSeed: { key: string; value: unknown }[] = [
 	{ key: "retention.notificationDays", value: 180 },
 	{ key: "retention.guestInactiveMonths", value: 24 },
 	{ key: "jobs.pollSeconds", value: 30 },
+	{ key: "subscription.creditCycleDays", value: 30 },
 ];
 
 async function seed() {

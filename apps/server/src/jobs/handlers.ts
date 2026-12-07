@@ -147,6 +147,42 @@ export const expireRolloverCredits: JobHandler = async (db) => {
 		on conflict (idempotency_key) do nothing`);
 };
 
+/**
+ * Monthly credits of plans longer than one cycle: one `renewal` entry per completed
+ * cycle (`subscription.creditCycleDays`, default 30) inside the period. Missed cycles
+ * (e.g. while suspended) are caught up; the key makes each cycle exactly-once.
+ */
+export const grantCreditCycles: JobHandler = async (db) => {
+	const cycleDays = await readSetting(db, "subscription.creditCycleDays", 30);
+	await db.execute(sql`
+		insert into credit_ledger (subscription_id, credit_type, delta, reason, idempotency_key, note)
+		select s.id, (c ->> 'creditType')::credit_type, (c ->> 'amount')::int, 'renewal',
+		       'renewal:' || s.id || ':' || (c ->> 'creditType') || ':' || n,
+		       'credit cycle ' || (n + 1)
+		from subscriptions s
+		cross join jsonb_array_elements(coalesce(s.plan_snapshot -> 'credits', '[]'::jsonb)) c
+		cross join generate_series(
+			1, floor(extract(epoch from (now() - s.starts_at)) / (${cycleDays} * 86400))::int
+		) n
+		where s.status = 'active' and s.starts_at <= now() and s.ends_at > now()
+		  and c ->> 'renewal' = 'monthly'
+		  and s.starts_at + make_interval(days => ${cycleDays} * n) < s.ends_at
+		on conflict (idempotency_key) do nothing`);
+};
+
+/** Unpaid subscriptions whose period has ended are cancelled (they never started). */
+export const cancelUnpaidSubscriptions: JobHandler = async (db) => {
+	await db.execute(sql`
+		with cancelled as (
+			update subscriptions set status = 'cancelled', cancelled_at = now(), updated_at = now()
+			where status = 'pending_payment' and ends_at <= now()
+			returning id
+		)
+		insert into audit_logs (action, entity_type, entity_id, data)
+		select 'subscription.cancel', 'subscription', id::text, '{"reason": "unpaid at period end"}'::jsonb
+		from cancelled`);
+};
+
 /** Reminds active subscribers whose period ends soon and who have no renewal yet. */
 export const remindRenewals: JobHandler = async (db) => {
 	const days = await readSetting(db, "subscription.renewalReminderDays", 3);
@@ -176,5 +212,10 @@ export const HANDLERS: Record<string, JobHandler[]> = {
 	"daily.qr-cleanup": [cleanupQrTokens],
 	"daily.renewal-reminders": [remindRenewals],
 	"sweep.bookings": [warnExpiringBookings, closeBookings],
-	"sweep.subscriptions": [expireSubscriptions, expireRolloverCredits],
+	"sweep.subscriptions": [
+		expireSubscriptions,
+		expireRolloverCredits,
+		grantCreditCycles,
+		cancelUnpaidSubscriptions,
+	],
 };
