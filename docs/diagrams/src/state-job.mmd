@@ -1,0 +1,12 @@
+---
+title: "Job states (enum job_status)"
+---
+stateDiagram-v2
+    [*] --> queued: enqueued once per dedupe key
+    queued --> running: claimed with a lease (SKIP LOCKED)
+    running --> succeeded: handler finished
+    running --> queued: failed, backoff then retry
+    running --> running: lease expired, reclaimed by another worker
+    running --> dead: failed max_attempts times
+    succeeded --> [*]
+    dead --> [*]

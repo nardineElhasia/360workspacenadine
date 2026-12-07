@@ -1,18 +1,20 @@
 ---
-title: "Booking states (enum booking_status)"
+title: "Booking states (enforced by bookings_transition_guard)"
 ---
 stateDiagram-v2
     [*] --> confirmed: created by subscriber or reception
-    confirmed --> checked_in: check-in (QR or manual)
-    confirmed --> cancelled: subscriber before deadline, or staff
-    confirmed --> no_show: start + grace passed without check-in (job)
-    checked_in --> completed: checked out before the end
-    checked_in --> expired: end time reached while still inside (job, after 15-min alert)
+    confirmed --> checked_in: entry linked to the booking
+    confirmed --> cancelled: before deadline (credit restored) or after (policy)
+    confirmed --> no_show: start + grace passed without entry (job, credit forfeited)
+    checked_in --> completed: exit before the end
+    checked_in --> expired: end reached while inside (job, after 15-min alert)
     cancelled --> [*]
     no_show --> [*]
     completed --> [*]
     expired --> [*]
     note right of confirmed
-        confirmed and checked_in count
-        towards capacity and overlap
+        confirmed and checked_in hold capacity.
+        Rescheduling cancels and creates a new
+        booking with rescheduled_from_id.
+        Owner and payer never change.
     end note

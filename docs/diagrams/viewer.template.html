@@ -77,6 +77,38 @@
 			font-size: 12px;
 			color: var(--muted);
 		}
+		header .ar {
+			width: 100%;
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.6;
+			text-align: right;
+		}
+		.badge {
+			display: inline-block;
+			padding: 1px 6px;
+			margin-inline-end: 6px;
+			font-size: 11px;
+			border: 1px solid currentColor;
+			border-radius: 4px;
+		}
+		.badge.implemented {
+			color: #15803d;
+		}
+		.badge.partial {
+			color: #1f6f9f;
+		}
+		.badge.planned {
+			color: #6b7280;
+			border-style: dashed;
+		}
+		.badge.hardware {
+			color: #c2410c;
+			border-style: dashed;
+		}
+		.badge.design {
+			color: #7c3aed;
+		}
 		button,
 		a.button {
 			display: inline-flex;
@@ -302,10 +334,11 @@
 			<button id="fullscreen" title="Fullscreen (f)" type="button">
 				Fullscreen
 			</button>
-			<a class="button" href="svg/" id="open" rel="noopener" target="_blank"
-				>Open SVG</a
-			>
+			<button id="export" title="Download SVG (e)" type="button">
+				Export SVG
+			</button>
 			<p class="status" id="status"></p>
+			<p class="ar" dir="rtl" id="ar" lang="ar"></p>
 		</header>
 		<main id="main">
 			<div
@@ -384,7 +417,10 @@
 				.map((group) => {
 					const items = DIAGRAMS.map((d, i) => ({ d, i })).filter(
 						({ d }) =>
-							d.group === group && d.title.toLowerCase().includes(query)
+							d.group === group &&
+							`${d.title} ${d.id} ${d.ar} ${d.status}`
+								.toLowerCase()
+								.includes(query)
 					);
 					if (!items.length) {
 						return "";
@@ -392,7 +428,7 @@
 					return `<h2>${group}</h2><ul>${items
 						.map(
 							({ d, i }) =>
-								`<li><a href="#${d.id}" data-index="${i}" ${i === index ? 'aria-current="true"' : ""}>${d.title}${d.hasSvg ? "" : '<span class="missing">(source only)</span>'}</a></li>`
+								`<li><a href="#${d.id}" data-index="${i}" ${i === index ? 'aria-current="true"' : ""}>${d.title}${d.svg ? "" : '<span class="missing">(source only)</span>'}</a></li>`
 						)
 						.join("")}</ul>`;
 				})
@@ -402,17 +438,17 @@
 			index = (i + DIAGRAMS.length) % DIAGRAMS.length;
 			const d = DIAGRAMS[index];
 			$("title").textContent = d.title;
-			$("status").textContent =
-				`${index + 1} / ${DIAGRAMS.length} · ${d.status}`;
+			$("status").innerHTML =
+				`<span class="badge ${d.kind}">${d.kind}</span>${index + 1} / ${DIAGRAMS.length} · ${d.status}`;
+			$("ar").textContent = d.ar;
 			document.title = `${d.title} · 360 Space diagrams`;
 			sourceBox.innerHTML = d.source;
-			$("open").href = `svg/${d.id}.svg`;
-			$("open").style.display = d.hasSvg ? "" : "none";
-			$("notice").style.display = d.hasSvg ? "none" : "block";
-			if (d.hasSvg) {
+			$("export").style.display = d.svg ? "" : "none";
+			$("notice").style.display = d.svg ? "none" : "block";
+			if (d.svg) {
 				image.alt = d.title;
 				image.onload = fit;
-				image.src = `svg/${d.id}.svg`;
+				image.src = d.svg;
 				setSource(showSource);
 			} else {
 				image.removeAttribute("src");
@@ -491,13 +527,36 @@
 		$("actual").onclick = actual;
 		$("toggle-source").onclick = () => setSource(!showSource);
 		$("fullscreen").onclick = () => {
-			if (document.fullscreenElement) {
-				document.exitFullscreen();
+			const main = $("main");
+			if (document.fullscreenElement || document.webkitFullscreenElement) {
+				(document.exitFullscreen ?? document.webkitExitFullscreen).call(
+					document
+				);
 			} else {
-				$("main").requestFullscreen?.();
+				(main.requestFullscreen ?? main.webkitRequestFullscreen)?.call(main);
 			}
 		};
-		document.addEventListener("fullscreenchange", () => setTimeout(fit, 50));
+		$("export").onclick = () => {
+			const d = DIAGRAMS[index];
+			if (!d.svg) {
+				return;
+			}
+			const binary = atob(d.svg.slice(d.svg.indexOf(",") + 1));
+			const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+			const url = URL.createObjectURL(
+				new Blob([bytes], { type: "image/svg+xml" })
+			);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `${d.id}.svg`;
+			document.body.append(link);
+			link.click();
+			link.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		};
+		for (const name of ["fullscreenchange", "webkitfullscreenchange"]) {
+			document.addEventListener(name, () => setTimeout(fit, 50));
+		}
 		$("menu").onclick = () => {
 			const open = document.body.classList.toggle("nav-open");
 			$("menu").setAttribute("aria-expanded", String(open));
@@ -523,6 +582,7 @@
 				1: actual,
 				ArrowLeft: () => show(index - 1),
 				ArrowRight: () => show(index + 1),
+				e: () => $("export").click(),
 				f: () => $("fullscreen").click(),
 				s: () => setSource(!showSource),
 			};

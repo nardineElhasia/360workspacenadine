@@ -61,11 +61,21 @@ Domain/DB error → HTTP: validation 400 · no session 401 · missing permission
 
 Roles `admin`, `receptionist`, `subscriber` with the permission matrix in `packages/auth/src/permissions.ts` (Better Auth access control). Every route declares the permission it needs. Subscribers with `approval_status <> 'approved'` or `banned` cannot use business endpoints.
 
-## QR flow
+## Subscriber devices (planned API, DB implemented)
 
-1. Approved subscriber opens "My QR"; web calls `POST /api/v1/access/qr` every 25 s.
-2. Server creates 32 random bytes, stores SHA-256 hash with `expires_at = now + qr.ttlSeconds` (30), returns the token.
-3. Scanner/reception posts the token; server redeems atomically (single UPDATE), checks subscription and today's booking, opens or closes a visit.
-4. Manual fallback: reception searches by name/phone; same rules, `method = manual`.
+The phone creates a non-extractable WebCrypto key pair (ECDSA P-256) and registers the public key (JWK + SHA-256 thumbprint); an admin approves it. Default one active device per person. The key is software-bound: it identifies the browser profile, not hardware (clearing site data or another browser needs re-enrollment); no fingerprinting is used. Revocation is final and takes effect immediately (the DB refuses QR tokens of a non-active device).
 
-Hardware sits behind a device interface (`devices` table + API key); a labelled simulator is used until real hardware is specified.
+## Entry and exit flow (planned API, DB implemented)
+
+1. Approved subscriber's enrolled device signs `POST /api/v1/access/qr`; the server stores the SHA-256 of a 32-byte random token bound to device + session, TTL 30 s.
+2. An access point (entry, exit or bidirectional, in a zone) posts the token with its device key; direction comes from the access point, never from the token.
+3. One transaction: redeem atomically, re-check eligibility on entry, open/close the visit, append an `access_events` row. Exit is never refused for membership reasons.
+4. Manual fallback by reception (`method = manual`, audited). A door is "opened" only when hardware confirms (`door_confirmed_at`); simulators never confirm.
+
+## Scheduled jobs (implemented)
+
+`apps/server/src/jobs`: a database queue (`jobs` table). The scheduler enqueues sweeps per UTC time bucket and daily jobs by Africa/Tripoli local date, deduplicated by `dedupe_key`. Workers claim with `FOR UPDATE SKIP LOCKED` and a lease; crashed jobs are reclaimed after the lease; failures retry with exponential backoff, then `dead`. Each handler is idempotent (ledger `idempotency_key`, notification `dedupe_key`, status guards), so multiple workers and restarts are safe.
+
+## Locations
+
+`locations` (site → floor → zone) own `spaces` and `access_points`; occupancy is counted per zone. Kept minimal: one site today, structure ready for more.

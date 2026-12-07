@@ -1,0 +1,29 @@
+---
+title: "Walk-in guest (DB rules implemented, API planned for Phase 5)"
+---
+sequenceDiagram
+    autonumber
+    actor G as Guest
+    actor R as Receptionist
+    participant API as Hono API
+    participant DB as PostgreSQL
+
+    G->>R: Wants a desk for today
+    R->>API: GET /reception/guests?phone=
+    alt Known guest
+        API-->>R: Existing live record (one per phone)
+    else New guest
+        R->>API: POST /reception/guests (name, optional phone)
+        API->>DB: INSERT guest (no login, no subscriber role)
+    end
+    R->>API: GET /spaces/availability?date=today
+    R->>API: POST /reception/bookings (guest_id, space, period)
+    API->>DB: BEGIN, INSERT booking (guest owner, no subscription)
+    Note over DB: Exactly one owner, capacity trigger, per-type overlap for the guest
+    API->>DB: INSERT payment (booking_id, day pass price, method), audit, COMMIT
+    R->>API: POST /reception/entry (guest_id)
+    API->>DB: Visit + access_event (manual, actor = receptionist)
+    G->>R: Leaves
+    R->>API: POST /reception/exit (guest_id)
+    API->>DB: Close visit
+    Note over DB: Duplicates are merged with merged_into_id. Personal fields are anonymized after the retention period.

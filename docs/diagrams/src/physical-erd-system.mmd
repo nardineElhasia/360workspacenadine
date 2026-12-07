@@ -1,5 +1,5 @@
 ---
-title: "Physical ERD: Notifications, audit and settings (generated from PostgreSQL)"
+title: "Physical ERD: Notifications, audit, settings and jobs (generated from PostgreSQL)"
 ---
 erDiagram
 
@@ -10,6 +10,7 @@ erDiagram
     timestamptz read_at "null"
     notification_type type
     text user_id FK
+    text dedupe_key UK "null"
   }
   audit_logs {
     text action
@@ -27,6 +28,21 @@ erDiagram
     timestamptz updated_at
     text updated_by FK "null"
     jsonb value
+  }
+  jobs {
+    int4 attempts
+    timestamptz created_at
+    text dedupe_key UK
+    timestamptz finished_at "null"
+    int8 id PK
+    text kind
+    text last_error "null"
+    text locked_by "null"
+    timestamptz locked_until "null"
+    int4 max_attempts
+    jsonb payload
+    timestamptz run_at
+    job_status status
   }
   user {
   }

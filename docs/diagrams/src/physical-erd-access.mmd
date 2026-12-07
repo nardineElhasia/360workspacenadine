@@ -3,6 +3,34 @@ title: "Physical ERD: Access control (generated from PostgreSQL)"
 ---
 erDiagram
 
+  subscriber_devices {
+    timestamptz approved_at "null"
+    text approved_by FK "null"
+    uuid id PK
+    text key_thumbprint UK
+    text label
+    timestamptz last_used_at "null"
+    jsonb public_key_jwk
+    uuid replaces_id FK "null"
+    timestamptz revoked_at "null"
+    text revoked_by FK "null"
+    text revoke_reason "null"
+    subscriber_device_status status
+    text user_id FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  qr_tokens {
+    timestamptz expires_at
+    uuid id PK
+    timestamptz issued_at
+    timestamptz redeemed_at "null"
+    uuid redeemed_device_id FK "null"
+    text token_hash UK
+    text user_id FK
+    text session_id FK "null"
+    uuid subscriber_device_id FK
+  }
   devices {
     text api_key_hash UK
     timestamptz created_at
@@ -13,15 +41,23 @@ erDiagram
     timestamptz last_seen_at "null"
     text name
     timestamptz revoked_at "null"
+    uuid access_point_id FK "null"
   }
-  qr_tokens {
-    timestamptz expires_at
-    uuid id PK
-    timestamptz issued_at
-    timestamptz redeemed_at "null"
-    uuid redeemed_device_id FK "null"
-    text token_hash UK
-    text user_id FK
+  access_events {
+    uuid access_point_id FK
+    text actor_id FK "null"
+    text deny_reason "null"
+    uuid device_id FK "null"
+    access_direction direction
+    timestamptz door_confirmed_at "null"
+    uuid guest_id FK "null"
+    int8 id PK
+    access_method method
+    timestamptz occurred_at
+    uuid qr_token_id FK "null"
+    access_result result
+    text user_id FK "null"
+    uuid visit_id FK "null"
   }
   visits {
     uuid booking_id FK "null"
@@ -33,17 +69,38 @@ erDiagram
     access_method check_in_method
     access_method check_out_method "null"
     uuid id PK
-    text user_id FK
+    text user_id FK "null"
+    uuid guest_id FK "null"
+    uuid location_id FK "null"
+  }
+  access_points {
   }
   user {
   }
+  guests {
+  }
+  session {
+  }
   bookings {
   }
+  locations {
+  }
+  access_points ||--o{ access_events : "access_point_id"
+  user |o--o{ access_events : "actor_id / user_id"
+  devices |o--o{ access_events : "device_id"
+  guests |o--o{ access_events : "guest_id"
+  qr_tokens |o--o{ access_events : "qr_token_id"
+  visits |o--o{ access_events : "visit_id"
+  access_points |o--o{ devices : "access_point_id"
   user |o--o{ devices : "created_by"
   devices |o--o{ qr_tokens : "redeemed_device_id"
+  session |o--o{ qr_tokens : "session_id"
+  subscriber_devices ||--o{ qr_tokens : "user_id, subscriber_device_id"
   user ||--o{ qr_tokens : "user_id"
-  bookings |o--o{ visits : "booking_id, user_id"
+  user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
+  subscriber_devices |o--o{ subscriber_devices : "replaces_id"
+  bookings |o--o{ visits : "booking_id, guest_id / booking_id, user_id"
   devices |o--o{ visits : "check_in_device_id"
-  user |o--o{ visits : "checked_in_by"
-  user |o--o{ visits : "checked_out_by"
-  user ||--o{ visits : "user_id"
+  user |o--o{ visits : "checked_in_by / checked_out_by / user_id"
+  guests |o--o{ visits : "guest_id"
+  locations |o--o{ visits : "location_id"

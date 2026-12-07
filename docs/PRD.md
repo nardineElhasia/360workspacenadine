@@ -50,7 +50,10 @@ Source: client brief (Tamakkan Day 8), the 360 Space proposal (plan table), and 
 - **Accounts:** self-registration (name, phone, email, password) → pending; admin approves/rejects; suspension via ban; staff accounts created by admin.
 - **Subscriptions:** activate, renew, suspend, expire; manual payments and refunds; credit grants, monthly renewal, usage, audited adjustments; plan snapshot keeps historical prices.
 - **Spaces and bookings:** admin-defined types and spaces; availability by date; daily and slot bookings; plan and policy limits; cancellation deadline; walk-in bookings; lifecycle confirmed → checked_in → completed / cancelled / expired / no_show.
-- **Access:** dynamic QR (30 s, single use, no personal data), authorized devices, entry and exit records, manual fallback, live occupancy.
+- **Access:** dynamic QR (30 s, single use, no personal data) issued only to an approved subscriber device (default limit 1 per person, setting `access.maxSubscriberDevices`; revoke/replace by admin, revocation effective immediately); explicit ENTRY and EXIT at configured access points (site → floor → zone); one open visit per person; exit never blocked by membership status; manual entry/exit by reception, audited; a door is reported open only on hardware confirmation.
+- **Walk-in guests:** reception records a guest (name, phone, optional email) without creating a login account; guest bookings are paid as a day pass (payment linked to the booking); duplicate guest records can be merged; inactive guest data is anonymized after `retention.guestInactiveMonths`.
+- **Credit rollover:** per plan credit type `none` (default) / `limited` (up to `rollover_max`) / `full`, optional validity days; the policy is frozen in the subscription's plan snapshot; carried credit is granted once to the renewal.
+- **Cancellation:** before the space type's deadline credits are restored once (never more than the booking consumed); late cancellation by staff restores credit only if `space_types.late_cancellation_restores_credit`; no-show after `booking.noShowGraceMinutes` keeps the charge; rescheduling = cancel + new linked booking; money refunds are separate payment records.
 - **Notifications (in-app):** approval, booking confirmed/cancelled, 15-minute expiry alert, booking expired, subscription expiring/expired, low credits, reception alerts.
 - **Reports:** daily attendance, occupancy, bookings, payments, credit usage; CSV export; audit log.
 
@@ -79,4 +82,5 @@ Build budget 5,000 LYD and running budget 200 LYD/month (infrastructure; develop
 - Booking limits per plan are empty (unlimited) until the admin sets them.
 - Opening hours 08:00–22:00 Africa/Tripoli (setting `openingHours`).
 - Meeting rooms are booked as a whole (capacity 1), 30-minute slots, 30–240 minutes.
-- Walk-ins are registered as subscriber accounts (approved by reception) with a Daily plan.
+- Walk-ins are guest records (no account, no password), paid per day pass; they can later self-register as subscribers (architecture hardening, 2026-12-07).
+- Scheduled jobs run in UTC; "daily" jobs run at local Africa/Tripoli times (03:00 cleanup, 09:00 renewal reminders).

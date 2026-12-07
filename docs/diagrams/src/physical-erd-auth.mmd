@@ -53,6 +53,8 @@ erDiagram
     timestamptz updated_at
     text value
   }
+  access_events {
+  }
   audit_logs {
   }
   bookings {
@@ -61,11 +63,15 @@ erDiagram
   }
   devices {
   }
+  guests {
+  }
   notifications {
   }
   payments {
   }
   qr_tokens {
+  }
+  subscriber_devices {
   }
   subscriptions {
   }
@@ -73,20 +79,19 @@ erDiagram
   }
   visits {
   }
+  user |o--o{ access_events : "actor_id / user_id"
   user ||--o{ account : "user_id"
   user |o--o{ audit_logs : "actor_id"
-  user |o--o{ bookings : "cancelled_by"
-  user |o--o{ bookings : "created_by"
-  user ||--o{ bookings : "user_id"
+  user |o--o{ bookings : "cancelled_by / created_by / user_id"
   user |o--o{ credit_ledger : "actor_id"
   user |o--o{ devices : "created_by"
+  user |o--o{ guests : "created_by"
   user ||--o{ notifications : "user_id"
   user ||--o{ payments : "received_by"
+  session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
   user ||--o{ session : "user_id"
-  user |o--o{ subscriptions : "created_by"
-  user ||--o{ subscriptions : "user_id"
+  user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
+  user ||--o{ subscriptions : "created_by / user_id"
   user |o--o{ system_settings : "updated_by"
-  user |o--o{ visits : "checked_in_by"
-  user |o--o{ visits : "checked_out_by"
-  user ||--o{ visits : "user_id"
+  user |o--o{ visits : "checked_in_by / checked_out_by / user_id"

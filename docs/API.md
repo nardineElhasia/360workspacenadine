@@ -23,6 +23,8 @@ Status: **Phase 3 endpoints implemented** (health, me, user approval); the rest 
 
 Sign-up: `POST /api/auth/sign-up/email` with `{name,email,password,phone,locale?}`; phone is normalized (spaces/dashes removed) and must match `+?[0-9]{7,15}`; `role`/`approvalStatus` in the body are refused (400).
 
+Better Auth endpoints (`/api/auth/*`) are part of the attack surface: `admin/create-user` and `admin/set-role` require `user:set-role` (admin only); users created by staff start `pending` unless created by an admin as staff; `update-user` cannot change role or approval (tested).
+
 Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 401, `ACCOUNT_NOT_APPROVED` 403, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT`/`BOOKING_*` 409, `RATE_LIMITED` 429 (+`Retry-After`), `INTERNAL` 500, `SERVICE_UNAVAILABLE` 503.
 
 ## Planned endpoints
@@ -37,7 +39,10 @@ Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 4
 | Payments | `POST /admin/subscriptions/:id/payments`, `GET /admin/payments` | payment:create / read |
 | Spaces | `GET /spaces`, `GET /spaces/availability?date=`, `POST/PATCH /admin/spaces`, `/admin/space-types` | space:read / manage |
 | Bookings | `POST /bookings`, `DELETE /bookings/:id`, `GET /bookings`, `POST /reception/bookings` | booking:* |
-| Access | `POST /access/qr`, `POST /access/scan`, `POST /reception/check-in`, `/check-out`, `GET /occupancy` | attendance:* |
+| Access | `POST /access/qr` (signed by the enrolled device), `POST /access/scan` (access-point key; direction from the access point), `POST /access/events/:id/door-confirmed` (hardware only), `POST /reception/entry`, `/reception/exit`, `GET /occupancy?zone=` | attendance:* |
+| Subscriber devices | `POST /me/devices` (public key JWK), `GET /me/devices`, `GET /admin/subscriber-devices?status=pending`, `POST /admin/subscriber-devices/:id/approve`, `/revoke` | signed in / device:manage |
+| Guests | `GET /reception/guests?q=`, `POST /reception/guests`, `POST /admin/guests/:id/merge` | booking:create-any / user:update |
+| Locations | `GET /locations`, `POST/PATCH /admin/locations`, `/admin/access-points` | space:manage |
 | Devices | `POST/PATCH /admin/devices` | device:manage |
 | Reports | `GET /admin/reports/*`, `GET /admin/reports/*.csv`, `GET /admin/audit` | report:* / audit:read |
 | Settings | `GET/PATCH /admin/settings` | settings:manage |

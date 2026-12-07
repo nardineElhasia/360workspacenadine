@@ -15,84 +15,220 @@ const DATA_PLACEHOLDER = /\/\*__DIAGRAMS__\*\/\s*\[\]/;
 const root = fileURLToPath(new URL("./", import.meta.url));
 
 /** Order, grouping and implementation status of every diagram. */
+/** Order, grouping, implementation status and Arabic explanation of every diagram. */
 const DIAGRAMS = [
-	["Architecture", "system-architecture", "System architecture", "mixed"],
-	["Architecture", "deployment", "Deployment architecture", "planned"],
-	["Architecture", "data-flow", "Data flow diagram", "mixed"],
-	["Data model", "conceptual-erd", "Conceptual ERD", "design"],
-	["Data model", "logical-erd", "Logical ERD", "design"],
+	[
+		"Architecture",
+		"system-architecture",
+		"System architecture",
+		"partial",
+		"مكوّنات النظام: الواجهة، الخادم، قاعدة البيانات، العامل الخلفي، والأجهزة. الأخضر منفّذ والرمادي مخطط.",
+	],
+	[
+		"Architecture",
+		"deployment",
+		"Deployment architecture",
+		"planned",
+		"خطة النشر على خادم واحد بـ Docker؛ لم يُنشر شيء بعد ويحتاج موافقة.",
+	],
+	[
+		"Architecture",
+		"data-flow",
+		"Data flow diagram",
+		"partial",
+		"كيف تنتقل البيانات بين المستخدمين والعمليات والجداول.",
+	],
+	[
+		"Data model",
+		"conceptual-erd",
+		"Conceptual ERD",
+		"design",
+		"الكيانات التجارية وعلاقاتها بلغة العمل، دون تفاصيل تقنية.",
+	],
+	[
+		"Data model",
+		"logical-erd",
+		"Logical ERD",
+		"design",
+		"الكيانات بمفاتيحها (PK / FK / UK) وأهم الحقول، مستقلة عن نوع قاعدة البيانات.",
+	],
 	[
 		"Data model",
 		"physical-erd-overview",
 		"Physical ERD: overview",
 		"implemented",
+		"كل الجداول الفعلية (24) وعلاقاتها، مولّدة آلياً من PostgreSQL.",
 	],
 	[
 		"Data model",
 		"physical-erd-auth",
 		"Physical ERD: authentication",
 		"implemented",
+		"جداول تسجيل الدخول (Better Auth): المستخدم والجلسات والحسابات.",
 	],
 	[
 		"Data model",
 		"physical-erd-catalog",
 		"Physical ERD: catalog",
 		"implemented",
+		"الباقات وأرصدتها وسياسة الترحيل، وأنواع المساحات والمساحات.",
+	],
+	[
+		"Data model",
+		"physical-erd-locations",
+		"Physical ERD: locations and access points",
+		"implemented",
+		"الموقع ← الطابق ← المنطقة، ونقاط الدخول والخروج المرتبطة بها.",
 	],
 	[
 		"Data model",
 		"physical-erd-billing",
 		"Physical ERD: subscriptions and credits",
 		"implemented",
+		"الاشتراكات والدفعات وسجل الأرصدة غير القابل للتعديل.",
 	],
 	[
 		"Data model",
 		"physical-erd-bookings",
 		"Physical ERD: bookings",
 		"implemented",
+		"الحجوزات: مالك واحد (مشترك أو زائر)، وربط إعادة الجدولة.",
+	],
+	[
+		"Data model",
+		"physical-erd-guests",
+		"Physical ERD: guests",
+		"implemented",
+		"الزوار دون حساب: بيانات اتصال أقل، ودمج السجلات المكررة.",
 	],
 	[
 		"Data model",
 		"physical-erd-access",
 		"Physical ERD: access control",
 		"implemented",
+		"أجهزة المشتركين ورموز QR وأجهزة الدخول والأحداث والزيارات.",
 	],
 	[
 		"Data model",
 		"physical-erd-system",
-		"Physical ERD: notifications, audit, settings",
+		"Physical ERD: notifications, audit, settings, jobs",
 		"implemented",
+		"الإشعارات وسجل التدقيق والإعدادات وطابور المهام.",
 	],
-	["Behaviour", "use-cases", "Use case diagram", "mixed"],
+	[
+		"Behaviour",
+		"use-cases",
+		"Use case diagram",
+		"partial",
+		"ما يستطيع كل دور فعله، مع تمييز المنفّذ والمخطط والمعتمد على العتاد.",
+	],
 	[
 		"Behaviour",
 		"seq-auth-approval",
 		"Sequence: authentication and approval",
 		"implemented",
+		"التسجيل ثم الانتظار حتى موافقة المدير، مع الإشعار والتدقيق.",
 	],
-	["Behaviour", "seq-booking", "Sequence: booking", "planned"],
-	["Behaviour", "booking-concurrency", "Booking concurrency", "implemented"],
+	[
+		"Behaviour",
+		"seq-device-enrollment",
+		"Sequence: device enrollment and revocation",
+		"planned",
+		"تسجيل هاتف المشترك بمفتاح تشفير، والموافقة عليه، وإلغاؤه أو استبداله.",
+	],
+	[
+		"Behaviour",
+		"seq-booking",
+		"Sequence: booking",
+		"partial",
+		"إنشاء حجز: قواعد قاعدة البيانات منفّذة ومختبرة، وواجهة الحجز في المرحلة 5.",
+	],
+	[
+		"Behaviour",
+		"booking-concurrency",
+		"Booking concurrency",
+		"implemented",
+		"طلبان في اللحظة نفسها على آخر مقعد: ينجح واحد فقط.",
+	],
+	[
+		"Behaviour",
+		"seq-cancellation",
+		"Sequence: cancellation and credit restoration",
+		"partial",
+		"الإلغاء قبل الموعد يعيد الرصيد مرة واحدة فقط، بقيود في قاعدة البيانات.",
+	],
+	[
+		"Behaviour",
+		"seq-guest-walk-in",
+		"Sequence: walk-in guest",
+		"partial",
+		"الاستقبال يسجّل زائراً ويحجز له ويستلم ثمن تذكرة اليوم.",
+	],
 	[
 		"Behaviour",
 		"seq-subscription-renewal",
-		"Sequence: subscription and renewal",
-		"planned",
+		"Sequence: subscription, renewal and rollover",
+		"partial",
+		"الشراء والتجديد وترحيل الرصيد حسب الشروط المحفوظة وقت الشراء.",
 	],
 	[
 		"Behaviour",
-		"seq-qr-access",
-		"Sequence: QR check-in and check-out",
-		"planned",
+		"seq-entry-exit",
+		"Sequence: entry and exit",
+		"hardware",
+		"الدخول والخروج باتجاه صريح، والتحقق من الجهاز، وتأكيد فتح الباب من العتاد فقط.",
 	],
-	["Behaviour", "state-booking", "State: booking", "design"],
-	["Behaviour", "state-subscription", "State: subscription", "design"],
-].map(([group, id, title, status]) => ({ group, id, status, title }));
+	[
+		"Behaviour",
+		"seq-scheduled-jobs",
+		"Sequence: scheduled jobs",
+		"implemented",
+		"مهام مجدولة لا تتكرر آثارها حتى مع إعادة المحاولة أو تعدد العمّال.",
+	],
+	[
+		"States",
+		"state-booking",
+		"State: booking",
+		"implemented",
+		"حالات الحجز والانتقالات المسموحة (مفروضة بـ trigger).",
+	],
+	[
+		"States",
+		"state-subscription",
+		"State: subscription",
+		"implemented",
+		"حالات الاشتراك؛ التجديد صف جديد وليس حالة.",
+	],
+	[
+		"States",
+		"state-visit",
+		"State: visit",
+		"implemented",
+		"الزيارة تُفتح بالدخول وتُغلق مرة واحدة فقط.",
+	],
+	[
+		"States",
+		"state-subscriber-device",
+		"State: subscriber device",
+		"implemented",
+		"جهاز المشترك: معلّق ثم فعّال ثم ملغى نهائياً.",
+	],
+	[
+		"States",
+		"state-job",
+		"State: job",
+		"implemented",
+		"دورة حياة المهمة: انتظار، تنفيذ، نجاح، أو فشل نهائي.",
+	],
+].map(([group, id, title, status, ar]) => ({ ar, group, id, status, title }));
 
 const STATUS_TEXT = {
-	design: "Design (enum and constraints exist in the database)",
-	implemented: "Implemented and verified",
-	mixed: "Partly implemented (solid = implemented, dashed = planned)",
-	planned: "Planned (database rules exist, API not yet built)",
+	design: "Design model (implemented in the physical schema)",
+	hardware:
+		"Hardware-dependent (simulator only until real devices are verified)",
+	implemented: "Implemented and verified by automated tests",
+	partial: "Partly implemented (database rules tested; API or UI planned)",
+	planned: "Planned (not implemented)",
 };
 
 const source = (id) => readFileSync(`${root}src/${id}.mmd`, "utf8").trim();
@@ -111,7 +247,7 @@ function buildReadme() {
 		.join("\n");
 	const sections = DIAGRAMS.map(
 		(d) =>
-			`<a id="${d.id}"></a>\n\n### ${d.title}\n\nStatus: ${STATUS_TEXT[d.status]} · Source: [src/${d.id}.mmd](src/${d.id}.mmd) · SVG: [svg/${d.id}.svg](svg/${d.id}.svg)\n\n\`\`\`mermaid\n${source(d.id)}\n\`\`\``
+			`<a id="${d.id}"></a>\n\n### ${d.title}\n\n> ${d.ar}\n\nStatus: ${STATUS_TEXT[d.status]} · Source: [src/${d.id}.mmd](src/${d.id}.mmd) · SVG: [svg/${d.id}.svg](svg/${d.id}.svg)\n\n\`\`\`mermaid\n${source(d.id)}\n\`\`\``
 	).join("\n\n");
 	const readme = `# Diagrams
 
@@ -119,12 +255,13 @@ Generated by \`node docs/diagrams/build.mjs\` from \`src/*.mmd\`. Do not edit by
 Physical ERDs are generated from live PostgreSQL metadata (\`npm run db:erd -w @360workspacenadine/db\`).
 Open \`index.html\` for the zoomable viewer. Audit findings: [../ARCHITECTURE-AUDIT.md](../ARCHITECTURE-AUDIT.md).
 
-Conventions: green solid = implemented, grey dashed = planned, blue = data store, amber = people/external.
+Conventions: green solid = implemented, blue dotted = partly implemented, grey dashed = planned, orange dashed = hardware-dependent, blue = data store, amber = people/external.
+Keys: \`PK\` primary, \`FK\` foreign, \`UK\` unique; \`"null"\` marks a nullable column. Several foreign keys between the same two tables share one line, joined with " / ".
 ER notation is crow's foot: \`||\` exactly one, \`|o\` zero or one, \`o{\` zero or many.
 
 **Rendering** (SVGs in \`svg/\`): with Mermaid CLI 12 and a local Chrome, run for each source
 \`mmdc -p puppeteer.json -b white -i src/<id>.mmd -o svg/<id>.svg\` where \`puppeteer.json\` sets \`executablePath\` to Chrome; then \`node docs/diagrams/build.mjs\`.
-Mermaid CLI is not a project dependency (it bundles a headless browser); last rendered 2026-12-06 with mmdc 12.2.0, 20/20 diagrams, no syntax errors.
+Mermaid CLI is not a project dependency (it bundles a headless browser). The viewer embeds every SVG, so \`index.html\` works on its own (file://, offline, no CDN).
 
 ${toc}
 
@@ -171,12 +308,16 @@ function buildViewer() {
 		);
 	}
 	const data = JSON.stringify(
-		items.map(({ group, hasSvg, id, status, title, source: text }) => ({
+		items.map(({ ar, group, hasSvg, id, status, title, source: text }) => ({
+			ar,
 			group,
-			hasSvg,
 			id,
+			kind: status,
 			source: escapeHtml(text),
 			status: STATUS_TEXT[status],
+			svg: hasSvg
+				? `data:image/svg+xml;base64,${readFileSync(`${root}svg/${id}.svg`).toString("base64")}`
+				: null,
 			title,
 		}))
 	).replaceAll("</", "<\\/");

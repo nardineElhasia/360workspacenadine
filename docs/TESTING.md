@@ -34,13 +34,29 @@ Per-space-type overlap: same type refused, desk + room allowed, space type copie
 
 Last run: 21/21 passed, 3 consecutive runs (2026-12-06).
 
+## Hardening suite (`packages/db/test/hardening.test.ts`, `workspace360_hardening_test`)
+
+28 tests: capacity over the whole interval (10 concurrent requests for 3 seats → 3, partial/contained overlaps, adjacency, peak occupancy, cancel-vs-book race, concurrent reschedules, capacity reduction vs booking, lifecycle); guests (one owner, day pass, no subscription, overlap, merge); subscriber devices (limit 1 under concurrent approvals, configured limit, replacement, immediate revocation, foreign/pending device, replay, expiry); locations and access events (append-only, door once, one granted event per token, immutable visits); credits (restore once and bounded even concurrently, atomic cancel+restore, no restore on expired subscription, signs, single renewal, rollover validation).
+
+## Upgrade suite (`packages/db/test/migration.test.ts`, `workspace360_migration_test`)
+
+Applies the first 5 migrations, inserts legacy data, applies the rest: all migrations recorded, data preserved (ledger balance 240), only unbound QR tokens removed, new constraints and triggers present. The empty-database path is covered by every other suite.
+
+DB package total: 53/53 passed; hardening suite stable over 3 runs (2026-12-07).
+
+## Job suite (`apps/server/test/jobs.test.ts`, `workspace360_jobs_test`)
+
+12 tests: dedupe, no double claim by concurrent workers, lease recovery after a crash, backoff then `dead`, scheduling per bucket and Tripoli date; idempotent effects (15-minute warning once, no-show/expire once, rollover into renewal once, lapse of unused carried credit, renewal reminder once, crashed-job retry); real deadlock retried by `withTransaction`.
+
 ## API integration suite (`apps/server/test/auth.test.ts`)
 
 Runs the real Hono app + Better Auth in-process (`app.request`) against its own database `workspace360_api_test` (so it can run in parallel with the DB suite). Covers: health, JSON 404, security headers, 429 rate limit, sign-up → pending subscriber, injected `role`/`approvalStatus` refused, phone required/validated/normalized/unique, 401 anonymous, 403 pending/banned/wrong role, receptionist can list but not approve, approve → notification + audit + 409 on repeat, reject → approve, 404 unknown user, keyset pagination + filters, validation errors (limit, cursor, unknown fields).
 
-One-time setup: `createdb workspace360_api_test`.
+One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`).
 
-Last run: 19/19 passed (2026-12-06).
+Hardening additions: Better Auth endpoints (receptionist cannot create an admin or set roles, staff-created subscribers stay pending, `update-user` cannot self-approve, ban revokes the session).
+
+Server total: 35/35 passed (23 auth + 12 jobs, 2026-12-07).
 
 ## Planned
 

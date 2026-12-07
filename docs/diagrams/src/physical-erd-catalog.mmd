@@ -26,6 +26,9 @@ erDiagram
     credit_type credit_type PK
     uuid plan_id PK, FK
     credit_renewal renewal
+    credit_rollover rollover
+    int4 rollover_max "null"
+    int4 rollover_valid_days "null"
   }
   space_types {
     booking_mode booking_mode
@@ -43,6 +46,7 @@ erDiagram
     int4 sort_order
     timestamptz created_at
     timestamptz updated_at
+    bool late_cancellation_restores_credit
   }
   spaces {
     int4 capacity
@@ -55,12 +59,16 @@ erDiagram
     uuid space_type_id FK
     timestamptz created_at
     timestamptz updated_at
+    uuid location_id FK "null"
   }
   bookings {
+  }
+  locations {
   }
   subscriptions {
   }
   spaces ||--o{ bookings : "space_id, space_type_id"
   plans ||--o{ plan_credits : "plan_id"
+  locations |o--o{ spaces : "location_id"
   space_types ||--o{ spaces : "space_type_id"
   plans ||--o{ subscriptions : "plan_id"

@@ -1,0 +1,16 @@
+---
+title: "Visit lifecycle (enforced by visits_transition_guard)"
+---
+stateDiagram-v2
+    [*] --> open: granted entry (QR at entry point, or manual by staff)
+    open --> closed_by_scan: granted exit at exit point
+    open --> closed_manually: receptionist exit (audited)
+    open --> closed_by_system: closing-time job (method system)
+    closed_by_scan --> [*]
+    closed_manually --> [*]
+    closed_by_system --> [*]
+    note right of open
+        One open visit per person or guest.
+        A second entry scan is denied.
+        Exit is never blocked by membership status.
+    end note

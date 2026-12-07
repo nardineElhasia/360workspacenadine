@@ -1,0 +1,28 @@
+---
+title: "Subscriber device enrollment, revocation and replacement (DB rules implemented, API planned)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber browser
+    participant API as Hono API
+    participant DB as PostgreSQL
+    actor A as Admin or receptionist
+
+    S->>S: WebCrypto generates a non-extractable P-256 key pair (stored in IndexedDB)
+    S->>API: POST /me/devices (label, public key JWK)
+    API->>DB: INSERT subscriber_device (pending, thumbprint unique)
+    A->>API: POST /admin/devices/{id}/approve
+    API->>DB: BEGIN, UPDATE status active
+    Note over DB: Trigger locks the user row and enforces access.maxSubscriberDevices (default 1)
+    API->>DB: INSERT notification device_approved and audit, COMMIT
+    S->>API: Later QR requests signed with the private key
+    API->>DB: Verify against public key, set last_used_at
+    alt Lost phone (replacement)
+        A->>API: POST /admin/devices/{old}/replace with the new pending device
+        API->>DB: BEGIN, revoke old (reason, by) then activate new (replaces_id = old), COMMIT
+    else Revocation only
+        A->>API: POST /admin/devices/{id}/revoke
+        API->>DB: status revoked (final), audit
+    end
+    Note over DB: Outstanding QR tokens of a revoked device fail at redemption
+    Note over S: Browser keys are software-bound, not hardware-attested. Clearing site data loses the key, so the device must be re-enrolled.

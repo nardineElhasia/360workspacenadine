@@ -1,6 +1,6 @@
 # Progress
 
-Last update: 2026-12-06
+Last update: 2026-12-07
 
 | Phase | Status | Notes |
 |---|---|---|
@@ -8,6 +8,7 @@ Last update: 2026-12-06
 | 2 Architecture and database | ✅ Done | 18 tables, 3 migrations, seed, 14 DB integrity tests passing |
 | 3 Authentication and authorization | ✅ Done | Approval gate, role guards, admin approval API, 19 API tests |
 | Audit Architecture and database | ✅ Done | 16 findings (0 critical), 10 fixed, 2 migrations, 20 diagrams rendered to SVG |
+| Hardening Architecture and database | ✅ Done | 18 → 24 tables, migration `architecture_hardening`, job queue + worker, 53 DB + 35 server tests, 29 diagrams in a self-contained viewer |
 | 4 Subscription management | ⏳ Next | |
 | 5 Space and booking engine | ☐ | |
 | 6 Attendance and access control | ☐ | |

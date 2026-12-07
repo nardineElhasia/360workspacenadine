@@ -1,0 +1,39 @@
+---
+title: "Entry and exit with explicit direction (DB rules implemented, API planned for Phase 6)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber phone
+    participant API as Hono API (access service)
+    participant DB as PostgreSQL
+    participant C as Controller or simulator
+    actor R as Receptionist
+
+    S->>API: POST /access/qr signed by the enrolled device key
+    API->>API: Verify signature with stored public key, approved account
+    API->>DB: INSERT qr_token (hash, 30 s, device, session)
+    Note over DB: Trigger refuses a pending or revoked device
+    API-->>S: Random token, refreshed every 30 s
+    C->>API: POST /access/scan (token) with device API key
+    API->>API: Direction comes from the access point mode, never from the token
+    API->>DB: BEGIN, UPDATE qr_tokens SET redeemed_at WHERE hash AND unused AND unexpired
+    Note over DB: Trigger re-checks the device is still active (revocation is immediate)
+    alt Direction entry
+        API->>DB: Revalidate eligibility now (approved, active subscription or booking today)
+        API->>DB: INSERT visit (zone) and access_event granted
+        Note over DB: One open visit per person (duplicate scans are denied)
+    else Direction exit
+        API->>DB: Close the open visit, access_event granted
+        Note over API: Exit is never refused for an expired or suspended membership
+    end
+    API->>DB: COMMIT
+    API-->>C: allow or deny (authorization only)
+    opt Real hardware reports the door opened
+        C->>API: POST /access/events/{id}/door-confirmed
+        API->>DB: SET door_confirmed_at once (append-only otherwise)
+    end
+    Note over C: The simulator never confirms a door
+    opt Phone or controller unavailable
+        R->>API: POST /reception/entry or /reception/exit (user or guest)
+        API->>DB: Visit + access_event (method manual, actor = staff) + audit
+    end

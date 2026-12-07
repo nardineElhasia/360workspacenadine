@@ -24,7 +24,13 @@ interface ForeignKey {
 
 const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 	access: {
-		tables: ["devices", "qr_tokens", "visits"],
+		tables: [
+			"subscriber_devices",
+			"qr_tokens",
+			"devices",
+			"access_events",
+			"visits",
+		],
 		title: "Access control",
 	},
 	auth: {
@@ -40,9 +46,14 @@ const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 		tables: ["plans", "plan_credits", "space_types", "spaces"],
 		title: "Catalog",
 	},
+	guests: { tables: ["guests"], title: "Guests (walk-ins)" },
+	locations: {
+		tables: ["locations", "access_points"],
+		title: "Locations and access points",
+	},
 	system: {
-		tables: ["notifications", "audit_logs", "system_settings"],
-		title: "Notifications, audit and settings",
+		tables: ["notifications", "audit_logs", "system_settings", "jobs"],
+		title: "Notifications, audit, settings and jobs",
 	},
 };
 
@@ -78,19 +89,35 @@ order by conrelid::regclass::text, conname`;
 const unquote = (name: string) => name.replaceAll('"', "");
 const entity = (name: string) => name;
 
-function relationLine(
-	fk: ForeignKey,
+/** One crow's-foot line per (parent, child) pair; several FKs are joined with " / ". */
+function relationLines(
+	foreignKeys: ForeignKey[],
 	columns: Column[],
-	uniques: Set<string>
-): string {
-	const fkColumns = columns.filter(
-		(c) => c.table === fk.childTable && fk.childColumns.includes(c.column)
-	);
-	const optional = fkColumns.some((c) => c.nullable);
-	const oneToOne = uniques.has(`${fk.childTable}:${fk.childColumns.join(",")}`);
-	const parentSide = optional ? "|o" : "||";
-	const childSide = oneToOne ? "o|" : "o{";
-	return `  ${entity(fk.parentTable)} ${parentSide}--${childSide} ${entity(fk.childTable)} : "${fk.childColumns.join(", ")}"`;
+	uniques: Set<string>,
+	withLabels: boolean
+): string[] {
+	const pairs = new Map<string, ForeignKey[]>();
+	for (const fk of foreignKeys) {
+		const pair = `${fk.parentTable}>${fk.childTable}`;
+		pairs.set(pair, [...(pairs.get(pair) ?? []), fk]);
+	}
+	return [...pairs.values()].map((group) => {
+		const [first] = group as [ForeignKey];
+		const mandatory = group.some((fk) =>
+			columns
+				.filter(
+					(c) => c.table === fk.childTable && fk.childColumns.includes(c.column)
+				)
+				.every((c) => !c.nullable)
+		);
+		const oneToOne = group.every((fk) =>
+			uniques.has(`${fk.childTable}:${fk.childColumns.join(",")}`)
+		);
+		const label = withLabels
+			? group.map((fk) => fk.childColumns.join(", ")).join(" / ")
+			: "";
+		return `  ${entity(first.parentTable)} ${mandatory ? "||" : "|o"}--${oneToOne ? "o|" : "o{"} ${entity(first.childTable)} : "${label}"`;
+	});
 }
 
 function entityBlock(
@@ -160,7 +187,7 @@ async function main() {
 	const overview = [
 		header("Physical ERD overview"),
 		...tables.map((t) => `  ${entity(t)} {\n  }`),
-		...foreignKeys.map((fk) => relationLine(fk, columns, uniques)),
+		...relationLines(foreignKeys, columns, uniques, false),
 	].join("\n");
 	writeFileSync(`${outDir}physical-erd-overview.mmd`, `${overview}\n`);
 
@@ -177,7 +204,7 @@ async function main() {
 			header(`Physical ERD: ${domain.title}`),
 			...domain.tables.map((t) => entityBlock(t, columns, keyInfo)),
 			...stubs.map((t) => `  ${entity(t)} {\n  }`),
-			...related.map((fk) => relationLine(fk, columns, uniques)),
+			...relationLines(related, columns, uniques, true),
 		].join("\n");
 		writeFileSync(`${outDir}physical-erd-${key}.mmd`, `${body}\n`);
 	}

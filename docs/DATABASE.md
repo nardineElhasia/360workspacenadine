@@ -7,6 +7,7 @@ PostgreSQL 18 (local: Postgres.app) · Drizzle ORM 1.0-rc · migrations in `pack
 | `workspace360_dev` | Development (`DATABASE_URL` in `apps/server/.env`) |
 | `workspace360_test` | DB integrity tests; reset by the suite on every run |
 | `workspace360_api_test` | API integration tests; reset by the suite on every run |
+| `workspace360_hardening_test` · `workspace360_jobs_test` · `workspace360_migration_test` | Hardening, job-queue and upgrade suites; reset on every run |
 
 Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `npm run db:seed` (idempotent) · `npm test`.
 
@@ -23,7 +24,7 @@ Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `n
 The hand-drawn ERD that used to live here drifted from the schema, so it has been replaced by diagrams generated from PostgreSQL metadata:
 [physical overview and per-domain ERDs](diagrams/README.md#physical-erd-overview) (`npm run db:erd -w @360workspacenadine/db`), plus [conceptual](diagrams/README.md#conceptual-erd) and [logical](diagrams/README.md#logical-erd) ERDs.
 
-Tables (18): `user`, `session`, `account`, `verification` (Better Auth) · `plans`, `plan_credits`, `space_types`, `spaces` · `subscriptions`, `payments`, `credit_ledger` · `bookings` · `devices`, `qr_tokens`, `visits` · `notifications`, `audit_logs`, `system_settings`.
+Tables (24): `user`, `session`, `account`, `verification` (Better Auth) · `plans`, `plan_credits`, `space_types`, `spaces` · `locations`, `access_points` · `subscriptions`, `payments`, `credit_ledger` · `bookings` · `guests` · `devices`, `subscriber_devices`, `qr_tokens`, `visits`, `access_events` · `notifications`, `audit_logs`, `system_settings`, `jobs`.
 
 ## Integrity rules enforced by the database
 
@@ -44,11 +45,27 @@ Tables (18): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 | One open visit per person | partial unique index `visits_one_open_per_user_idx` |
 | QR token single use | `UPDATE … WHERE redeemed_at IS NULL AND expires_at > now() RETURNING` |
 | Enumerated values | Postgres enums + CHECKs on `user.role/approval_status/locale` |
+| Capacity over the whole interval | `space_peak_occupancy()` computes the peak at every booking start inside the period; capacity reductions/deactivation under future bookings refused (`spaces_capacity_below_bookings`, `spaces_has_active_bookings`) |
+| Lifecycles | triggers `bookings_transition_guard`, `subscriptions_transition_guard`, `visits_transition_guard` (allowed transitions only; owner, terms and closed visits immutable) |
+| Exactly one owner | CHECK `num_nonnulls(user_id, guest_id) = 1` on bookings and visits; guest bookings cannot use a subscription; payments target exactly one of subscription / booking |
+| Guests | exclusion `bookings_no_guest_overlap`; one live record per phone; merge via `merged_into_id` |
+| Subscriber devices | limit from setting `access.maxSubscriberDevices` (default 1, user row locked); revoked is final; QR token FK `(subscriber_device_id, user_id)`; trigger refuses tokens for inactive devices, replays and expired tokens |
+| Access events | append-only (only `door_confirmed_at` may be set once); one granted event per QR token; explicit `direction` |
+| Ledger | reason/sign rules; a reversal needs a booking, is capped by what it consumed and only on an active/suspended subscription; `idempotency_key` unique (grants, rollover, expiry) |
+| Locations | site at the root, floors/zones below (`locations_parent_check`) |
+| Jobs | `dedupe_key` unique; running ⇔ lease (`jobs_lease_check`); claimed with `FOR UPDATE SKIP LOCKED` |
+| Notifications | `dedupe_key` unique (a reminder is sent once) |
 
-Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 architecture audit, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)).
+Lock order (avoids deadlocks): user → subscription → space → booking rows; transient errors (40001/40P01) are retried by `withTransaction`.
+
+Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)).
+
+`architecture_hardening` is additive except one deliberate step: unbound QR tokens (≤ 30 s credentials with no device) are deleted before `subscriber_device_id` becomes NOT NULL. It is tested by `migration.test.ts` (upgrade from the 5-migration schema with data, and from an empty database).
+
+**Recovery:** before migrating dev, take `pg_dump -Fc workspace360_dev > backup.dump`; to roll back, `pg_restore -c -d workspace360_dev backup.dump`. Migrations are forward-only; a fix ships as a new migration.
 
 Users are never hard-deleted while they have subscriptions, bookings, payments or visits (`ON DELETE RESTRICT`); erasure requests are handled by anonymizing name/email/phone (planned, Phase 9).
 
-## Retention (to implement in Phase 8/10 jobs)
+## Retention
 
-QR tokens: delete 7 days after expiry · notifications: 180 days · sessions: Better Auth expiry · bookings, visits, payments, ledger, audit: kept.
+Settings-driven. QR tokens: deleted `retention.qrTokenDays` (7) after expiry — **implemented** (`daily.qr-cleanup` job) · notifications: 180 days, guests: anonymized after 24 inactive months — planned jobs · sessions: Better Auth expiry · bookings, visits, access events, payments, ledger, audit: kept.

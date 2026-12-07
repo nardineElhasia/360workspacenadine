@@ -15,12 +15,16 @@ erDiagram
     timestamptz starts_at
     booking_status status
     uuid subscription_id FK "null"
-    text user_id FK
+    text user_id FK "null"
     timestamptz created_at
     timestamptz updated_at
     uuid space_type_id FK
+    uuid guest_id FK "null"
+    uuid rescheduled_from_id UK, FK "null"
   }
   user {
+  }
+  guests {
   }
   spaces {
   }
@@ -28,12 +32,15 @@ erDiagram
   }
   credit_ledger {
   }
+  payments {
+  }
   visits {
   }
-  user |o--o{ bookings : "cancelled_by"
-  user |o--o{ bookings : "created_by"
+  user |o--o{ bookings : "cancelled_by / created_by / user_id"
+  guests |o--o{ bookings : "guest_id"
+  bookings |o--o| bookings : "rescheduled_from_id"
   spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
-  user ||--o{ bookings : "user_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
-  bookings |o--o{ visits : "booking_id, user_id"
+  bookings |o--o{ payments : "booking_id"
+  bookings |o--o{ visits : "booking_id, guest_id / booking_id, user_id"
