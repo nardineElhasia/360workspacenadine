@@ -51,8 +51,14 @@ const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 		title: "Catalog",
 	},
 	charges: {
-		tables: ["charges", "charge_adjustments"],
-		title: "Charges and adjustments",
+		tables: [
+			"charges",
+			"charge_adjustments",
+			"guest_rates",
+			"staff_discount_limits",
+			"debt_exemptions",
+		],
+		title: "Charges, guest tariffs and debt policy",
 	},
 	guests: { tables: ["guests"], title: "Guests (walk-ins)" },
 	locations: {

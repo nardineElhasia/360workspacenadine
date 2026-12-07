@@ -30,6 +30,13 @@ const policyBody = z
 			.max(MAX_DIRHAM)
 			.nullable()
 			.optional(),
+		autoChargeCapMinutes: z
+			.number()
+			.int()
+			.positive()
+			.max(MAX_MINUTES)
+			.nullable()
+			.optional(),
 		graceMinutes: minutes.optional(),
 		isActive: z.boolean().optional(),
 		maxExtensionMinutes: minutes.positive().nullable().optional(),
@@ -40,11 +47,18 @@ const policyBody = z
 		rateDirhamPerHour: z.number().int().positive().max(MAX_DIRHAM),
 		rounding: z.enum(["half_up", "up", "down"]).optional(),
 		spaceTypeId: z.uuid().nullable().optional(),
-		unitMinutes: z
-			.union([z.literal(1), z.literal(5), z.literal(15), z.literal(30)])
-			.optional(),
+		/** 1 by default; 5, 15, 30 or any custom unit from 1 to 240 minutes. */
+		unitMinutes: z.number().int().min(1).max(240).optional(),
 	})
 	.strict();
+
+/** Automatic billing is never enabled without a cap (money, minutes, or both). */
+const hasCap = (b: {
+	autoChargeCapDirham?: number | null;
+	autoChargeCapMinutes?: number | null;
+}) =>
+	(b.autoChargeCapDirham ?? null) !== null ||
+	(b.autoChargeCapMinutes ?? null) !== null;
 
 const actorOf = (c: Parameters<typeof approvedUser>[0]) => ({
 	id: approvedUser(c).id,
@@ -61,7 +75,12 @@ export const adminOvertimeRoutes = new Hono<AppEnv>()
 			await savePolicy(
 				c.var.deps,
 				null,
-				policyBody.parse(await c.req.json()),
+				policyBody
+					.refine(
+						hasCap,
+						"An auto-charge cap (amount, minutes or both) is required"
+					)
+					.parse(await c.req.json()),
 				actorOf(c)
 			),
 			201

@@ -189,6 +189,8 @@ export const visits = pgTable(
 		locationId: uuid("location_id").references(() => locations.id, {
 			onDelete: "restrict",
 		}),
+		/** Set once by the closing-time job when the visit is still open (no fake exit is written). */
+		reviewFlaggedAt: timestamp("review_flagged_at", { withTimezone: true }),
 		userId: text("user_id").references(() => user.id, {
 			onDelete: "restrict",
 		}),

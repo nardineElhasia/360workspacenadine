@@ -8,11 +8,12 @@
 import type { Database } from "@360workspacenadine/db";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
 import { overtimeSessions } from "@360workspacenadine/db/schema/overtime";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { withTransaction } from "../lib/db";
-import { closeOvertime, computeOvertime } from "../lib/overtime";
+import { capInstant, closeOvertime } from "../lib/overtime";
 import { setting } from "../lib/settings";
+import { flagOpenVisitsAfterClose, guestPrivacyRun } from "./attendance";
 
 export type JobHandler = (db: Database) => Promise<void>;
 
@@ -142,22 +143,10 @@ export const watchOvertime: JobHandler = async (db) => {
 		.select({ booking: bookings, session: overtimeSessions })
 		.from(overtimeSessions)
 		.innerJoin(bookings, eq(bookings.id, overtimeSessions.bookingId))
-		.where(
-			and(
-				eq(overtimeSessions.status, "running"),
-				sql`(${overtimeSessions.terms} ->> 'autoChargeCapDirham') is not null`
-			)
-		);
+		.where(eq(overtimeSessions.status, "running"));
 	const now = new Date();
 	for (const { booking, session } of running) {
-		const cap = session.terms.autoChargeCapDirham;
-		const { estimatedAmountDirham } = computeOvertime(
-			session.terms,
-			session.scheduledEndAt,
-			session.billingStartsAt,
-			now
-		);
-		if (cap !== null && estimatedAmountDirham >= cap) {
+		if (capInstant(session.terms, session.billingStartsAt, now)) {
 			// biome-ignore lint/performance/noAwaitInLoops: each capped session closes in its own transaction.
 			await withTransaction(db, (tx) =>
 				closeOvertime(tx, booking, now, "cap", null)
@@ -316,6 +305,7 @@ export const cleanupQrTokens: JobHandler = async (db) => {
 };
 
 export const HANDLERS: Record<string, JobHandler[]> = {
+	"daily.guest-privacy": [guestPrivacyRun],
 	"daily.qr-cleanup": [cleanupQrTokens],
 	"daily.renewal-reminders": [remindRenewals],
 	"sweep.bookings": [
@@ -323,6 +313,7 @@ export const HANDLERS: Record<string, JobHandler[]> = {
 		closeBookings,
 		startOvertime,
 		watchOvertime,
+		flagOpenVisitsAfterClose,
 	],
 	"sweep.subscriptions": [
 		expireSubscriptions,

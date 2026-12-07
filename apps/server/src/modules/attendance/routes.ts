@@ -1,3 +1,5 @@
+import { visits } from "@360workspacenadine/db/schema/access";
+import { and, asc, isNotNull, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -64,6 +66,24 @@ export const receptionAttendanceRoutes = new Hono<AppEnv>()
 		const held = await currentStaffPermissions(c);
 		return c.json(await occupancy(c.var.deps.db, held.has("payment.read")));
 	})
+	/** Visits still open after closing time (flagged by the job), for an approved departure. */
+	.get("/open-visits", requirePermission({ attendance: ["read"] }), async (c) =>
+		c.json({
+			items: await c.var.deps.db
+				.select()
+				.from(visits)
+				.where(
+					and(
+						isNull(visits.checkedOutAt),
+						c.req.query("flagged") === "true"
+							? isNotNull(visits.reviewFlaggedAt)
+							: undefined
+					)
+				)
+				.orderBy(asc(visits.checkedInAt))
+				.limit(500),
+		})
+	)
 	.post(
 		"/attendance/corrections",
 		requireFinancial("attendance.correct_entry", "attendance.correct_exit"),

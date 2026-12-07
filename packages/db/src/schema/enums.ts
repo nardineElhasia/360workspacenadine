@@ -106,6 +106,7 @@ export const notificationType = pgEnum("notification_type", [
 	"overtime_vacate",
 	"overtime_ended",
 	"payment_received",
+	"visit_open_after_close",
 ]);
 
 /**

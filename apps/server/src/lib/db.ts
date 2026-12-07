@@ -23,9 +23,14 @@ export async function notify(
 	executor: Executor,
 	userId: string,
 	type: NotificationType,
-	data: Record<string, unknown> = {}
+	data: Record<string, unknown> = {},
+	/** Business idempotency: the same event never notifies twice. */
+	dedupeKey?: string
 ) {
-	await executor.insert(notifications).values({ data, type, userId });
+	await executor
+		.insert(notifications)
+		.values({ data, dedupeKey, type, userId })
+		.onConflictDoNothing();
 }
 
 /** Postgres errors that mean "try the whole transaction again": serialization failure, deadlock. */

@@ -12,7 +12,7 @@ import {
 	visits,
 } from "@360workspacenadine/db/schema/access";
 import { user } from "@360workspacenadine/db/schema/auth";
-import { charges, subscriptions } from "@360workspacenadine/db/schema/billing";
+import { subscriptions } from "@360workspacenadine/db/schema/billing";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
 import { guests } from "@360workspacenadine/db/schema/guests";
 import { accessPoints } from "@360workspacenadine/db/schema/locations";
@@ -29,6 +29,7 @@ import { sha256 } from "../../lib/device-auth";
 import { AppError, notFound } from "../../lib/errors";
 import { leaveSpaces } from "../../lib/overtime";
 import { guestPolicy, setting } from "../../lib/settings";
+import { accountStanding } from "../../lib/standing";
 import { businessClock, localDate, openingWindow } from "../../lib/time";
 
 /** Exactly one of `userId` (member) or `guestId` (walk-in). */
@@ -133,16 +134,6 @@ export async function openVisit(tx: Transaction, owner: Owner) {
 	return row ?? null;
 }
 
-async function outstandingDirham(executor: Executor, userId: string) {
-	const [row] = await executor
-		.select({
-			due: sql<number>`coalesce(sum((select b.due - b.paid from charge_balance("charges"."id") b)), 0)::int`,
-		})
-		.from(charges)
-		.where(eq(charges.userId, userId));
-	return row?.due ?? 0;
-}
-
 /** Why an entry must be refused now, or null when the person may enter. */
 async function entryRefusal(
 	tx: Transaction,
@@ -179,10 +170,7 @@ async function entryRefusal(
 		if (!active) {
 			return "subscription_inactive";
 		}
-		if (
-			(await setting(tx, "charges.blockEntryWhenUnpaid", false)) &&
-			(await outstandingDirham(tx, owner.userId)) > 0
-		) {
+		if ((await accountStanding(tx, owner.userId)).restrictions.entry) {
 			return "unpaid_charges";
 		}
 		return null;

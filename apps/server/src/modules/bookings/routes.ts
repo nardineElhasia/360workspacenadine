@@ -42,6 +42,7 @@ const receptionBody = z
 	.object({
 		...period,
 		discountDirham: z.number().int().positive().max(MAX_DIRHAM).optional(),
+		discountReason: z.string().trim().min(3).max(500).optional(),
 		guestId: z.uuid().optional(),
 		payment: z
 			.object({

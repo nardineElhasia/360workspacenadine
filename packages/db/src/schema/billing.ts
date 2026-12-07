@@ -17,7 +17,7 @@ import {
 
 import { user } from "./auth";
 import { bookings } from "./bookings";
-import { plans } from "./catalog";
+import { plans, spaces, spaceTypes } from "./catalog";
 import {
 	chargeAdjustmentKind,
 	chargeKind,
@@ -214,6 +214,10 @@ export const charges = pgTable(
 		guestId: uuid("guest_id").references(() => guests.id, {
 			onDelete: "restrict",
 		}),
+		/** The guest tariff applied (price history); the amount itself is frozen in amount_dirham. */
+		guestRateId: uuid("guest_rate_id").references(() => guestRates.id, {
+			onDelete: "restrict",
+		}),
 		id: uuid("id").primaryKey().defaultRandom(),
 		kind: chargeKind("kind").notNull(),
 		overtimeSessionId: uuid("overtime_session_id")
@@ -238,6 +242,102 @@ export const charges = pgTable(
 		index("charges_user_idx").on(table.userId, table.createdAt),
 		index("charges_guest_idx").on(table.guestId, table.createdAt),
 		index("charges_booking_idx").on(table.bookingId),
+	]
+);
+
+/**
+ * Guest tariffs set by the administrator: a day pass, or a room price per `unit_minutes`.
+ * A price never changes in place: a new row replaces it (the old one gets `retired_at`),
+ * so every issued charge keeps its tariff. Resolution: space, then space type, then global.
+ */
+export const guestRates = pgTable(
+	"guest_rates",
+	{
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		createdBy: text("created_by").references(() => user.id, {
+			onDelete: "restrict",
+		}),
+		id: uuid("id").primaryKey().defaultRandom(),
+		kind: chargeKind("kind").notNull(),
+		priceDirham: integer("price_dirham").notNull(),
+		retiredAt: timestamp("retired_at", { withTimezone: true }),
+		spaceId: uuid("space_id").references(() => spaces.id, {
+			onDelete: "restrict",
+		}),
+		spaceTypeId: uuid("space_type_id").references(() => spaceTypes.id, {
+			onDelete: "restrict",
+		}),
+		/** Room fees: price per this many minutes (started units count). Null for day passes. */
+		unitMinutes: integer("unit_minutes"),
+	},
+	(table) => [
+		check(
+			"guest_rates_kind_check",
+			sql`${table.kind} in ('day_pass', 'room_fee') and (${table.kind} = 'room_fee') = (${table.unitMinutes} is not null)`
+		),
+		check(
+			"guest_rates_values_check",
+			sql`${table.priceDirham} >= 0 and (${table.unitMinutes} is null or ${table.unitMinutes} between 1 and 1440)`
+		),
+		check(
+			"guest_rates_scope_check",
+			sql`${table.spaceId} is null or ${table.spaceTypeId} is null`
+		),
+		uniqueIndex("guest_rates_active_idx")
+			.on(
+				table.kind,
+				sql`coalesce(${table.spaceId}, ${table.spaceTypeId}, '00000000-0000-0000-0000-000000000000'::uuid)`
+			)
+			.where(sql`${table.retiredAt} is null`),
+	]
+);
+
+/** Per-receptionist discount ceiling (percent of a charge); absent row = 0 %. Admins are unbounded. */
+export const staffDiscountLimits = pgTable(
+	"staff_discount_limits",
+	{
+		maxPercent: integer("max_percent").notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		updatedBy: text("updated_by")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		userId: text("user_id")
+			.primaryKey()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check(
+			"staff_discount_limits_percent_check",
+			sql`${table.maxPercent} between 0 and 100`
+		),
+	]
+);
+
+/** A subscriber exempted by an admin from the unpaid-charges restrictions (reason, optional end). */
+export const debtExemptions = pgTable(
+	"debt_exemptions",
+	{
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		expiresAt: timestamp("expires_at", { withTimezone: true }),
+		grantedBy: text("granted_by")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		reason: text("reason").notNull(),
+		userId: text("user_id")
+			.primaryKey()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check(
+			"debt_exemptions_reason_check",
+			sql`length(trim(${table.reason})) >= 3`
+		),
 	]
 );
 

@@ -9,28 +9,41 @@ import { createAuth } from "@360workspacenadine/auth";
 import type { Database } from "@360workspacenadine/db";
 import { visits } from "@360workspacenadine/db/schema/access";
 import { user } from "@360workspacenadine/db/schema/auth";
-import { charges } from "@360workspacenadine/db/schema/billing";
+import { charges, payments } from "@360workspacenadine/db/schema/billing";
 import {
 	bookings,
 	type OvertimeTerms,
 } from "@360workspacenadine/db/schema/bookings";
-import { overtimeSessions } from "@360workspacenadine/db/schema/overtime";
+import { guests } from "@360workspacenadine/db/schema/guests";
+import {
+	overtimePolicies,
+	overtimeSessions,
+} from "@360workspacenadine/db/schema/overtime";
 import {
 	auditLogs,
 	notifications,
 	systemSettings,
 } from "@360workspacenadine/db/schema/system";
-import { createGuest, resetTestDatabase } from "@360workspacenadine/db/testing";
+import {
+	createGuest,
+	pgError,
+	resetTestDatabase,
+} from "@360workspacenadine/db/testing";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type ApiApp, createApp } from "../src/app";
+import {
+	flagOpenVisitsAfterClose,
+	guestPrivacyRun,
+} from "../src/jobs/attendance";
 import {
 	startOvertime,
 	warnExpiringBookings,
 	watchOvertime,
 } from "../src/jobs/handlers";
 import { computeOvertime } from "../src/lib/overtime";
+import { localDate } from "../src/lib/time";
 
 const TEST_DATABASE = "workspace360_attendance_test";
 const ORIGIN = "http://localhost:3001";
@@ -413,6 +426,7 @@ beforeAll(async () => {
 	).id;
 	await json(
 		await call("/admin/overtime/policies", admin, "POST", {
+			autoChargeCapMinutes: 240,
 			maxExtensionMinutes: 120,
 			name: "Default (test tariff)",
 			rateDirhamPerHour: RATE,
@@ -1261,5 +1275,675 @@ describe("offline reception queue", () => {
 			scannerKey
 		);
 		expect(anonymous.status).toBe(401);
+	});
+});
+
+describe("phase 6 closure: tariffs, caps, discounts, debts, closing time, privacy", () => {
+	const DAY = 24 * 60 * MINUTE;
+	const nextSlot = () =>
+		new Date(Math.ceil(Date.now() / (30 * MINUTE)) * 30 * MINUTE + 60 * MINUTE);
+
+	async function receptionAlerts(key: string) {
+		const [row] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(notifications)
+			.where(sql`${notifications.dedupeKey} like ${`${key}:%`}`);
+		return row?.n ?? 0;
+	}
+
+	it("keeps guest tariff history, prefers the most specific tariff and quotes before booking", async () => {
+		counter += 1;
+		const deskType = (
+			await json<{ id: string }>(
+				await call("/admin/spaces/types", admin, "POST", {
+					bookingMode: "slot",
+					code: `guest-room-${counter}`,
+					maxMinutes: 240,
+					minMinutes: 30,
+					nameAr: "قاعة ضيوف",
+					nameEn: "Guest room",
+					slotMinutes: 30,
+				}),
+				201
+			)
+		).id;
+		const special = await space(2, deskType);
+		const plain = await space(2, deskType);
+		const rate = (body: Record<string, unknown>) =>
+			call("/admin/guest-rates", admin, "POST", { kind: "room_fee", ...body });
+		const quote = (spaceId: string) => {
+			const startsAt = nextSlot();
+			const endsAt = new Date(startsAt.getTime() + 90 * MINUTE);
+			return call(
+				`/reception/guest-quote?spaceId=${spaceId}&startsAt=${startsAt.toISOString()}&endsAt=${endsAt.toISOString()}`,
+				receptionist
+			);
+		};
+		// No room tariff at all: refused, never priced at an assumed value.
+		expect((await quote(plain)).status).toBe(409);
+		expect(
+			(await rate({ priceDirham: 1000, spaceTypeId: deskType })).status
+		).toBe(400);
+		const first = await json<{ id: string }>(
+			await rate({ priceDirham: 4000, spaceTypeId: deskType, unitMinutes: 30 }),
+			201
+		);
+		await json(
+			await rate({ priceDirham: 5000, spaceTypeId: deskType, unitMinutes: 30 }),
+			201
+		);
+		await json(
+			await rate({ priceDirham: 8000, spaceId: special, unitMinutes: 60 }),
+			201
+		);
+		// Test values only: 3 × 5.000 LYD for the type, 2 × 8.000 LYD for the specific room.
+		expect(await json(await quote(plain))).toMatchObject({
+			available: true,
+			minutes: 90,
+			priceDirham: 15_000,
+		});
+		expect(await json(await quote(special))).toMatchObject({
+			priceDirham: 16_000,
+		});
+		const history = await json<{
+			items: { id: string; retiredAt: string | null }[];
+		}>(await call("/admin/guest-rates?includeRetired=true", admin));
+		expect(
+			history.items.find((r) => r.id === first.id)?.retiredAt
+		).not.toBeNull();
+		expect(
+			(await call("/admin/guest-rates", receptionist, "POST", {})).status
+		).toBe(403);
+		const edited = await pgError(
+			db.execute(
+				sql`update guest_rates set price_dirham = 1 where id = ${first.id}`
+			)
+		);
+		expect(edited).toMatchObject({ constraint: "guest_rates_immutable" });
+	});
+
+	it("requires a cap on every tariff and applies the policy priority", async () => {
+		const base = { name: "No cap", rateDirhamPerHour: RATE };
+		expect(
+			(await call("/admin/overtime/policies", admin, "POST", base)).status
+		).toBe(400);
+		expect(
+			await pgError(db.insert(overtimePolicies).values(base))
+		).toMatchObject({ constraint: "overtime_policies_cap_required" });
+		expect(
+			(
+				await call("/admin/overtime/policies", admin, "POST", {
+					...base,
+					autoChargeCapMinutes: 60,
+					unitMinutes: 241,
+				})
+			).status
+		).toBe(400);
+		counter += 1;
+		const type = (
+			await json<{ id: string }>(
+				await call("/admin/spaces/types", admin, "POST", {
+					bookingMode: "slot",
+					code: `ot-${counter}`,
+					maxMinutes: 240,
+					minMinutes: 30,
+					nameAr: "نوع",
+					nameEn: "Type",
+					slotMinutes: 30,
+				}),
+				201
+			)
+		).id;
+		const room = await space(1, type);
+		const person = await member();
+		const rateFor = async () =>
+			await json<{
+				explanation: Record<string, unknown>;
+				serverTime: string;
+				terms: OvertimeTerms;
+			}>(await call(`/spaces/${room}/overtime-terms`, person));
+		const policy = async (body: Record<string, unknown>) =>
+			await json<{ id: string }>(
+				await call("/admin/overtime/policies", admin, "POST", {
+					autoChargeCapMinutes: 120,
+					name: "scoped",
+					...body,
+				}),
+				201
+			);
+		await policy({ rateDirhamPerHour: RATE * 2, spaceTypeId: type });
+		expect((await rateFor()).terms.rateDirhamPerHour).toBe(RATE * 2);
+		await policy({ planId: person.planId, rateDirhamPerHour: RATE * 3 });
+		expect((await rateFor()).terms.rateDirhamPerHour).toBe(RATE * 3);
+		await policy({
+			planId: person.planId,
+			rateDirhamPerHour: RATE * 4,
+			spaceTypeId: type,
+			unitMinutes: 15,
+		});
+		const quoted = await rateFor();
+		expect(quoted.terms).toMatchObject({
+			autoChargeCapMinutes: 120,
+			rateDirhamPerHour: RATE * 4,
+			unitMinutes: 15,
+		});
+		// 15 minutes at 48.000 LYD/hour = 12.000 LYD per started unit, on server time.
+		expect(quoted.explanation).toMatchObject({
+			billed: true,
+			capMinutes: 120,
+			clock: "server",
+			pricePerUnitDirham: 12_000,
+			unitMinutes: 15,
+		});
+		expect(Math.abs(Date.parse(quoted.serverTime) - Date.now())).toBeLessThan(
+			60_000
+		);
+	});
+
+	it("stops at the minute cap, alerts reception, keeps the visit open and shows the uncapped use", async () => {
+		const person = await member();
+		const { booking } = await inUse({
+			endsAt: ago(40),
+			overtime: terms({ autoChargeCapMinutes: 10 }),
+			startsAt: ago(100),
+			userId: person.id,
+		});
+		await startOvertime(db);
+		await watchOvertime(db);
+		await watchOvertime(db);
+		const session = await sessionOf(booking.id);
+		expect(session).toMatchObject({
+			amountDirham: 2000,
+			endReason: "cap",
+			status: "review",
+		});
+		const [charge] = await chargesOf(booking.id);
+		expect(charge?.requiresReview).toBe(true);
+		expect(await receptionAlerts(`overtime_cap:${session?.id}`)).toBe(2);
+		const [open] = await db
+			.select({ out: visits.checkedOutAt })
+			.from(visits)
+			.where(and(eq(visits.userId, person.id), sql`checked_out_at is null`));
+		expect(open).toBeDefined();
+		const review = await json<{
+			overtimeReview: {
+				billedMinutes: number;
+				capped: boolean;
+				stillInside: boolean;
+				uncappedAmountDirham: number;
+			};
+		}>(await call(`/admin/charges/${charge?.id}`, admin));
+		expect(review.overtimeReview).toMatchObject({
+			billedMinutes: 10,
+			capped: true,
+			stillInside: true,
+		});
+		expect(review.overtimeReview.uncappedAmountDirham).toBeGreaterThanOrEqual(
+			40 * 200
+		);
+		// Reaching the cap is not a waiver: the admin corrects to the actual use.
+		await json(
+			await call(`/admin/charges/${charge?.id}/adjustments`, admin, "POST", {
+				amountDirham: 6000,
+				kind: "correction",
+				reason: "actual use beyond the cap",
+			}),
+			201
+		);
+		const approved = await json<{ dueDirham: number }>(
+			await call(`/admin/charges/${charge?.id}/approve`, admin, "POST")
+		);
+		expect(approved.dueDirham).toBe(8000);
+	});
+
+	it("limits each receptionist's discounts, cumulatively and under concurrency, with a reason", async () => {
+		const guestId = await createGuest(db);
+		const [charge] = await db
+			.insert(charges)
+			.values({
+				amountDirham: 10_000,
+				description: "guest room",
+				guestId,
+				kind: "room_fee",
+			})
+			.returning();
+		const discount = (amountDirham: number, reason = "loyal visitor") =>
+			call(`/admin/charges/${charge?.id}/adjustments`, receptionist, "POST", {
+				amountDirham,
+				kind: "discount",
+				reason,
+			});
+		expect((await discount(100)).status).toBe(403);
+		await grant(receptionist, "charge.discount");
+		expect(await errorCode(await discount(100))).toBe("DISCOUNT_LIMIT");
+		expect(
+			(
+				await call(
+					`/admin/staff/${receptionist.id}/discount-limit`,
+					receptionist,
+					"PUT",
+					{
+						maxPercent: 100,
+					}
+				)
+			).status
+		).toBe(403);
+		await json(
+			await call(
+				`/admin/staff/${receptionist.id}/discount-limit`,
+				admin,
+				"PUT",
+				{
+					maxPercent: 10,
+				}
+			)
+		);
+		expect((await discount(100, "")).status).toBe(400);
+		await json(await discount(600), 201);
+		expect(await errorCode(await discount(500))).toBe("DISCOUNT_LIMIT");
+		const racing = await Promise.all([discount(300), discount(300)]);
+		expect(racing.map((r) => r.status).sort()).toEqual([201, 409]);
+		const view = await json<{
+			amountDirham: number;
+			discountDirham: number;
+			dueDirham: number;
+		}>(await call(`/admin/charges/${charge?.id}`, admin));
+		expect(view).toMatchObject({
+			amountDirham: 10_000,
+			discountDirham: 900,
+			dueDirham: 9100,
+		});
+		await revoke(receptionist, "charge.discount");
+		expect((await discount(50)).status).toBe(403);
+		const trail = await db
+			.select({ action: auditLogs.action })
+			.from(auditLogs)
+			.where(eq(auditLogs.entityId, charge?.id ?? ""));
+		expect(trail.filter((t) => t.action === "charge.discount")).toHaveLength(2);
+		await json(
+			await call(
+				`/admin/staff/${receptionist.id}/discount-limit`,
+				admin,
+				"PUT",
+				{
+					maxPercent: 0,
+				}
+			)
+		);
+	});
+
+	it("applies the unpaid-charges policy (grace, threshold, exemption, mode) and never blocks exit", async () => {
+		const debt = (userId: string, amountDirham: number, daysAgo: number) =>
+			db.insert(charges).values({
+				amountDirham,
+				createdAt: new Date(Date.now() - daysAgo * DAY),
+				description: "old charge",
+				kind: "overtime",
+				userId,
+			});
+		const standing = async (who: Account) =>
+			(
+				await json<{
+					standing: {
+						exempt: boolean;
+						outstandingDirham: number;
+						overdueDirham: number;
+						restrictions: { bookings: boolean; entry: boolean; exit: boolean };
+						warning: boolean;
+					};
+				}>(await call("/me/charges", who))
+			).standing;
+		const policy = (mode: string) =>
+			setSetting("charges.unpaidPolicy", {
+				graceDays: 7,
+				mode,
+				thresholdDirham: 1000,
+			});
+		const debtor = await member();
+		const recent = await member();
+		const small = await member();
+		await debt(debtor.id, 5000, 10);
+		await debt(recent.id, 5000, 2);
+		await debt(small.id, 900, 10);
+		await policy("allow");
+		const enter = (who: Account) =>
+			call("/reception/entry", receptionist, "POST", { userId: who.id });
+		expect((await json<Decision>(await enter(debtor))).result).toBe("granted");
+		await policy("warn");
+		expect(await standing(debtor)).toMatchObject({
+			overdueDirham: 5000,
+			restrictions: { bookings: false, entry: false },
+			warning: true,
+		});
+		await policy("block_both");
+		expect(await standing(debtor)).toMatchObject({
+			restrictions: { bookings: true, entry: true, exit: false },
+		});
+		// Grace not yet over, or overdue at or under the threshold: no restriction.
+		expect(await standing(recent)).toMatchObject({
+			outstandingDirham: 5000,
+			overdueDirham: 0,
+			restrictions: { bookings: false, entry: false },
+		});
+		expect((await standing(small)).restrictions.bookings).toBe(false);
+		const start = nextSlot();
+		const room = await space();
+		const bookRoom = () =>
+			call("/bookings", debtor, "POST", {
+				endsAt: new Date(start.getTime() + 30 * MINUTE).toISOString(),
+				spaceId: room,
+				startsAt: start.toISOString(),
+			});
+		const refused = await bookRoom();
+		expect(refused.status).toBe(409);
+		const body = (await refused.json()) as {
+			error: { code: string; details: { overdueDirham: number } };
+		};
+		expect(body.error).toMatchObject({
+			code: "UNPAID_CHARGES",
+			details: { overdueDirham: 5000 },
+		});
+		// The person is inside: leaving is always allowed, even with debt.
+		expect(
+			(
+				await json<Decision>(
+					await call("/reception/exit", receptionist, "POST", {
+						userId: debtor.id,
+					})
+				)
+			).result
+		).toBe("granted");
+		expect(await json<Decision>(await enter(debtor))).toMatchObject({
+			reason: "unpaid_charges",
+			result: "denied",
+		});
+		await policy("block_bookings");
+		expect((await json<Decision>(await enter(debtor))).result).toBe("granted");
+		await call("/reception/exit", receptionist, "POST", { userId: debtor.id });
+		await policy("block_both");
+		expect(
+			(
+				await call(`/admin/debt-exemptions/${debtor.id}`, receptionist, "PUT", {
+					reason: "agreed instalment plan",
+				})
+			).status
+		).toBe(403);
+		await json(
+			await call(`/admin/debt-exemptions/${debtor.id}`, admin, "PUT", {
+				reason: "agreed instalment plan",
+			})
+		);
+		expect(await standing(debtor)).toMatchObject({
+			exempt: true,
+			restrictions: { bookings: false, entry: false },
+		});
+		await json(await bookRoom(), 201);
+		await json(
+			await call(`/admin/debt-exemptions/${debtor.id}`, admin, "DELETE")
+		);
+		expect((await standing(debtor)).restrictions.entry).toBe(true);
+		await setSetting("charges.unpaidPolicy", {
+			graceDays: 7,
+			mode: "warn",
+			thresholdDirham: 0,
+		});
+	});
+
+	it("flags open visits after closing once, never fakes an exit, and recomputes on the approved departure", async () => {
+		const [zone] = await db
+			.select({ value: systemSettings.value })
+			.from(systemSettings)
+			.where(eq(systemSettings.key, "timezone"));
+		const today = localDate(new Date(), zone?.value as string);
+		const person = await member();
+		const { booking } = await inUse({
+			endsAt: ago(60),
+			overtime: terms({ autoChargeCapMinutes: 240 }),
+			startsAt: ago(120),
+			userId: person.id,
+		});
+		await startOvertime(db);
+		const openVisit = async () => {
+			const [row] = await db
+				.select()
+				.from(visits)
+				.where(eq(visits.userId, person.id));
+			return row as typeof visits.$inferSelect;
+		};
+		await flagOpenVisitsAfterClose(db);
+		expect((await openVisit()).reviewFlaggedAt).toBeNull();
+		await setSetting("closedDates", [today]);
+		await flagOpenVisitsAfterClose(db);
+		await flagOpenVisitsAfterClose(db);
+		const flagged = await openVisit();
+		expect(flagged.reviewFlaggedAt).not.toBeNull();
+		expect(flagged.checkedOutAt).toBeNull();
+		expect(await countNotifications(person.id, "visit_open_after_close")).toBe(
+			1
+		);
+		expect(await receptionAlerts(`open_visit:${flagged.id}`)).toBe(2);
+		const list = await json<{ items: { id: string }[] }>(
+			await call("/reception/open-visits?flagged=true", receptionist)
+		);
+		expect(list.items.map((v) => v.id)).toContain(flagged.id);
+		const departure = new Date(booking.endsAt.getTime() + 20 * MINUTE);
+		const correction = {
+			field: "checked_out_at",
+			reason: "left at closing, confirmed by guard log",
+			target: "visit",
+			targetId: flagged.id,
+			value: departure.toISOString(),
+		};
+		expect(
+			(
+				await call(
+					"/reception/attendance/corrections",
+					receptionist,
+					"POST",
+					correction
+				)
+			).status
+		).toBe(403);
+		await grant(receptionist, "attendance.correct_exit");
+		await json(
+			await call("/reception/attendance/corrections", receptionist, "POST", {
+				...correction,
+				reason: "",
+			}),
+			400
+		);
+		await json(
+			await call(
+				"/reception/attendance/corrections",
+				receptionist,
+				"POST",
+				correction
+			),
+			201
+		);
+		await revoke(receptionist, "attendance.correct_exit");
+		expect((await openVisit()).checkedOutAt?.getTime()).toBe(
+			departure.getTime()
+		);
+		expect(await sessionOf(booking.id)).toMatchObject({ amountDirham: 4000 });
+		const [charge] = await chargesOf(booking.id);
+		expect(charge?.amountDirham).toBe(4000);
+		const kept = await db
+			.select()
+			.from(auditLogs)
+			.where(eq(auditLogs.entityId, flagged.id));
+		expect(kept.map((k) => k.action)).toContain("attendance.correct");
+		await setSetting("closedDates", []);
+
+		// Per-location hours: a branch that closed at 01:00 local is reviewed, the rest is not.
+		counter += 1;
+		const branch = await json<{ id: string }>(
+			await call("/admin/devices/locations", admin, "POST", {
+				code: `BR${counter}`,
+				kind: "site",
+				nameAr: "فرع",
+				nameEn: "Branch",
+			}),
+			201
+		);
+		await setSetting("openingHours.byLocation", {
+			[branch.id]: { end: "01:00", start: "00:00" },
+		});
+		const early = await member();
+		const late = await member();
+		const [atBranch] = await db
+			.insert(visits)
+			.values({
+				checkedInAt: ago(5),
+				checkInMethod: "manual",
+				locationId: branch.id,
+				userId: early.id,
+			})
+			.returning();
+		const [elsewhere] = await db
+			.insert(visits)
+			.values({ checkedInAt: ago(5), checkInMethod: "manual", userId: late.id })
+			.returning();
+		await flagOpenVisitsAfterClose(db);
+		const flags = await db
+			.select({ flaggedAt: visits.reviewFlaggedAt, id: visits.id })
+			.from(visits)
+			.where(sql`${visits.id} in (${atBranch?.id}, ${elsewhere?.id})`);
+		expect(flags.find((f) => f.id === atBranch?.id)?.flaggedAt).not.toBeNull();
+		expect(flags.find((f) => f.id === elsewhere?.id)?.flaggedAt).toBeNull();
+		await setSetting("openingHours.byLocation", {});
+	});
+
+	it("anonymizes inactive guests after a dry run, keeps finances, and retains debtors until settled", async () => {
+		await setSetting("retention.guestInactiveMonths", 1);
+		const old = new Date(Date.now() - 90 * DAY);
+		async function oldGuest(phone: string) {
+			const id = await createGuest(db, phone);
+			await db.execute(
+				sql`update guests set created_at = ${old.toISOString()}::timestamptz, updated_at = ${old.toISOString()}::timestamptz where id = ${id}`
+			);
+			return id;
+		}
+		const oldCharge = async (
+			guestId: string,
+			amountDirham: number,
+			requiresReview = false
+		) =>
+			(
+				await db
+					.insert(charges)
+					.values({
+						amountDirham,
+						createdAt: old,
+						description: "old guest charge",
+						guestId,
+						kind: "day_pass",
+						requiresReview,
+					})
+					.returning()
+			)[0] as typeof charges.$inferSelect;
+		const paidOff = await oldGuest("+218917770001");
+		const paidCharge = await oldCharge(paidOff, 3000);
+		await db.insert(payments).values({
+			amountDirham: 3000,
+			chargeId: paidCharge.id,
+			createdAt: old,
+			method: "cash",
+			receivedBy: admin.id,
+		});
+		const debtor = await oldGuest("+218917770002");
+		const debtCharge = await oldCharge(debtor, 5000);
+		const disputed = await oldGuest("+218917770003");
+		await oldCharge(disputed, 2000, true);
+		const recent = await createGuest(db, "+218917770004");
+
+		const plan = await json<{
+			anonymized: number;
+			dryRun: boolean;
+			plan: {
+				eligible: { guestId: string }[];
+				retained: { guestId: string; reasons: string[] }[];
+			};
+		}>(await call("/admin/privacy/guests", admin));
+		expect(plan.dryRun).toBe(true);
+		const eligible = plan.plan.eligible.map((e) => e.guestId);
+		expect(eligible).toContain(paidOff);
+		expect(eligible).not.toContain(recent);
+		const reasons = Object.fromEntries(
+			plan.plan.retained.map((r) => [r.guestId, r.reasons])
+		);
+		expect(reasons[debtor]).toEqual(["unpaid_charges"]);
+		expect(reasons[disputed]).toContain("charge_under_review");
+		const guestRow = async (id: string) =>
+			(await db.select().from(guests).where(eq(guests.id, id)))[0];
+		expect((await guestRow(paidOff))?.phone).toBe("+218917770001");
+
+		// The scheduled run reports in dry-run mode, once per day, and changes nothing.
+		await guestPrivacyRun(db);
+		await guestPrivacyRun(db);
+		const [report] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(notifications)
+			.where(sql`${notifications.dedupeKey} like 'guest_privacy:%'`);
+		expect(report?.n).toBe(1);
+		expect((await guestRow(paidOff))?.anonymizedAt).toBeNull();
+
+		expect(
+			(await call("/admin/privacy/guests/anonymize", admin, "POST", {})).status
+		).toBe(400);
+		expect(
+			(
+				await call("/admin/privacy/guests/anonymize", receptionist, "POST", {
+					confirm: true,
+				})
+			).status
+		).toBe(403);
+		const applied = await json<{ anonymized: number }>(
+			await call("/admin/privacy/guests/anonymize", admin, "POST", {
+				confirm: true,
+			})
+		);
+		expect(applied.anonymized).toBeGreaterThanOrEqual(1);
+		expect(await guestRow(paidOff)).toMatchObject({
+			email: null,
+			fullName: "Anonymized guest",
+			notes: null,
+			phone: null,
+		});
+		expect((await guestRow(debtor))?.phone).toBe("+218917770002");
+		expect((await guestRow(disputed))?.anonymizedAt).toBeNull();
+		expect((await guestRow(recent))?.anonymizedAt).toBeNull();
+		const [keptCharge] = await db
+			.select()
+			.from(charges)
+			.where(eq(charges.id, paidCharge.id));
+		expect(keptCharge).toMatchObject({ amountDirham: 3000, guestId: paidOff });
+		const [audit] = await db
+			.select({ data: auditLogs.data })
+			.from(auditLogs)
+			.where(eq(auditLogs.action, "privacy.guest_anonymization"));
+		expect(JSON.stringify(audit?.data)).not.toContain("+21891777");
+		expect(
+			await pgError(
+				db.execute(
+					sql`update guests set full_name = 'Restored' where id = ${paidOff}`
+				)
+			)
+		).toMatchObject({ constraint: "guests_anonymized_immutable" });
+
+		// Once settled, the retained guest falls under the policy again (no indefinite hold).
+		await db.insert(payments).values({
+			amountDirham: 5000,
+			chargeId: debtCharge.id,
+			createdAt: old,
+			method: "cash",
+			receivedBy: admin.id,
+		});
+		await json(
+			await call("/admin/privacy/guests/anonymize", admin, "POST", {
+				confirm: true,
+			})
+		);
+		expect((await guestRow(debtor))?.phone).toBeNull();
 	});
 });

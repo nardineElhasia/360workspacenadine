@@ -16,19 +16,15 @@ export async function setting<T>(
 	return (row?.value as T | undefined) ?? fallback;
 }
 
+/** Guest rules. Prices are tariffs in `guest_rates` (admin-set, with history), not settings. */
 export interface GuestPolicy {
 	allowedSpaceTypeIds: string[] | null;
 	allowReentry: boolean;
-	dayPassPriceDirham: number | null;
-	roomFeePerHourDirham: number | null;
 }
 
-/** Guest rules; prices are null until the administrator sets them (never assumed). */
 export const DEFAULT_GUEST_POLICY: GuestPolicy = {
 	allowedSpaceTypeIds: null,
 	allowReentry: true,
-	dayPassPriceDirham: null,
-	roomFeePerHourDirham: null,
 };
 
 export const guestPolicy = async (

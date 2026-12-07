@@ -150,18 +150,18 @@ const settingsSeed: { key: string; value: unknown }[] = [
 	{ key: "subscription.creditCycleDays", value: 30 },
 	{ key: "booking.checkInEarlyMinutes", value: 15 },
 	{ key: "overtime.enabled", value: true },
-	// Guest prices stay unset until the administrator approves them (never assumed).
+	// Guest prices are tariffs in guest_rates, set by the administrator (none seeded).
 	{
 		key: "guests.policy",
-		value: {
-			allowedSpaceTypeIds: null,
-			allowReentry: true,
-			dayPassPriceDirham: null,
-			roomFeePerHourDirham: null,
-		},
+		value: { allowedSpaceTypeIds: null, allowReentry: true },
 	},
-	{ key: "charges.blockEntryWhenUnpaid", value: false },
-	{ key: "charges.maxStaffDiscountPercent", value: 0 },
+	// Unpaid charges: warn only until the administrator chooses a stricter policy.
+	{
+		key: "charges.unpaidPolicy",
+		value: { graceDays: 7, mode: "warn", thresholdDirham: 0 },
+	},
+	{ key: "closedDates", value: [] },
+	{ key: "retention.guestAnonymization", value: "dry_run" },
 	{ key: "offline.maxClockSkewMinutes", value: 5 },
 	{ key: "offline.maxAgeHours", value: 48 },
 ];

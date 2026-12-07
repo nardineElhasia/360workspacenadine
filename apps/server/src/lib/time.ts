@@ -13,7 +13,7 @@ export interface BusinessClock {
 	timeZone: string;
 }
 
-const minutesOf = (value: string) => {
+export const minutesOf = (value: string) => {
 	const match = TIME.exec(value);
 	if (!match) {
 		throw new Error(`Invalid time setting ${value}`);

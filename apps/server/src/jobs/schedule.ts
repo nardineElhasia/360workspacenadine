@@ -14,6 +14,7 @@ const INTERVAL_SWEEPS = [
 /** Daily jobs at a local business time (timezone setting, default Africa/Tripoli). */
 const DAILY_JOBS = [
 	{ at: "03:00", kind: "daily.qr-cleanup" },
+	{ at: "03:30", kind: "daily.guest-privacy" },
 	{ at: "09:00", kind: "daily.renewal-reminders" },
 ] as const;
 

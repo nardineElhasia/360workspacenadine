@@ -7,7 +7,10 @@ import {
 	chargeAdjustments,
 	charges,
 	payments,
+	staffDiscountLimits,
 } from "@360workspacenadine/db/schema/billing";
+import { bookings } from "@360workspacenadine/db/schema/bookings";
+import { overtimeSessions } from "@360workspacenadine/db/schema/overtime";
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { AppDeps } from "../../context";
@@ -20,7 +23,7 @@ import {
 } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
 import { financialForbidden, type StaffPermission } from "../../lib/financial";
-import { setting } from "../../lib/settings";
+import { computeOvertime } from "../../lib/overtime";
 
 export interface ChargeActor {
 	id: string;
@@ -111,7 +114,94 @@ export async function getCharge(
 			.where(eq(payments.chargeId, id))
 			.orderBy(payments.createdAt),
 	];
-	return { ...row, adjustments, payments: paymentRows };
+	const discountDirham = -adjustments
+		.filter((a) => a.kind === "discount")
+		.reduce((sum, a) => sum + a.deltaDirham, 0);
+	return {
+		...row,
+		adjustments,
+		discountDirham,
+		overtimeReview: await overtimeReview(executor, row.overtimeSessionId),
+		payments: paymentRows,
+	};
+}
+
+/**
+ * For an overtime charge: the actual occupancy (until check-out, or now if still inside)
+ * and what it would cost without the automatic cap, so a reviewer can correct the charge.
+ * Reaching the cap never waives the rest automatically.
+ */
+async function overtimeReview(executor: Executor, sessionId: string | null) {
+	if (!sessionId) {
+		return null;
+	}
+	const [row] = await executor
+		.select({ booking: bookings, session: overtimeSessions })
+		.from(overtimeSessions)
+		.innerJoin(bookings, eq(bookings.id, overtimeSessions.bookingId))
+		.where(eq(overtimeSessions.id, sessionId));
+	if (!row) {
+		return null;
+	}
+	const { booking, session } = row;
+	const actualEnd = booking.checkedOutAt ?? new Date();
+	const actual = computeOvertime(
+		session.terms,
+		session.scheduledEndAt,
+		session.billingStartsAt,
+		actualEnd
+	);
+	return {
+		actualBillableMinutes: actual.billableMinutes,
+		actualEnd,
+		billedMinutes: session.billableMinutes,
+		capped: session.endReason === "cap",
+		stillInside: booking.checkedOutAt === null,
+		uncappedAmountDirham: actual.estimatedAmountDirham,
+	};
+}
+
+/** The receptionist's own discount ceiling in percent (0 when none was set). */
+async function discountCeiling(executor: Executor, userId: string) {
+	const [row] = await executor
+		.select({ maxPercent: staffDiscountLimits.maxPercent })
+		.from(staffDiscountLimits)
+		.where(eq(staffDiscountLimits.userId, userId));
+	return row?.maxPercent ?? 0;
+}
+
+/**
+ * Applies a discount within the actor's ceiling, cumulatively per charge, under the charge
+ * row lock (concurrent or repeated discounts cannot exceed it). Reason is mandatory.
+ */
+export async function discountCharge(
+	tx: Transaction,
+	charge: { amountDirham: number; discountDirham: number; id: string },
+	amountDirham: number,
+	reason: string,
+	actor: ChargeActor
+) {
+	if (!actor.permissions.has("charge.discount")) {
+		throw financialForbidden();
+	}
+	if (!actor.isAdmin) {
+		const ceiling = await discountCeiling(tx, actor.id);
+		const total = charge.discountDirham + amountDirham;
+		if (total * 100 > charge.amountDirham * ceiling) {
+			throw new AppError(
+				409,
+				"DISCOUNT_LIMIT",
+				`Discounts are limited to ${ceiling}% of the charge`
+			);
+		}
+	}
+	await tx.insert(chargeAdjustments).values({
+		actorId: actor.id,
+		chargeId: charge.id,
+		deltaDirham: -amountDirham,
+		kind: "discount",
+		reason,
+	});
 }
 
 async function lockCharge(tx: Transaction, id: string) {
@@ -204,7 +294,7 @@ export interface AdjustmentInput {
 }
 
 /**
- * Discount (`charge.discount`, limited for receptionists by `charges.maxStaffDiscountPercent`),
+ * Discount (`charge.discount`, reason and per-receptionist ceiling in `staff_discount_limits`),
  * waiver of the remaining balance or part of it (`charge.waive`), or correction up or down
  * (`charge.adjust`). Appended, never edited; the trigger keeps due ≥ paid.
  */
@@ -221,33 +311,18 @@ export async function adjustCharge(
 		const charge = await lockCharge(tx, id);
 		const delta =
 			input.kind === "correction" ? input.amountDirham : -input.amountDirham;
-		if (input.kind === "discount" && !actor.isAdmin) {
-			const limit = await setting<number | null>(
-				tx,
-				"charges.maxStaffDiscountPercent",
-				null
-			);
-			const discounted =
-				input.amountDirham -
-				charge.adjustments
-					.filter((row) => row.kind === "discount")
-					.reduce((sum, row) => sum + row.deltaDirham, 0);
-			if (limit !== null && discounted * 100 > charge.amountDirham * limit) {
-				throw new AppError(
-					409,
-					"CONFLICT",
-					`Discounts are limited to ${limit}% of the charge`
-				);
-			}
+		if (input.kind === "discount") {
+			await discountCharge(tx, charge, input.amountDirham, input.reason, actor);
+		} else {
+			await tx.insert(chargeAdjustments).values({
+				actorId: actor.id,
+				chargeId: id,
+				deltaDirham: delta,
+				idempotencyKey: input.idempotencyKey,
+				kind: input.kind,
+				reason: input.reason,
+			});
 		}
-		await tx.insert(chargeAdjustments).values({
-			actorId: actor.id,
-			chargeId: id,
-			deltaDirham: delta,
-			idempotencyKey: input.idempotencyKey,
-			kind: input.kind,
-			reason: input.reason,
-		});
 		await writeAudit(tx, {
 			action: `charge.${input.kind}`,
 			actorId: actor.id,

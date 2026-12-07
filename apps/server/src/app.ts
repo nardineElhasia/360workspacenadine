@@ -25,6 +25,10 @@ import {
 	overtimeQuoteRoutes,
 } from "./modules/overtime/routes";
 import { adminPlanRoutes, planRoutes } from "./modules/plans/routes";
+import {
+	adminPolicyRoutes,
+	receptionQuoteRoutes,
+} from "./modules/policies/routes";
 import { financeReportRoutes } from "./modules/reports/routes";
 import { adminSettingsRoutes } from "./modules/settings/routes";
 import { adminSpaceRoutes, spaceRoutes } from "./modules/spaces/routes";
@@ -93,6 +97,7 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/access", accessRoutes)
 		.route("/reception", receptionAccessRoutes)
 		.route("/reception", receptionAttendanceRoutes)
+		.route("/reception", receptionQuoteRoutes)
 		.route("/reception", receptionRoutes)
 		.route("/admin/spaces", adminSpaceRoutes)
 		.route("/admin/users", adminUserRoutes)
@@ -104,7 +109,8 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/admin/devices", adminDeviceRoutes)
 		.route("/admin/charges", adminChargeRoutes)
 		.route("/admin/overtime", adminOvertimeRoutes)
-		.route("/admin/settings", adminSettingsRoutes);
+		.route("/admin/settings", adminSettingsRoutes)
+		.route("/admin", adminPolicyRoutes);
 
 	app.route("/api/v1", api);
 
