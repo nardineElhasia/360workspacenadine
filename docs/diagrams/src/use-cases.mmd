@@ -1,10 +1,11 @@
 ---
-title: "Use cases by role (green = implemented, grey dashed = planned, orange = hardware-dependent)"
+title: "Use cases by role (green = implemented, blue dotted = API done, UI planned, grey dashed = planned, orange = hardware-dependent)"
 ---
 flowchart LR
     classDef actor fill:#fff7e6,stroke:#b7791f,color:#5a3b00,font-weight:bold
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
     classDef planned fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    classDef partial fill:#e8f4fb,stroke:#1f6f9f,stroke-dasharray:2 2,color:#0b3550
     classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
 
     subgraph SUBS["Subscriber"]
@@ -26,9 +27,10 @@ flowchart LR
         R2("Register walk-in guest"):::planned
         R3("Book for guest or member, day pass"):::planned
         R4("Manual entry and exit"):::planned
-        R5("Record meeting or printing usage"):::planned
+        R5("Record meeting or printing usage"):::partial
+        R7("Payments, installments, refunds, finance report (only if granted)"):::partial
         R6("Live occupancy per zone"):::planned
-        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R6
+        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R7 ~~~ R6
     end
 
     subgraph ADMS["Administrator"]
@@ -36,11 +38,12 @@ flowchart LR
         A("Administrator"):::actor
         A1("Approve or reject registrations"):::done
         A2("Approve, revoke, replace devices"):::planned
-        A3("Plans, rollover, policies, settings"):::planned
-        A4("Subscriptions, payments, refunds"):::planned
+        A3("Plans, rollover, policies, settings"):::partial
+        A4("Subscriptions, payments, refunds"):::partial
+        A7("Grant or revoke receptionist financial permissions"):::partial
         A5("Locations, access points, spaces"):::planned
         A6("Reports, audit log"):::planned
-        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A5 ~~~ A6
+        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A5 ~~~ A6
     end
 
     subgraph SYS["System and devices"]

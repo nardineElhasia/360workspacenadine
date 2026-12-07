@@ -37,11 +37,14 @@ Error codes in use: `VALIDATION` 400, `BAD_REQUEST` 400/413, `UNAUTHENTICATED` 4
 | `GET /admin/subscriptions/:id` · `/:id/ledger` | `subscription:read` | Detail with `balances`, `paidDirham`, `payments`; ledger `?before=<id>&limit=` |
 | `POST /admin/subscriptions` | `subscription:manage` (admin) | `{userId, planId, startsAt?}`; approved, non-banned subscribers and active plans only; created `pending_payment` (free plans activate at once); overlap → 409 `SUBSCRIPTION_OVERLAP` |
 | `POST /admin/subscriptions/:id/renew` | `subscription:manage` | `{planId?}`; from active/suspended; starts at the current `endsAt`; one successor (409 on repeat) |
-| `POST /admin/subscriptions/:id/payments` · `/refunds` | `payment:create` (admin) | `{amountDirham, method, reference?, note?}`; partial payments allowed, never above the price; refunds never above net received; full payment activates and grants credits once |
+| `POST /admin/subscriptions/:id/payments` · `/refunds` | admin, or receptionist granted `payment.record` (settles the balance) / `payment.installment` (partial) / `payment.refund` | `{amountDirham, method, reference?, note?}`; partial payments allowed, never above the price; refunds never above net received; full payment activates and grants credits once |
 | `POST /admin/subscriptions/:id/suspend` · `/resume` · `/cancel` | `subscription:manage` | `{reason?}`; cancel forfeits remaining credits and cancels future confirmed bookings (with notification); suspension does not extend the period |
 | `POST /admin/subscriptions/:id/adjustments` | `subscription:manage` | `{creditType, delta≠0, note}`; balance never negative (409 `INSUFFICIENT_CREDIT`) |
 | `POST /admin/subscriptions/:id/usage` | `subscription:record-usage` (admin, receptionist) | `{creditType, amount, note?, requestId?}`; active and in period; same `requestId` → 200 with `replayed: true`, no second charge |
-| `GET /admin/payments` | `payment:read` (admin) | `?from=&to=&limit=&cursor=` |
+| `GET /admin/payments` | admin or `payment.read` grant | `?from=&to=&limit=&cursor=` |
+| `GET /admin/reports/finance?from=&to=` | admin or `report.finance` grant | Received, refunded, net and per-method totals in `[from, to)` (max one year) |
+| `GET /admin/staff/:id/permissions` · `PUT`/`DELETE /admin/staff/:id/permissions/:permission` | admin only (`user:set-role`) | Receptionists only (409 otherwise); idempotent; changes audited (`staff.permission.grant/revoke`) |
+| `GET /admin/subscriptions/:id` without `payment.read` | — | `payments` and `paidDirham` omitted |
 | `GET /me/subscriptions` · `/me/subscriptions/:id/ledger` | approved, own data only | Others' ids → 404 |
 
 Malformed or unknown ids → 404. Jobs (`sweep.subscriptions`): monthly credit cycles (`subscription.creditCycleDays`, default 30) and cancellation of unpaid periods that ended.

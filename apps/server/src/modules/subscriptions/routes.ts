@@ -2,6 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../../context";
+import {
+	currentFinancialPermissions,
+	financialForbidden,
+	requireFinancial,
+} from "../../lib/financial";
 import { decodeCursor, MAX_PAGE_SIZE, pageQuery } from "../../lib/pagination";
 import { clientIp, optionalJson, uuidParam } from "../../lib/request";
 import { approvedUser, requirePermission } from "../../middleware/auth";
@@ -9,6 +14,7 @@ import {
 	adjustCredits,
 	changeStatus,
 	createSubscription,
+	forViewer,
 	getSubscriptionDetail,
 	listLedger,
 	listPayments,
@@ -109,7 +115,13 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 	})
 	.get("/:id", requirePermission({ subscription: ["read"] }), async (c) =>
 		c.json(
-			await getSubscriptionDetail(c.var.deps.db, uuidParam(c, "Subscription"))
+			forViewer(
+				await getSubscriptionDetail(
+					c.var.deps.db,
+					uuidParam(c, "Subscription")
+				),
+				await currentFinancialPermissions(c)
+			)
 		)
 	)
 	.get(
@@ -139,23 +151,26 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 			);
 		}
 	)
-	.post(
-		"/:id/:kind{payments|refunds}",
-		requirePermission({ payment: ["create"] }),
-		async (c) => {
-			const input = paymentBody.parse(await c.req.json());
-			const kind = c.req.param("kind") === "payments" ? "payment" : "refund";
-			return c.json(
-				await recordPayment(
-					c.var.deps,
-					uuidParam(c, "Subscription"),
-					{ ...input, kind },
-					actorOf(c)
-				),
-				201
-			);
+	.post("/:id/:kind{payments|refunds}", async (c) => {
+		const kind = c.req.param("kind") === "payments" ? "payment" : "refund";
+		const held = await currentFinancialPermissions(c);
+		const mayAct =
+			kind === "refund"
+				? held.has("payment.refund")
+				: held.has("payment.record") || held.has("payment.installment");
+		if (!mayAct) {
+			throw financialForbidden();
 		}
-	)
+		const input = paymentBody.parse(await c.req.json());
+		const detail = await recordPayment(
+			c.var.deps,
+			uuidParam(c, "Subscription"),
+			{ ...input, kind },
+			actorOf(c),
+			held
+		);
+		return c.json(forViewer(detail, held), 201);
+	})
 	.post(
 		"/:id/:action{suspend|resume|cancel}",
 		requirePermission({ subscription: ["manage"] }),
@@ -200,13 +215,16 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 				input,
 				actorOf(c)
 			);
-			return c.json(result, result.replayed ? 200 : 201);
+			return c.json(
+				forViewer(result, await currentFinancialPermissions(c)),
+				result.replayed ? 200 : 201
+			);
 		}
 	);
 
 export const adminPaymentRoutes = new Hono<AppEnv>().get(
 	"/",
-	requirePermission({ payment: ["read"] }),
+	requireFinancial("payment.read"),
 	async (c) => {
 		const query = paymentQuery.parse(c.req.query());
 		return c.json(

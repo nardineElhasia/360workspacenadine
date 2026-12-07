@@ -57,7 +57,7 @@ const DIAGRAMS = [
 		"physical-erd-overview",
 		"Physical ERD: overview",
 		"implemented",
-		"كل الجداول الفعلية (24) وعلاقاتها، مولّدة آلياً من PostgreSQL.",
+		"كل الجداول الفعلية (25) وعلاقاتها، مولّدة آلياً من PostgreSQL.",
 	],
 	[
 		"Data model",
@@ -111,9 +111,9 @@ const DIAGRAMS = [
 	[
 		"Data model",
 		"physical-erd-system",
-		"Physical ERD: notifications, audit, settings, jobs",
+		"Physical ERD: notifications, audit, settings, jobs, staff permissions",
 		"implemented",
-		"الإشعارات وسجل التدقيق والإعدادات وطابور المهام.",
+		"الإشعارات وسجل التدقيق والإعدادات وطابور المهام، وصلاحيات الاستقبال المالية.",
 	],
 	[
 		"Behaviour",

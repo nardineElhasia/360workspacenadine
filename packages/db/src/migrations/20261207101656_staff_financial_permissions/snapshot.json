@@ -1,0 +1,238 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "150556eb-d68d-4137-86cd-543e598a9672",
+  "prevIds": [
+    "edf5a495-2737-4096-bde7-72168a27cdec"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "financial_permission"
+      ],
+      "writes": [
+        "s|enum|public.financial_permission",
+        "n|enum|public.financial_permission",
+        "e|enum|public.financial_permission",
+        "n|type|public.financial_permission"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_permissions"
+      ],
+      "writes": [
+        "s|tbl|public.staff_permissions",
+        "n|tbl|public.staff_permissions",
+        "e|tbl|public.staff_permissions",
+        "n|rel|public.staff_permissions",
+        "n|type|public.staff_permissions",
+        "n|rel|public.staff_permissions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.financial_permission"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_permissions"
+      ],
+      "writes": [
+        "s|fk|public.staff_permissions.staff_permissions_granted_by_user_id_fkey",
+        "n|fk|public.staff_permissions.staff_permissions_granted_by_user_id_fkey",
+        "e|fk|public.staff_permissions.staff_permissions_granted_by_user_id_fkey",
+        "n|con|public.staff_permissions.staff_permissions_granted_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_permissions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.staff_permissions.granted_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_permissions"
+      ],
+      "writes": [
+        "s|fk|public.staff_permissions.staff_permissions_user_id_user_id_fkey",
+        "n|fk|public.staff_permissions.staff_permissions_user_id_user_id_fkey",
+        "e|fk|public.staff_permissions.staff_permissions_user_id_user_id_fkey",
+        "n|con|public.staff_permissions.staff_permissions_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_permissions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.staff_permissions.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "staff_permissions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "financial_permission",
+        "values": [
+          "payment.read",
+          "payment.record",
+          "payment.installment",
+          "payment.refund",
+          "report.finance"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "granted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "granted_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "permission",
+        "type": "financial_permission",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "staff_permissions_granted_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "granted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "staff_permissions_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_permissions",
+        "name": "staff_permissions_pkey",
+        "columns": [
+          "user_id",
+          "permission"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

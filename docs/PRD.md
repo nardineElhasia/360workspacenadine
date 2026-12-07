@@ -33,7 +33,7 @@ Source: client brief (Tamakkan Day 8), the 360 Space proposal (plan table), and 
 | Role | Can do (enforced on the server) |
 |---|---|
 | Admin | Everything: approvals, plans, subscriptions, payments, spaces, policies, staff, devices, settings, reports, audit |
-| Receptionist | Search subscribers, register walk-ins, create/cancel any booking, QR and manual check-in/out, occupancy, record resource usage |
+| Receptionist | Search subscribers, register walk-ins, create/cancel any booking, QR and manual check-in/out, occupancy, record resource usage. Financial operations only when the admin grants them individually: view payments, record (settling) payments, record installments, refunds, financial reports (all off by default; grant/revoke any time, effective immediately, audited) |
 | Subscriber | Register, manage own profile, view approval/subscription/credits, book and cancel within policy, booking history, dynamic QR, notifications |
 
 ## 5. Reference subscription packages (seed data, editable)

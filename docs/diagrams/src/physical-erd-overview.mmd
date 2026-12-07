@@ -39,6 +39,8 @@ erDiagram
   }
   spaces {
   }
+  staff_permissions {
+  }
   subscriber_devices {
   }
   subscriptions {
@@ -85,6 +87,7 @@ erDiagram
   user ||--o{ session : ""
   locations |o--o{ spaces : ""
   space_types ||--o{ spaces : ""
+  user ||--o{ staff_permissions : ""
   user ||--o{ subscriber_devices : ""
   subscriber_devices |o--o{ subscriber_devices : ""
   user ||--o{ subscriptions : ""

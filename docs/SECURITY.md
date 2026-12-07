@@ -7,6 +7,7 @@ Targets: OWASP ASVS / Top 10 practices (not a certification claim).
 | Password hashing (Better Auth scrypt), min length 10 | Configured (Phase 2) |
 | Session cookies httpOnly, secure, sameSite=lax | Configured (Phase 2) |
 | Role permissions (admin / receptionist / subscriber) | `requirePermission` guard on every protected route; tested (Phase 3) |
+| Financial permissions per receptionist | Off by default; admin-only grant/revoke (`user:set-role`), checked from the DB on each request; grantee/grantor enforced by trigger; role change drops grants; every change and financial operation audited (tested) |
 | Account approval gate, suspension (ban) | Enforced server-side (403); client-supplied `role`/`approvalStatus` refused at sign-up; tested |
 | SQL injection | Drizzle parameterized queries only; no string-built SQL |
 | Input validation | Zod (strict bodies) on every route; phone/locale also validated in Better Auth hooks for sign-up and `/update-user` |

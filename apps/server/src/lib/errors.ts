@@ -57,6 +57,11 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 	],
 	credit_ledger_balance: ["INSUFFICIENT_CREDIT", "Not enough credit left"],
 	plans_code_key: ["CONFLICT", "A plan with this code already exists"],
+	staff_permissions_grantee: [
+		"CONFLICT",
+		"Financial permissions apply to receptionists only",
+	],
+	staff_permissions_grantor: ["FORBIDDEN", "Permission denied"],
 	subscriptions_no_overlap: [
 		"SUBSCRIPTION_OVERLAP",
 		"This person already has a subscription for that period",

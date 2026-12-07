@@ -1,5 +1,5 @@
 ---
-title: "Physical ERD: Notifications, audit, settings and jobs (generated from PostgreSQL)"
+title: "Physical ERD: Notifications, audit, settings, jobs and staff permissions (generated from PostgreSQL)"
 ---
 erDiagram
 
@@ -44,8 +44,15 @@ erDiagram
     timestamptz run_at
     job_status status
   }
+  staff_permissions {
+    timestamptz granted_at
+    text granted_by FK
+    financial_permission permission PK
+    text user_id PK, FK
+  }
   user {
   }
   user |o--o{ audit_logs : "actor_id"
   user ||--o{ notifications : "user_id"
+  user ||--o{ staff_permissions : "granted_by / user_id"
   user |o--o{ system_settings : "updated_by"

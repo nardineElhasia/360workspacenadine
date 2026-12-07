@@ -78,5 +78,6 @@ Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) �
 | Capacity, no double booking | `bookings`, `spaces` | peak occupancy trigger, exclusions, capacity guard | bookings (Ph 5) | — | integrity, hardening | 🟦 |
 | Credits never negative | `credit_ledger` | balance guard, sign, idempotency | `/admin/subscriptions/:id/usage`, `/adjustments` | Credits (Ph 7) | integrity, hardening, subscriptions | ✅ API · UI Ph 7 |
 | Expiry alerts, renewals, no-shows | `jobs`, `notifications` | dedupe keys, lease | worker (internal) | In-app | jobs (12) | ✅ jobs · UI Ph 8 |
+| Receptionist financial permissions | `staff_permissions`, `audit_logs` | grantee/grantor trigger, role-change drop | `/admin/staff/:id/permissions/*`, payments, refunds, `/admin/reports/finance` | Admin staff screen (Ph 7) | subscriptions (5 permission tests) | ✅ API · UI Ph 7 |
 | Reports and audit | `audit_logs`, `payments`, `visits`, `access_events` | append-only | reports (Ph 8) | Admin | — | ☐ |
 | Locations and zones | `locations`, `access_points`, `spaces.location_id` | parent check | locations (Ph 5/6) | Admin | hardening | 🟦 |

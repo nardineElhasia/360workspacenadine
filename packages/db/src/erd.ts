@@ -52,8 +52,14 @@ const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 		title: "Locations and access points",
 	},
 	system: {
-		tables: ["notifications", "audit_logs", "system_settings", "jobs"],
-		title: "Notifications, audit, settings and jobs",
+		tables: [
+			"notifications",
+			"audit_logs",
+			"system_settings",
+			"jobs",
+			"staff_permissions",
+		],
+		title: "Notifications, audit, settings, jobs and staff permissions",
 	},
 };
 
