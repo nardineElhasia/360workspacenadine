@@ -1,0 +1,519 @@
+"use client";
+
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "@360workspacenadine/ui/components/alert-dialog";
+import { Badge } from "@360workspacenadine/ui/components/badge";
+import { Button } from "@360workspacenadine/ui/components/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@360workspacenadine/ui/components/card";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@360workspacenadine/ui/components/dialog";
+import { Input } from "@360workspacenadine/ui/components/input";
+import { Label } from "@360workspacenadine/ui/components/label";
+import { Skeleton } from "@360workspacenadine/ui/components/skeleton";
+import { cn } from "@360workspacenadine/ui/lib/utils";
+import { AlertCircle, Inbox, RefreshCw, WifiOff } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import {
+	type ComponentProps,
+	type FormEvent,
+	type ReactNode,
+	useCallback,
+	useId,
+	useState,
+} from "react";
+
+import { useText } from "@/lib/i18n";
+import { commonText } from "@/lib/messages/common";
+import { useErrorText } from "@/lib/query";
+import { useOnline } from "@/lib/use-online";
+
+export function PageHeader({
+	actions,
+	description,
+	title,
+}: {
+	actions?: ReactNode;
+	description?: ReactNode;
+	title: ReactNode;
+}) {
+	return (
+		<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+			<div className="min-w-0">
+				<h1 className="font-semibold text-xl">{title}</h1>
+				{description ? (
+					<p className="mt-1 text-muted-foreground text-sm">{description}</p>
+				) : null}
+			</div>
+			{actions ? (
+				<div className="flex flex-wrap items-center gap-2">{actions}</div>
+			) : null}
+		</div>
+	);
+}
+
+export function Section({
+	actions,
+	children,
+	className,
+	description,
+	title,
+}: {
+	actions?: ReactNode;
+	children: ReactNode;
+	className?: string;
+	description?: ReactNode;
+	title?: ReactNode;
+}) {
+	return (
+		<Card className={cn("mb-4", className)}>
+			{title || actions ? (
+				<CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+					<div>
+						{title ? <CardTitle>{title}</CardTitle> : null}
+						{description ? (
+							<CardDescription>{description}</CardDescription>
+						) : null}
+					</div>
+					{actions ? (
+						<div className="flex flex-wrap gap-2">{actions}</div>
+					) : null}
+				</CardHeader>
+			) : null}
+			<CardContent>{children}</CardContent>
+		</Card>
+	);
+}
+
+export function StatCard({
+	hint,
+	label,
+	tone,
+	value,
+}: {
+	hint?: ReactNode;
+	label: ReactNode;
+	tone?: "warning" | "danger";
+	value: ReactNode;
+}) {
+	return (
+		<Card
+			className={cn(
+				tone === "danger" && "ring-destructive/40",
+				tone === "warning" && "ring-amber-500/40"
+			)}
+		>
+			<CardContent className="space-y-1">
+				<p className="text-muted-foreground text-xs">{label}</p>
+				<p className="font-semibold text-2xl tabular-nums" data-stat>
+					{value}
+				</p>
+				{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			</CardContent>
+		</Card>
+	);
+}
+
+export function ErrorNotice({
+	error,
+	onRetry,
+}: {
+	error: unknown;
+	onRetry?: () => void;
+}) {
+	const t = useText(commonText);
+	const errorText = useErrorText();
+	return (
+		<div
+			className="flex flex-wrap items-center gap-3 border border-destructive/40 bg-destructive/5 p-3 text-sm"
+			data-state="error"
+			role="alert"
+		>
+			<AlertCircle aria-hidden className="size-4 text-destructive" />
+			<div className="min-w-0 flex-1">
+				<p className="font-medium">{t.errorTitle}</p>
+				<p className="text-muted-foreground">{errorText(error)}</p>
+			</div>
+			{onRetry ? (
+				<Button onClick={onRetry} size="sm" variant="outline">
+					<RefreshCw aria-hidden />
+					{t.retry}
+				</Button>
+			) : null}
+		</div>
+	);
+}
+
+export function EmptyNotice({ children }: { children?: ReactNode }) {
+	const t = useText(commonText);
+	return (
+		<div
+			className="flex flex-col items-center gap-2 border border-dashed p-6 text-center text-muted-foreground text-sm"
+			data-state="empty"
+		>
+			<Inbox aria-hidden className="size-5" />
+			<p>{children ?? t.emptyDefault}</p>
+		</div>
+	);
+}
+
+export function LoadingBlock({ rows = 3 }: { rows?: number }) {
+	const t = useText(commonText);
+	return (
+		<div aria-busy="true" className="space-y-2" data-state="loading">
+			<span className="sr-only">{t.loading}</span>
+			{Array.from({ length: rows }, (_, index) => `row-${index}`).map((key) => (
+				<Skeleton className="h-8 w-full" key={key} />
+			))}
+		</div>
+	);
+}
+
+export function OfflineNotice() {
+	const t = useText(commonText);
+	return (
+		<div
+			className="flex items-center gap-2 border border-amber-500/40 bg-amber-500/10 p-2 text-sm"
+			data-state="offline"
+			role="status"
+		>
+			<WifiOff aria-hidden className="size-4" />
+			{t.offline}
+		</div>
+	);
+}
+
+/** The parts of a TanStack query result that {@link QueryView} needs (plain or infinite). */
+export interface QueryLike<T> {
+	data: T | undefined;
+	error: unknown;
+	isError: boolean;
+	refetch: () => unknown;
+}
+
+/**
+ * Renders a query's loading, error (with retry), offline, empty and success states.
+ * Cached data stays visible while offline or refetching.
+ */
+export function QueryView<T>({
+	children,
+	empty,
+	isEmpty,
+	query,
+	rows,
+}: {
+	children: (data: T) => ReactNode;
+	empty?: ReactNode;
+	isEmpty?: (data: T) => boolean;
+	query: QueryLike<T>;
+	rows?: number;
+}) {
+	const online = useOnline();
+	if (query.data === undefined) {
+		if (query.isError) {
+			return (
+				<ErrorNotice error={query.error} onRetry={() => query.refetch()} />
+			);
+		}
+		if (!online) {
+			return <OfflineNotice />;
+		}
+		return <LoadingBlock rows={rows} />;
+	}
+	if (isEmpty?.(query.data)) {
+		return <EmptyNotice>{empty}</EmptyNotice>;
+	}
+	return (
+		<>
+			{query.isError ? (
+				<ErrorNotice error={query.error} onRetry={() => query.refetch()} />
+			) : null}
+			{children(query.data)}
+		</>
+	);
+}
+
+type Tone = "neutral" | "success" | "warning" | "danger" | "info";
+
+const toneClass: Record<Tone, string> = {
+	danger: "bg-destructive/10 text-destructive",
+	info: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+	neutral: "bg-muted text-muted-foreground",
+	success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+	warning: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+};
+
+export function StatusBadge({
+	children,
+	tone = "neutral",
+}: {
+	children: ReactNode;
+	tone?: Tone;
+}) {
+	return (
+		<Badge className={toneClass[tone]} data-tone={tone} variant="secondary">
+			{children}
+		</Badge>
+	);
+}
+
+export function Field({
+	children,
+	hint,
+	label,
+}: {
+	children: (id: string) => ReactNode;
+	hint?: ReactNode;
+	label: ReactNode;
+}) {
+	const id = useId();
+	return (
+		<div className="space-y-1.5">
+			<Label htmlFor={id}>{label}</Label>
+			{children(id)}
+			{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+		</div>
+	);
+}
+
+/** Labelled input; extra props go to the input (name, type, required, min, defaultValue…). */
+export function TextInput({
+	hint,
+	label,
+	...props
+}: ComponentProps<typeof Input> & { hint?: ReactNode; label: ReactNode }) {
+	return (
+		<Field hint={hint} label={label}>
+			{(id) => <Input id={id} {...props} />}
+		</Field>
+	);
+}
+
+const selectClass =
+	"h-8 w-full min-w-0 rounded-none border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30";
+
+export function NativeSelect({
+	className,
+	...props
+}: ComponentProps<"select">) {
+	return <select className={cn(selectClass, className)} {...props} />;
+}
+
+export function SelectInput({
+	hint,
+	label,
+	options,
+	placeholder,
+	...props
+}: ComponentProps<"select"> & {
+	hint?: ReactNode;
+	label: ReactNode;
+	options: readonly { label: string; value: string }[];
+	placeholder?: string;
+}) {
+	return (
+		<Field hint={hint} label={label}>
+			{(id) => (
+				<NativeSelect id={id} {...props}>
+					{placeholder === undefined ? null : (
+						<option value="">{placeholder}</option>
+					)}
+					{options.map((option) => (
+						<option key={option.value} value={option.value}>
+							{option.label}
+						</option>
+					))}
+				</NativeSelect>
+			)}
+		</Field>
+	);
+}
+
+export function TextAreaInput({
+	label,
+	...props
+}: ComponentProps<"textarea"> & { label: ReactNode }) {
+	return (
+		<Field label={label}>
+			{(id) => (
+				<textarea
+					className={cn(selectClass, "h-auto min-h-16 py-1.5")}
+					id={id}
+					{...props}
+				/>
+			)}
+		</Field>
+	);
+}
+
+/** Collects a form's named fields as strings (empty fields omitted). */
+export function formValues(form: HTMLFormElement): Record<string, string> {
+	const values: Record<string, string> = {};
+	for (const [key, value] of new FormData(form)) {
+		if (typeof value === "string" && value.trim() !== "") {
+			values[key] = value.trim();
+		}
+	}
+	return values;
+}
+
+/**
+ * Button that opens a form dialog. `onSubmit` receives the form values; the dialog closes
+ * only when it resolves, so a failed request keeps what was typed for a retry.
+ */
+export function FormDialog({
+	children,
+	description,
+	onSubmit,
+	submitLabel,
+	title,
+	trigger,
+	triggerVariant = "default",
+	triggerSize = "default",
+	wide,
+}: {
+	children: ReactNode;
+	description?: ReactNode;
+	onSubmit: (values: Record<string, string>) => Promise<unknown>;
+	submitLabel?: ReactNode;
+	title: ReactNode;
+	trigger: ReactNode;
+	triggerSize?: ComponentProps<typeof Button>["size"];
+	triggerVariant?: ComponentProps<typeof Button>["variant"];
+	wide?: boolean;
+}) {
+	const t = useText(commonText);
+	const [open, setOpen] = useState(false);
+	const [pending, setPending] = useState(false);
+	const handleSubmit = useCallback(
+		async (event: FormEvent<HTMLFormElement>) => {
+			event.preventDefault();
+			if (pending) {
+				return;
+			}
+			setPending(true);
+			try {
+				await onSubmit(formValues(event.currentTarget));
+				setOpen(false);
+			} catch {
+				// The mutation already showed the error; keep the dialog open for a retry.
+			} finally {
+				setPending(false);
+			}
+		},
+		[onSubmit, pending]
+	);
+	return (
+		<Dialog onOpenChange={setOpen} open={open}>
+			<DialogTrigger
+				render={<Button size={triggerSize} variant={triggerVariant} />}
+			>
+				{trigger}
+			</DialogTrigger>
+			<DialogContent className={cn(wide && "sm:max-w-xl")}>
+				<form className="grid gap-3" onSubmit={handleSubmit}>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+						{description ? (
+							<DialogDescription>{description}</DialogDescription>
+						) : null}
+					</DialogHeader>
+					<div className="grid max-h-[60vh] gap-3 overflow-y-auto p-0.5">
+						{children}
+					</div>
+					<DialogFooter>
+						<Button aria-busy={pending} disabled={pending} type="submit">
+							{pending ? t.loading : (submitLabel ?? t.save)}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+/** Button with a confirmation step for consequential actions. */
+export function ConfirmButton({
+	body,
+	disabled,
+	label,
+	onConfirm,
+	size = "sm",
+	title,
+	variant = "outline",
+}: {
+	body?: ReactNode;
+	disabled?: boolean;
+	label: ReactNode;
+	onConfirm: () => void;
+	size?: ComponentProps<typeof Button>["size"];
+	title: ReactNode;
+	variant?: ComponentProps<typeof Button>["variant"];
+}) {
+	const t = useText(commonText);
+	return (
+		<AlertDialog>
+			<AlertDialogTrigger
+				disabled={disabled}
+				render={<Button size={size} variant={variant} />}
+			>
+				{label}
+			</AlertDialogTrigger>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>{title}</AlertDialogTitle>
+					{body ? (
+						<AlertDialogDescription>{body}</AlertDialogDescription>
+					) : null}
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					<AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+					<AlertDialogAction onClick={onConfirm}>{t.confirm}</AlertDialogAction>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
+
+/** Horizontal scroll container so tables stay usable on phones. */
+export function TableWrap({ children }: { children: ReactNode }) {
+	return <div className="-mx-1 overflow-x-auto px-1">{children}</div>;
+}
+
+/** A link styled as a button (keeps link semantics: middle-click, open in new tab). */
+export function LinkButton({
+	href,
+	...props
+}: Omit<ComponentProps<typeof Button>, "render" | "nativeButton"> & {
+	href: string;
+}) {
+	return (
+		<Button
+			nativeButton={false}
+			render={<Link href={href as Route} />}
+			{...props}
+		/>
+	);
+}

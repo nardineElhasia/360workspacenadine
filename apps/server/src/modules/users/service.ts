@@ -1,10 +1,13 @@
 import { user } from "@360workspacenadine/db/schema/auth";
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
 
 import type { AppDeps } from "../../context";
 import { notify, writeAudit } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
 import { type Cursor, toPage } from "../../lib/pagination";
+
+/** LIKE wildcards in a search term are matched literally. */
+const LIKE_SPECIAL = /[%_\\]/g;
 
 export type ApprovalStatus = "pending" | "approved" | "rejected";
 
@@ -26,10 +29,21 @@ export async function listUsers(
 		approval?: ApprovalStatus;
 		cursor: Cursor | null;
 		limit: number;
+		q?: string;
 		role?: string;
 	}
 ) {
+	const pattern = filter.q
+		? `%${filter.q.replaceAll(LIKE_SPECIAL, (m) => `\\${m}`)}%`
+		: null;
 	const conditions = [
+		pattern
+			? or(
+					ilike(user.name, pattern),
+					ilike(user.email, pattern),
+					ilike(user.phone, pattern)
+				)
+			: undefined,
 		filter.approval ? eq(user.approvalStatus, filter.approval) : undefined,
 		filter.role ? eq(user.role, filter.role) : undefined,
 		filter.cursor

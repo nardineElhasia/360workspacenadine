@@ -1,6 +1,6 @@
 # 360 Space — System Design (living document)
 
-Last update: 2026-12-07 · Status: Phases 1–6 and the Phase 6 closure are implemented and tested; Phase 7 (interface and design system) has not started.
+Last update: 2026-12-07 · Status: Phases 1–6, the Phase 6 closure and the Phase 7 functional interface are implemented and tested; the visual identity and final design are deferred.
 
 This is the current design. The Day 08 course submission is kept unchanged at [day-08/architecture-studio/nardineElhasia/design.md](day-08/architecture-studio/nardineElhasia/design.md). Details live in [PRD.md](PRD.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE.md](DATABASE.md), [API.md](API.md), [SECURITY.md](SECURITY.md), [DECISIONS.md](DECISIONS.md) and [TESTING.md](TESTING.md). All diagrams are in [diagrams/index.html](diagrams/index.html), which works offline.
 
@@ -23,7 +23,7 @@ The system is a modular monolith in a Turborepo with npm workspaces.
 
 | Part | Technology | Role |
 |---|---|---|
-| `apps/web` | Next.js 16 (App Router), React 19, Tailwind, shadcn (Base UI), TanStack Form | Screens. Today: sign-up and sign-in, plus a dashboard placeholder. Full UI is Phase 7. |
+| `apps/web` | Next.js 16 (App Router), React 19, Tailwind, shadcn (Base UI), TanStack Form | Screens for the three roles (member, reception, admin) with a typed API client, Arabic/English (RTL/LTR) and light/dark themes. The look is temporary and neutral until the identity is approved. |
 | `apps/server` | Hono 4 on Node | REST API `/api/v1/*`, structured as routes → services → DB, plus an in-process job worker |
 | `packages/auth` | Better Auth 1.7 (Drizzle adapter, admin plugin) | Sessions, roles (admin, receptionist, subscriber), approval gate, Zod sign-up gate |
 | `packages/db` | PostgreSQL 18, Drizzle ORM 1.0-rc | Schema, versioned migrations, seed, ERD generator, DB integrity tests |
@@ -126,14 +126,14 @@ Full list: [SECURITY.md](SECURITY.md).
 | Suite | Count | Database |
 |---|---|---|
 | DB integrity, hardening, upgrade and Phase 6 guarantees | 62 | separate `workspace360_*_test` databases |
-| API integration on real PostgreSQL (auth, subscriptions, bookings, attendance, jobs) | 104 | separate test databases |
-| Browser end to end: Chrome → web form → API → PostgreSQL, all six form states, double submit, no duplicate account | 6 | `workspace360_e2e_test` |
+| API integration on real PostgreSQL (auth, subscriptions, bookings, attendance, jobs, interface endpoints) | 115 | separate test databases |
+| Browser end to end: sign-up (six states, double submit, no duplicate) and role journeys (approval, booking, desk entry/exit, every screen in both languages on desktop and phone, refused pages) | 14 | `workspace360_e2e_test` |
 
 Commands: `npm test`, plus `npm run test:e2e -w server` (needs Chrome and free ports 3000/3001). Development data is never used by tests.
 
 ## 9. Not done yet
 
-- **Phase 7 (waiting for the owner's approval of the design plan):** all screens, the visual identity, Arabic and English interface text, and the IndexedDB offline client.
+- **Phase 7 remainder (needs the owner's approval):** visual identity, logo, final colours and fonts, motion.
 - **Phase 8:** reports, the audit viewer and notification retention.
 - **Phase 9:** the final audit.
 - **Phase 10:** deployment, only with approval.

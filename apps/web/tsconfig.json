@@ -24,6 +24,9 @@
       "@360workspacenadine/ui/*": ["../../packages/ui/src/*"],
       "@360workspacenadine/auth/sign-up-schema": [
         "../../packages/auth/src/sign-up-schema.ts"
+      ],
+      "@360workspacenadine/auth/permissions": [
+        "../../packages/auth/src/permissions.ts"
       ]
     }
   },

@@ -123,7 +123,21 @@ Guest bookings (`POST /reception/bookings` with `guestId`) create a charge at th
 
 Error codes (all `{error: {code, message, details?}}`): `VALIDATION`, `BAD_REQUEST` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN`, `ACCOUNT_NOT_APPROVED` 403 · `NOT_FOUND` 404 · `CONFLICT`, `BOOKING_OVERLAP`, `BOOKING_CAPACITY`, `BOOKING_LIMIT`, `BOOKING_RULE`, `CANCELLATION_DEADLINE`, `INSUFFICIENT_CREDIT`, `NO_ACTIVE_SUBSCRIPTION`, `SUBSCRIPTION_OVERLAP`, `DISCOUNT_LIMIT`, `UNPAID_CHARGES` 409 (some rule codes may use 400/403 — see `lib/errors.ts`) · `RATE_LIMITED` 429 · `INTERNAL` 500 · `SERVICE_UNAVAILABLE` 503.
 
-## Phase 7 UI contract index (screens → endpoints; no UI is built yet)
+## Implemented (Phase 7: interface support)
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /me/permissions` | signed in | `{role, approvalStatus, banned, staffPermissions[], timeZone, openMinutes, closeMinutes}`; grants empty until approved |
+| `GET /me/visits?limit=` | approved | Own visits, newest first (location names, methods, review flag) |
+| `GET /reception/visits?from=&to=&userId=&guestId=&limit=` | `attendance:read` | Visits with person name; range ≤ 93 days |
+| `GET /reception/access-events?from=&to=&userId=&guestId=&limit=` | `attendance:read` | Granted and denied events with deny reason |
+| `GET /admin/insights/overview` | `report:read` (admin) | Pending approvals, subscriptions by status, people inside, bookings today (business day), open charges and outstanding dirhams, charges in review |
+| `GET /admin/insights/usage?from=&to=` | `report:read` | Bookings by space type and status (count, minutes), visits per business day (members, guests), active spaces |
+| `GET /admin/audit?action=&entityType=&actorId=&before=&limit=` | `audit:read` (admin) | Newest first, `nextBefore` cursor; read-only |
+| `GET /admin/users?q=` | `user:list` | Adds a search on name, email or phone (wildcards matched literally) |
+| `POST /api/auth/admin/create-user` (Better Auth) | receptionist without `role` | Creates a `pending` subscriber at the desk; with `role` → 403 (needs `user:set-role`) |
+
+## Phase 7 UI contract index (screens → endpoints)
 
 | Screen | Endpoints |
 |---|---|
@@ -148,6 +162,5 @@ Error codes (all `{error: {code, message, details?}}`): `VALIDATION`, `BAD_REQUE
 | Area | Endpoints | Phase |
 |---|---|---|
 | Guests | `POST /admin/guests/:id/merge` | 8 |
-| Reports | occupancy and usage reports, CSV export | 8 |
-| Audit | `GET /admin/audit` viewer | 8 |
+| Reports | CSV export, scheduled reports (basic usage report done in Phase 7) | 8 |
 | Health | readiness with dependency details | 10 |

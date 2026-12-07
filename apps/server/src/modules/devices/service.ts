@@ -3,6 +3,7 @@ import {
 	devices,
 	subscriberDevices,
 } from "@360workspacenadine/db/schema/access";
+import { user } from "@360workspacenadine/db/schema/auth";
 import {
 	accessPoints,
 	locations,
@@ -98,8 +99,9 @@ export async function listSubscriberDevices(
 	filter: { status?: "pending" | "active" | "revoked"; userId?: string }
 ) {
 	return await executor
-		.select(deviceColumns)
+		.select({ ...deviceColumns, userName: user.name })
 		.from(subscriberDevices)
+		.leftJoin(user, eq(user.id, subscriberDevices.userId))
 		.where(
 			and(
 				filter.userId ? eq(subscriberDevices.userId, filter.userId) : undefined,

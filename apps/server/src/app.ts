@@ -18,6 +18,12 @@ import { receptionAttendanceRoutes } from "./modules/attendance/routes";
 import { bookingRoutes, receptionRoutes } from "./modules/bookings/routes";
 import { adminChargeRoutes, myChargeRoutes } from "./modules/charges/routes";
 import { healthRoutes } from "./modules/health/routes";
+import {
+	adminInsightRoutes,
+	myPermissionRoutes,
+	myVisitRoutes,
+	receptionHistoryRoutes,
+} from "./modules/insights/routes";
 import { myNotificationRoutes } from "./modules/notifications/routes";
 import {
 	adminOvertimeRoutes,
@@ -78,10 +84,20 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 
 	app.on(["POST", "GET"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
 
-	const api = new Hono<AppEnv>()
-		.use(
-			rateLimit({ max: options.rateLimitPerMinute ?? 300, windowMs: 60_000 })
-		)
+	const api = createApiRoutes(options.rateLimitPerMinute ?? 300);
+
+	app.route("/api/v1", api);
+
+	app.notFound((c) => c.json(errorBody("NOT_FOUND", "Route not found"), 404));
+	app.onError(handleError);
+
+	return app;
+}
+
+/** All `/api/v1` routes, chained so the web client can infer typed responses (`hc<ApiRoutes>`). */
+export function createApiRoutes(rateLimitPerMinute: number) {
+	return new Hono<AppEnv>()
+		.use(rateLimit({ max: rateLimitPerMinute, windowMs: 60_000 }))
 		.use(loadSession)
 		.route("/health", healthRoutes)
 		.route("/me/subscriptions", mySubscriptionRoutes)
@@ -89,6 +105,8 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/me/charges", myChargeRoutes)
 		.route("/me/attendance", myAttendanceRoutes)
 		.route("/me/notifications", myNotificationRoutes)
+		.route("/me/visits", myVisitRoutes)
+		.route("/me/permissions", myPermissionRoutes)
 		.route("/me", meRoutes)
 		.route("/plans", planRoutes)
 		.route("/spaces", overtimeQuoteRoutes)
@@ -99,6 +117,7 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/reception", receptionAttendanceRoutes)
 		.route("/reception", receptionQuoteRoutes)
 		.route("/reception", receptionRoutes)
+		.route("/reception", receptionHistoryRoutes)
 		.route("/admin/spaces", adminSpaceRoutes)
 		.route("/admin/users", adminUserRoutes)
 		.route("/admin/plans", adminPlanRoutes)
@@ -110,14 +129,9 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/admin/charges", adminChargeRoutes)
 		.route("/admin/overtime", adminOvertimeRoutes)
 		.route("/admin/settings", adminSettingsRoutes)
-		.route("/admin", adminPolicyRoutes);
-
-	app.route("/api/v1", api);
-
-	app.notFound((c) => c.json(errorBody("NOT_FOUND", "Route not found"), 404));
-	app.onError(handleError);
-
-	return app;
+		.route("/admin", adminPolicyRoutes)
+		.route("/admin", adminInsightRoutes);
 }
 
 export type ApiApp = ReturnType<typeof createApp>;
+export type ApiRoutes = ReturnType<typeof createApiRoutes>;

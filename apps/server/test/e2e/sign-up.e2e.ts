@@ -6,42 +6,22 @@
  * ports must be free: stop `npm run dev` first. Run: `npm run test:e2e -w server`.
  * Chrome: `CHROME_PATH`, or the default macOS install location.
  */
-import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { createServer } from "node:net";
-import { fileURLToPath } from "node:url";
-import { createAuth } from "@360workspacenadine/auth";
 import type { Database } from "@360workspacenadine/db";
 import { account, user } from "@360workspacenadine/db/schema/auth";
-import { resetTestDatabase } from "@360workspacenadine/db/testing";
-import { serve } from "@hono/node-server";
 import { eq } from "drizzle-orm";
-import puppeteer, {
-	type Browser,
-	type HTTPRequest,
-	type Page,
-} from "puppeteer-core";
+import type { Browser, HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createApp } from "../../src/app";
+import { freshPage, type Stack, startStack, WEB } from "./harness";
 
-const DATABASE = "workspace360_e2e_test";
-const API_PORT = 3000;
-const WEB_PORT = 3001;
-const WEB = `http://localhost:${WEB_PORT}`;
 const SIGN_UP = "/api/auth/sign-up/email";
-const CHROME =
-	process.env.CHROME_PATH ??
-	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const WEB_DIR = fileURLToPath(new URL("../../../web", import.meta.url));
 const SLOW_RESPONSE_MS = 1500;
 
 type Plan = "pass" | "slow" | "server-500" | "drop" | "invalid-name";
 
+let stack: Stack;
 let db: Database;
 let browser: Browser;
-let web: ChildProcess | undefined;
-let api: ReturnType<typeof serve> | undefined;
 let page: Page;
 let plan: Plan = "pass";
 let posts = 0;
@@ -52,30 +32,6 @@ const valid = {
 	password: "correct-horse-battery",
 	phone: "+218 91-555-0101",
 };
-
-const portFree = (port: number) =>
-	new Promise<boolean>((resolve) => {
-		const probe = createServer()
-			.once("error", () => resolve(false))
-			.once("listening", () => probe.close(() => resolve(true)))
-			.listen(port);
-	});
-
-async function waitFor(url: string, timeoutMs: number) {
-	const deadline = Date.now() + timeoutMs;
-	while (Date.now() < deadline) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: polling until the dev server is up.
-			if ((await fetch(url)).ok) {
-				return;
-			}
-		} catch {
-			// not up yet
-		}
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-	}
-	throw new Error(`${url} did not start within ${timeoutMs} ms`);
-}
 
 async function route(request: HTTPRequest) {
 	const isSignUp =
@@ -116,13 +72,16 @@ async function route(request: HTTPRequest) {
 }
 
 async function openForm() {
-	page = await browser.newPage();
+	// A fresh browser context per visit: no session cookie from an earlier sign-up.
+	page = await freshPage(browser, "en");
 	await page.setRequestInterception(true);
 	page.on("request", (request) => {
 		route(request).catch(() => undefined);
 	});
+	// English interface (Arabic is the default); the login page opens on sign-in.
 	await page.goto(`${WEB}/login`, { waitUntil: "networkidle0" });
-	await page.waitForSelector("#email");
+	await page.locator("button::-p-text(Need an account? Sign Up)").click();
+	await page.waitForSelector("#name");
 }
 
 async function fill(fields: Partial<typeof valid>) {
@@ -163,52 +122,12 @@ const usersWith = (email: string) =>
 	db.select().from(user).where(eq(user.email, email));
 
 beforeAll(async () => {
-	if (!existsSync(CHROME)) {
-		throw new Error(`Chrome not found at ${CHROME}; set CHROME_PATH`);
-	}
-	if (!((await portFree(API_PORT)) && (await portFree(WEB_PORT)))) {
-		throw new Error("Ports 3000/3001 are busy: stop `npm run dev` first");
-	}
-	db = await resetTestDatabase(DATABASE);
-	const origin = WEB;
-	const auth = createAuth(
-		{
-			// Test-only value; never used outside this throwaway database.
-			BETTER_AUTH_SECRET: "test-secret-for-e2e-tests-only-0123456789abcdef",
-			BETTER_AUTH_URL: `http://localhost:${API_PORT}`,
-			CORS_ORIGIN: origin,
-		},
-		db,
-		[],
-		{ rateLimit: false }
-	);
-	const app = createApp(
-		{ auth, db },
-		{ corsOrigin: origin, logRequests: false, rateLimitPerMinute: 10_000 }
-	);
-	api = serve({ fetch: app.fetch, port: API_PORT });
-	web = spawn("npx", ["next", "dev", "--port", String(WEB_PORT)], {
-		cwd: WEB_DIR,
-		detached: true,
-		// Vitest sets NODE_ENV=test; the web app needs its development settings and this API.
-		env: {
-			...process.env,
-			NEXT_PUBLIC_SERVER_URL: `http://localhost:${API_PORT}`,
-			NODE_ENV: "development",
-		},
-		stdio: "ignore",
-	});
-	await waitFor(`${WEB}/login`, 150_000);
-	browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+	stack = await startStack();
+	({ browser, db } = stack);
 });
 
 afterAll(async () => {
-	await browser?.close();
-	if (web?.pid) {
-		process.kill(-web.pid, "SIGTERM");
-	}
-	api?.close();
-	await db?.$client.end();
+	await stack?.stop();
 });
 
 describe("subscriber registration form (Chrome → API → PostgreSQL)", () => {
@@ -284,7 +203,11 @@ describe("subscriber registration form (Chrome → API → PostgreSQL)", () => {
 			await page.click("button[type=submit]").catch(() => undefined);
 			await page.keyboard.press("Enter");
 		}
-		await page.waitForFunction(() => location.pathname === "/dashboard", {
+		await page.waitForFunction(() => location.pathname === "/home", {
+			timeout: 15_000,
+		});
+		// The new account is pending: the app shows the approval notice, not the member area.
+		await page.waitForSelector('[data-account-status="pending"]', {
 			timeout: 15_000,
 		});
 		expect(posts - before).toBe(1);

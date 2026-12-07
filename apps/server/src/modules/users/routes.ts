@@ -35,6 +35,7 @@ const profileUpdate = z
 
 const userListQuery = pageQuery.extend({
 	approval: z.enum(["pending", "approved", "rejected"]).optional(),
+	q: z.string().trim().min(1).max(100).optional(),
 	role: z.enum(["admin", "receptionist", "subscriber"]).optional(),
 });
 
@@ -62,6 +63,7 @@ export const adminUserRoutes = new Hono<AppEnv>()
 				approval: query.approval,
 				cursor: decodeCursor(query.cursor),
 				limit: query.limit,
+				q: query.q,
 				role: query.role,
 			})
 		);

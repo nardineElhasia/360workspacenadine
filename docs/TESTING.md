@@ -52,7 +52,7 @@ DB package total: 53/53 passed; hardening suite stable over 3 runs (2026-12-07).
 
 Runs the real Hono app + Better Auth in-process (`app.request`) against its own database `workspace360_api_test` (so it can run in parallel with the DB suite). Covers: health, JSON 404, security headers, 429 rate limit, sign-up → pending subscriber, injected `role`/`approvalStatus` refused, phone required/validated/normalized/unique, 401 anonymous, 403 pending/banned/wrong role, receptionist can list but not approve, approve → notification + audit + 409 on repeat, reject → approve, 404 unknown user, keyset pagination + filters, validation errors (limit, cursor, unknown fields).
 
-One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`).
+One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`, `workspace360_insights_test`, `workspace360_e2e_test`).
 
 Hardening additions: Better Auth endpoints (receptionist cannot create an admin or set roles, staff-created subscribers stay pending, `update-user` cannot self-approve, ban revokes the session).
 
@@ -86,7 +86,20 @@ Server total: 70/70 passed (23 auth + 12 jobs + 23 subscriptions + 12 bookings, 
 
 `npm run test:e2e -w server` (Chrome from `CHROME_PATH` or the macOS default; ports 3000/3001 must be free). Starts the real API in process on the separate test database and `next dev`, then drives the real sign-up form in headless Chrome. 6 tests: Idle; client validation (4 field errors, 0 requests); server validation when browser checks are bypassed; Server Error (500) with values kept and "Try again"; Network Error (dropped connection and offline, no request while offline), values kept; Loading with 5 extra clicks + Enter → exactly 1 request, redirect, one pending subscriber with a hashed password; resending the same details → "already exists", still one account.
 
-Totals (2026-12-07): DB 62/62 (4 files), server 104/104 (5 files), browser E2E 6/6, web build OK.
+## Interface support suite (`apps/server/test/insights.test.ts`, `workspace360_insights_test`)
+
+11 tests: `/me/permissions` (grants empty until approved, exact receptionist grants, all 12 for admins, 401 without session); `/me/visits` own-only and 403 for pending; reception visit and access-event logs (staff only, ≤ 93-day range, reversed range 400); admin overview counters and usage per business day (admin only); audit viewer with filters (receptionist 403); member search by name/email/phone with literal wildcards; desk registration by a receptionist creates a `pending` subscriber, a role in the body is refused (403), subscribers cannot create users.
+
+## Role journeys (`apps/server/test/e2e/journeys.e2e.ts`, `workspace360_e2e_test`)
+
+8 browser tests on Chrome → `next dev` → API → PostgreSQL, sharing `test/e2e/harness.ts` with the sign-up suite:
+- admin approves a pending registration in the users screen (DB → approved);
+- member with a paid subscription books a desk for tomorrow through the booking screen (DB → one confirmed booking; same-day self-service is refused by the server and the screen now says so);
+- receptionist records the member's entry and exit at the desk (DB → visit opened then closed);
+- every screen of each role (member 8, receptionist 12, admin 22) in English at 1280 px and Arabic RTL at 390 px: correct `dir`, a heading, no error state, no forbidden state, no sideways scrolling, no page/console errors, no 5xx;
+- member is refused reception/admin screens, receptionist is refused admin-only screens; the header switches language and direction.
+
+Totals (2026-12-07, Phase 7): DB 62/62 (4 files), server 115/115 (6 files), browser E2E 14/14 (2 files), lint 239 files clean, types 5/5 packages, web build OK, `npm audit` 0.
 
 ## Planned
 
