@@ -45,9 +45,59 @@ erDiagram
     }
     PAYMENT {
         uuid id PK
-        uuid subscription_id FK "XOR booking"
-        uuid booking_id FK "guest day pass"
+        uuid subscription_id FK "exactly one target"
+        uuid booking_id FK "legacy guest day pass"
+        uuid charge_id FK "receivable"
+        string kind "payment, refund"
         int amount_dirham
+    }
+    CHARGE {
+        uuid id PK
+        string kind "overtime, day_pass, room_fee"
+        int amount_dirham "immutable"
+        uuid overtime_session_id FK, UK "one per session"
+        bool requires_review
+        datetime approved_at
+    }
+    CHARGE_ADJUSTMENT {
+        bigint id PK
+        uuid charge_id FK
+        string kind "discount, waiver, correction"
+        int delta_dirham "append-only"
+        string idempotency_key UK
+    }
+    OVERTIME_POLICY {
+        uuid id PK
+        uuid plan_id FK "optional"
+        uuid space_type_id FK "optional"
+        int rate_dirham_per_hour
+        int unit_minutes "1, 5, 15, 30"
+        int priority
+    }
+    OVERTIME_SESSION {
+        uuid id PK
+        uuid booking_id FK, UK
+        json terms "frozen"
+        datetime billing_starts_at
+        string status "running, closed, review"
+        int amount_dirham
+    }
+    ATTENDANCE_CORRECTION {
+        bigint id PK
+        uuid visit_id FK "XOR booking"
+        uuid booking_id FK
+        string field
+        datetime old_value
+        datetime new_value
+        string reason
+    }
+    OFFLINE_OPERATION {
+        uuid id PK "client op id"
+        uuid device_id FK
+        string kind "entry, exit"
+        datetime occurred_at
+        datetime received_at
+        string status "applied, review, rejected"
     }
     CREDIT_LEDGER {
         bigint id PK
@@ -87,6 +137,10 @@ erDiagram
         uuid subscription_id FK "user's own"
         uuid rescheduled_from_id FK, UK
         string status
+        json overtime_terms "frozen at booking"
+        datetime original_ends_at "set once"
+        datetime checked_in_at
+        datetime checked_out_at
     }
     VISIT {
         uuid id PK
@@ -130,3 +184,12 @@ erDiagram
     ACCESS_POINT ||--o{ ACCESS_EVENT : records
     VISIT |o--o{ ACCESS_EVENT : traced_by
     QR_TOKEN |o--o| ACCESS_EVENT : redeemed_in
+    BOOKING |o--o| OVERTIME_SESSION : overtime
+    OVERTIME_SESSION |o--o| CHARGE : billed_as
+    BOOKING |o--o{ CHARGE : guest_fees
+    CHARGE ||--o{ CHARGE_ADJUSTMENT : adjusted_by
+    CHARGE |o--o{ PAYMENT : paid_by
+    PLAN |o--o{ OVERTIME_POLICY : tariff
+    BOOKING |o--o{ ATTENDANCE_CORRECTION : corrected_by
+    VISIT |o--o{ ATTENDANCE_CORRECTION : corrected_by
+    OFFLINE_OPERATION |o--o| VISIT : applied_to

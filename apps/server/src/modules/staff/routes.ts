@@ -2,19 +2,19 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../../context";
-import { FINANCIAL_PERMISSIONS } from "../../lib/financial";
+import { STAFF_PERMISSIONS } from "../../lib/financial";
 import { clientIp } from "../../lib/request";
 import { approvedUser, requirePermission } from "../../middleware/auth";
 import { listStaffPermissions, setStaffPermission } from "./service";
 
-const permissionParam = z.enum(FINANCIAL_PERMISSIONS);
+const permissionParam = z.enum(STAFF_PERMISSIONS);
 
 /** Admin only (`user:set-role`): receptionists can never grant permissions, not even to themselves. */
 export const adminStaffRoutes = new Hono<AppEnv>()
 	.use(requirePermission({ user: ["set-role"] }))
 	.get("/:id/permissions", async (c) =>
 		c.json({
-			available: FINANCIAL_PERMISSIONS,
+			available: STAFF_PERMISSIONS,
 			items: await listStaffPermissions(c.var.deps.db, c.req.param("id")),
 		})
 	)

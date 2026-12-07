@@ -3,14 +3,12 @@ import { z } from "zod";
 
 import type { AppEnv } from "../../context";
 import { AppError } from "../../lib/errors";
-import {
-	currentFinancialPermissions,
-	financialForbidden,
-} from "../../lib/financial";
+import { currentStaffPermissions } from "../../lib/financial";
 import { clientIp, optionalJson, uuidParam } from "../../lib/request";
 import { DAY_MS } from "../../lib/time";
 import { approvedUser, requirePermission } from "../../middleware/auth";
 import { phoneSchema } from "../users/routes";
+import { checkIn, checkOut, extendBooking } from "./presence";
 import {
 	type Actor,
 	cancelBooking,
@@ -43,6 +41,7 @@ const cancelBody = z
 const receptionBody = z
 	.object({
 		...period,
+		discountDirham: z.number().int().positive().max(MAX_DIRHAM).optional(),
 		guestId: z.uuid().optional(),
 		payment: z
 			.object({
@@ -61,8 +60,10 @@ const receptionBody = z
 		"Exactly one of userId or guestId"
 	)
 	.refine(
-		(body) => body.payment === undefined || body.guestId !== undefined,
-		"Day-pass payments are for guest bookings; members pay via subscriptions"
+		(body) =>
+			(body.payment === undefined && body.discountDirham === undefined) ||
+			body.guestId !== undefined,
+		"Guest payments and discounts are for guest bookings; members pay via subscriptions"
 	);
 
 const rangeQuery = z
@@ -95,6 +96,13 @@ const guestBody = z
 		fullName: z.string().trim().min(2).max(120),
 		notes: z.string().trim().max(500).optional(),
 		phone: phoneSchema.optional(),
+	})
+	.strict();
+
+const MAX_EXTENSION_MINUTES = 720;
+const extendBody = z
+	.object({
+		minutes: z.number().int().positive().max(MAX_EXTENSION_MINUTES),
 	})
 	.strict();
 
@@ -143,6 +151,34 @@ export const bookingRoutes = new Hono<AppEnv>()
 		}
 	)
 	.post(
+		"/:id/:action{check-in|check-out}",
+		requirePermission({ booking: ["read-own"] }),
+		async (c) => {
+			const id = uuidParam(c, "Booking");
+			const actor = actorOf(c, false);
+			return c.json(
+				c.req.param("action") === "check-in"
+					? await checkIn(c.var.deps, id, actor)
+					: await checkOut(c.var.deps, id, actor)
+			);
+		}
+	)
+	.post(
+		"/:id/extend",
+		requirePermission({ booking: ["create-own"] }),
+		async (c) => {
+			const { minutes } = extendBody.parse(await c.req.json());
+			return c.json(
+				await extendBooking(
+					c.var.deps,
+					uuidParam(c, "Booking"),
+					minutes,
+					actorOf(c, false)
+				)
+			);
+		}
+	)
+	.post(
 		"/:id/reschedule",
 		requirePermission({ booking: ["create-own", "cancel-own"] }),
 		async (c) => {
@@ -170,16 +206,12 @@ export const receptionRoutes = new Hono<AppEnv>()
 		requirePermission({ booking: ["create-any"] }),
 		async (c) => {
 			const input = receptionBody.parse(await c.req.json());
-			if (input.payment) {
-				const held = await currentFinancialPermissions(c);
-				if (!held.has("payment.record")) {
-					throw financialForbidden();
-				}
-			}
-			return c.json(
-				await createBooking(c.var.deps, input, actorOf(c, true)),
-				201
-			);
+			const actor = {
+				...actorOf(c, true),
+				isAdmin: approvedUser(c).role === "admin",
+				permissions: await currentStaffPermissions(c),
+			};
+			return c.json(await createBooking(c.var.deps, input, actor), 201);
 		}
 	)
 	.post(
@@ -192,6 +224,35 @@ export const receptionRoutes = new Hono<AppEnv>()
 					c.var.deps,
 					uuidParam(c, "Booking"),
 					reason,
+					actorOf(c, true)
+				)
+			);
+		}
+	)
+	.post(
+		"/bookings/:id/:action{check-in|check-out|vacate}",
+		requirePermission({ attendance: ["check-in", "check-out"] }),
+		async (c) => {
+			const id = uuidParam(c, "Booking");
+			const actor = actorOf(c, true);
+			const action = c.req.param("action");
+			return c.json(
+				action === "check-in"
+					? await checkIn(c.var.deps, id, actor)
+					: await checkOut(c.var.deps, id, actor, action === "vacate")
+			);
+		}
+	)
+	.post(
+		"/bookings/:id/extend",
+		requirePermission({ booking: ["create-any"] }),
+		async (c) => {
+			const { minutes } = extendBody.parse(await c.req.json());
+			return c.json(
+				await extendBooking(
+					c.var.deps,
+					uuidParam(c, "Booking"),
+					minutes,
 					actorOf(c, true)
 				)
 			);

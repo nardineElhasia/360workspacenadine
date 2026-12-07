@@ -12,8 +12,8 @@ Last update: 2026-12-07
 | 4 Subscription management | ✅ Done | Plans API, subscription lifecycle, payments/refunds, credits (grant, cycles, usage, adjustments), self-service, 18 API tests |
 | 4b Receptionist financial permissions | ✅ Done | Per-user grants, admin-managed, immediate, audited; UI in Phase 7 admin staff screen |
 | 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
-| 6 Attendance and access control | ⏳ Next | |
-| 7 Interface and design system | ☐ | Includes admin staff screen to grant/revoke receptionist financial permissions |
+| 6 Attendance, access control and overtime billing | ✅ Done (awaiting review) | 24 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 30 new tests (DB 59, server 94), 41 diagrams |
+| 7 Interface and design system | ⏸ Waiting for Phase 6 review | Includes admin staff screen to grant/revoke receptionist financial permissions |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
@@ -34,4 +34,7 @@ Last update: 2026-12-07
 - `@emnapi/runtime` extraneous in node_modules (harmless; `npm prune` clears it).
 - API rate limiter is in-memory (single server process); move to a shared store if the server is ever scaled out.
 - UI strings are English only until Phase 7 (Arabic/English i18n).
+- Real doors/turnstiles/scanners not tested (simulator only); `door-confirmed` exists for verified hardware.
+- Closing-time automatic exit and guest anonymization jobs are not implemented yet.
+- Overtime without a cap continues until exit or staff vacate; reception sees it on the occupancy board.
 - Course design doc (`docs/day-08/...`) is the submitted version; `docs/ARCHITECTURE.md` is the living one.

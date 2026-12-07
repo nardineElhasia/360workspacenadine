@@ -55,9 +55,15 @@ erDiagram
   }
   access_events {
   }
+  attendance_corrections {
+  }
   audit_logs {
   }
   bookings {
+  }
+  charge_adjustments {
+  }
+  charges {
   }
   credit_ledger {
   }
@@ -66,6 +72,12 @@ erDiagram
   guests {
   }
   notifications {
+  }
+  offline_operations {
+  }
+  overtime_policies {
+  }
+  overtime_sessions {
   }
   payments {
   }
@@ -83,12 +95,18 @@ erDiagram
   }
   user |o--o{ access_events : "actor_id / user_id"
   user ||--o{ account : "user_id"
+  user ||--o{ attendance_corrections : "actor_id"
   user |o--o{ audit_logs : "actor_id"
   user |o--o{ bookings : "cancelled_by / created_by / user_id"
+  user ||--o{ charge_adjustments : "actor_id"
+  user |o--o{ charges : "approved_by / created_by / user_id"
   user |o--o{ credit_ledger : "actor_id"
   user |o--o{ devices : "created_by"
   user |o--o{ guests : "created_by"
   user ||--o{ notifications : "user_id"
+  user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
+  user |o--o{ overtime_policies : "created_by"
+  user |o--o{ overtime_sessions : "ended_by / user_id"
   user ||--o{ payments : "received_by"
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"

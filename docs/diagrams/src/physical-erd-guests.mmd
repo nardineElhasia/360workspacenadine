@@ -19,12 +19,21 @@ erDiagram
   }
   bookings {
   }
+  charges {
+  }
   user {
+  }
+  offline_operations {
+  }
+  overtime_sessions {
   }
   visits {
   }
   guests |o--o{ access_events : "guest_id"
   guests |o--o{ bookings : "guest_id"
+  guests |o--o{ charges : "guest_id"
   user |o--o{ guests : "created_by"
   guests |o--o{ guests : "merged_into_id"
+  guests |o--o{ offline_operations : "guest_id"
+  guests |o--o{ overtime_sessions : "guest_id"
   guests |o--o{ visits : "guest_id"

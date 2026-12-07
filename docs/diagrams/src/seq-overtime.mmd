@@ -1,0 +1,35 @@
+---
+title: "Sequence: smart overtime billing"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber
+    participant API as Hono API
+    participant J as Job worker
+    participant DB as PostgreSQL
+    actor R as Reception
+    S->>API: GET /spaces/:id/overtime-terms
+    API-->>S: tariff (rate, unit, grace, notice, cap)
+    S->>API: POST /bookings
+    API->>DB: insert booking + overtime_terms snapshot
+    S->>API: POST /bookings/:id/check-in (inside building)
+    J->>DB: notice minutes before ends_at (dedupe per end time)
+    DB-->>S: booking_expiring (rate, extendable)
+    alt extend
+        S->>API: POST /bookings/:id/extend {minutes}
+        API->>DB: ends_at later (capacity trigger) or BOOKING_CAPACITY
+    end
+    J->>DB: original end passed: insert overtime_session (once)
+    DB-->>S: overtime_started
+    S->>API: GET /me/attendance (live counter, server time)
+    J->>DB: space needed by next booking: unauthorized_since
+    DB-->>S: overtime_vacate
+    DB-->>R: reception_alert
+    alt exit / check-out / vacate
+        R->>API: exit or POST /reception/bookings/:id/vacate
+        API->>DB: close session at server time, create charge once
+    else cap reached
+        J->>DB: close at cap, status review, charge requires_review
+    end
+    DB-->>S: overtime_ended (amount)
+    R->>API: POST /admin/charges/:id/payments (partial or full)

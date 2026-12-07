@@ -1,0 +1,3628 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dfdd261b-e526-4a1e-97ed-ad2108b7f0b5",
+  "prevIds": [
+    "1f025e32-0f80-41e2-86dd-3196817b97d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "billing_rounding"
+      ],
+      "writes": [
+        "s|enum|public.billing_rounding",
+        "n|enum|public.billing_rounding",
+        "e|enum|public.billing_rounding",
+        "n|type|public.billing_rounding"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "charge_adjustment_kind"
+      ],
+      "writes": [
+        "s|enum|public.charge_adjustment_kind",
+        "n|enum|public.charge_adjustment_kind",
+        "e|enum|public.charge_adjustment_kind",
+        "n|type|public.charge_adjustment_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "charge_kind"
+      ],
+      "writes": [
+        "s|enum|public.charge_kind",
+        "n|enum|public.charge_kind",
+        "e|enum|public.charge_kind",
+        "n|type|public.charge_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "offline_operation_kind"
+      ],
+      "writes": [
+        "s|enum|public.offline_operation_kind",
+        "n|enum|public.offline_operation_kind",
+        "e|enum|public.offline_operation_kind",
+        "n|type|public.offline_operation_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "offline_operation_status"
+      ],
+      "writes": [
+        "s|enum|public.offline_operation_status",
+        "n|enum|public.offline_operation_status",
+        "e|enum|public.offline_operation_status",
+        "n|type|public.offline_operation_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "overtime_end_reason"
+      ],
+      "writes": [
+        "s|enum|public.overtime_end_reason",
+        "n|enum|public.overtime_end_reason",
+        "e|enum|public.overtime_end_reason",
+        "n|type|public.overtime_end_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "overtime_status"
+      ],
+      "writes": [
+        "s|enum|public.overtime_status",
+        "n|enum|public.overtime_status",
+        "e|enum|public.overtime_status",
+        "n|type|public.overtime_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "attendance_corrections"
+      ],
+      "writes": [
+        "s|tbl|public.attendance_corrections",
+        "n|tbl|public.attendance_corrections",
+        "e|tbl|public.attendance_corrections",
+        "n|rel|public.attendance_corrections",
+        "n|type|public.attendance_corrections",
+        "n|rel|public.attendance_corrections_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|tbl|public.offline_operations",
+        "n|tbl|public.offline_operations",
+        "e|tbl|public.offline_operations",
+        "n|rel|public.offline_operations",
+        "n|type|public.offline_operations",
+        "n|rel|public.offline_operations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.offline_operation_kind",
+        "n|enum|public.offline_operation_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "charge_adjustments"
+      ],
+      "writes": [
+        "s|tbl|public.charge_adjustments",
+        "n|tbl|public.charge_adjustments",
+        "e|tbl|public.charge_adjustments",
+        "n|rel|public.charge_adjustments",
+        "n|type|public.charge_adjustments",
+        "n|rel|public.charge_adjustments_pkey",
+        "n|rel|public.charge_adjustments_idempotency_key_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.charge_adjustment_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|tbl|public.charges",
+        "n|tbl|public.charges",
+        "e|tbl|public.charges",
+        "n|rel|public.charges",
+        "n|type|public.charges",
+        "n|rel|public.charges_pkey",
+        "n|rel|public.charges_overtime_session_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.charge_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|tbl|public.overtime_policies",
+        "n|tbl|public.overtime_policies",
+        "e|tbl|public.overtime_policies",
+        "n|rel|public.overtime_policies",
+        "n|type|public.overtime_policies",
+        "n|rel|public.overtime_policies_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.billing_rounding"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_sessions"
+      ],
+      "writes": [
+        "s|tbl|public.overtime_sessions",
+        "n|tbl|public.overtime_sessions",
+        "e|tbl|public.overtime_sessions",
+        "n|rel|public.overtime_sessions",
+        "n|type|public.overtime_sessions",
+        "n|rel|public.overtime_sessions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.overtime_end_reason",
+        "n|enum|public.overtime_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payments",
+        "charge_id"
+      ],
+      "writes": [
+        "s|col|public.payments.charge_id",
+        "n|col|public.payments.charge_id",
+        "e|col|public.payments.charge_id"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "checked_in_at"
+      ],
+      "writes": [
+        "s|col|public.bookings.checked_in_at",
+        "n|col|public.bookings.checked_in_at",
+        "e|col|public.bookings.checked_in_at"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "checked_out_at"
+      ],
+      "writes": [
+        "s|col|public.bookings.checked_out_at",
+        "n|col|public.bookings.checked_out_at",
+        "e|col|public.bookings.checked_out_at"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "original_ends_at"
+      ],
+      "writes": [
+        "s|col|public.bookings.original_ends_at",
+        "n|col|public.bookings.original_ends_at",
+        "e|col|public.bookings.original_ends_at"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "overtime_terms"
+      ],
+      "writes": [
+        "s|col|public.bookings.overtime_terms",
+        "n|col|public.bookings.overtime_terms",
+        "e|col|public.bookings.overtime_terms"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "delivered_at"
+      ],
+      "writes": [
+        "s|col|public.notifications.delivered_at",
+        "n|col|public.notifications.delivered_at",
+        "e|col|public.notifications.delivered_at"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "attendance_corrections",
+        "attendance_corrections_visit_idx"
+      ],
+      "writes": [
+        "s|idx|public.attendance_corrections_visit_idx",
+        "n|idx|public.attendance_corrections_visit_idx",
+        "e|idx|public.attendance_corrections_visit_idx",
+        "n|rel|public.attendance_corrections_visit_idx"
+      ],
+      "reads": [
+        "n|tbl|public.attendance_corrections",
+        "n|sch|public",
+        "n|col|public.attendance_corrections.visit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "offline_operations",
+        "offline_operations_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.offline_operations_status_idx",
+        "n|idx|public.offline_operations_status_idx",
+        "e|idx|public.offline_operations_status_idx",
+        "n|rel|public.offline_operations_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|col|public.offline_operations.status",
+        "n|col|public.offline_operations.received_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "charge_adjustments",
+        "charge_adjustments_charge_idx"
+      ],
+      "writes": [
+        "s|idx|public.charge_adjustments_charge_idx",
+        "n|idx|public.charge_adjustments_charge_idx",
+        "e|idx|public.charge_adjustments_charge_idx",
+        "n|rel|public.charge_adjustments_charge_idx"
+      ],
+      "reads": [
+        "n|tbl|public.charge_adjustments",
+        "n|sch|public",
+        "n|col|public.charge_adjustments.charge_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "charges",
+        "charges_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.charges_user_idx",
+        "n|idx|public.charges_user_idx",
+        "e|idx|public.charges_user_idx",
+        "n|rel|public.charges_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|col|public.charges.user_id",
+        "n|col|public.charges.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "charges",
+        "charges_guest_idx"
+      ],
+      "writes": [
+        "s|idx|public.charges_guest_idx",
+        "n|idx|public.charges_guest_idx",
+        "e|idx|public.charges_guest_idx",
+        "n|rel|public.charges_guest_idx"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|col|public.charges.guest_id",
+        "n|col|public.charges.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "charges",
+        "charges_booking_idx"
+      ],
+      "writes": [
+        "s|idx|public.charges_booking_idx",
+        "n|idx|public.charges_booking_idx",
+        "e|idx|public.charges_booking_idx",
+        "n|rel|public.charges_booking_idx"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|col|public.charges.booking_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payments",
+        "payments_charge_idx"
+      ],
+      "writes": [
+        "s|idx|public.payments_charge_idx",
+        "n|idx|public.payments_charge_idx",
+        "e|idx|public.payments_charge_idx",
+        "n|rel|public.payments_charge_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|col|public.payments.charge_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "overtime_sessions",
+        "overtime_sessions_booking_idx"
+      ],
+      "writes": [
+        "s|idx|public.overtime_sessions_booking_idx",
+        "n|idx|public.overtime_sessions_booking_idx",
+        "e|idx|public.overtime_sessions_booking_idx",
+        "n|rel|public.overtime_sessions_booking_idx"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.booking_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "overtime_sessions",
+        "overtime_sessions_running_idx"
+      ],
+      "writes": [
+        "s|idx|public.overtime_sessions_running_idx",
+        "n|idx|public.overtime_sessions_running_idx",
+        "e|idx|public.overtime_sessions_running_idx",
+        "n|rel|public.overtime_sessions_running_idx"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "attendance_corrections"
+      ],
+      "writes": [
+        "s|fk|public.attendance_corrections.attendance_corrections_actor_id_user_id_fkey",
+        "n|fk|public.attendance_corrections.attendance_corrections_actor_id_user_id_fkey",
+        "e|fk|public.attendance_corrections.attendance_corrections_actor_id_user_id_fkey",
+        "n|con|public.attendance_corrections.attendance_corrections_actor_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attendance_corrections",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.attendance_corrections.actor_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "attendance_corrections"
+      ],
+      "writes": [
+        "s|fk|public.attendance_corrections.attendance_corrections_booking_id_bookings_id_fkey",
+        "n|fk|public.attendance_corrections.attendance_corrections_booking_id_bookings_id_fkey",
+        "e|fk|public.attendance_corrections.attendance_corrections_booking_id_bookings_id_fkey",
+        "n|con|public.attendance_corrections.attendance_corrections_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attendance_corrections",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.attendance_corrections.booking_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "attendance_corrections"
+      ],
+      "writes": [
+        "s|fk|public.attendance_corrections.attendance_corrections_visit_id_visits_id_fkey",
+        "n|fk|public.attendance_corrections.attendance_corrections_visit_id_visits_id_fkey",
+        "e|fk|public.attendance_corrections.attendance_corrections_visit_id_visits_id_fkey",
+        "n|con|public.attendance_corrections.attendance_corrections_visit_id_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.attendance_corrections",
+        "n|sch|public",
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.attendance_corrections.visit_id",
+        "n|col|public.visits.id",
+        "e|uniqueness|public.visits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_device_id_devices_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_device_id_devices_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_device_id_devices_id_fkey",
+        "n|con|public.offline_operations.offline_operations_device_id_devices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.offline_operations.device_id",
+        "n|col|public.devices.id",
+        "e|uniqueness|public.devices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_guest_id_guests_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_guest_id_guests_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_guest_id_guests_id_fkey",
+        "n|con|public.offline_operations.offline_operations_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.offline_operations.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_resolved_by_user_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_resolved_by_user_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_resolved_by_user_id_fkey",
+        "n|con|public.offline_operations.offline_operations_resolved_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.offline_operations.resolved_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_staff_id_user_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_staff_id_user_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_staff_id_user_id_fkey",
+        "n|con|public.offline_operations.offline_operations_staff_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.offline_operations.staff_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_user_id_user_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_user_id_user_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_user_id_user_id_fkey",
+        "n|con|public.offline_operations.offline_operations_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.offline_operations.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "offline_operations"
+      ],
+      "writes": [
+        "s|fk|public.offline_operations.offline_operations_visit_id_visits_id_fkey",
+        "n|fk|public.offline_operations.offline_operations_visit_id_visits_id_fkey",
+        "e|fk|public.offline_operations.offline_operations_visit_id_visits_id_fkey",
+        "n|con|public.offline_operations.offline_operations_visit_id_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.offline_operations",
+        "n|sch|public",
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.offline_operations.visit_id",
+        "n|col|public.visits.id",
+        "e|uniqueness|public.visits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charge_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.charge_adjustments.charge_adjustments_actor_id_user_id_fkey",
+        "n|fk|public.charge_adjustments.charge_adjustments_actor_id_user_id_fkey",
+        "e|fk|public.charge_adjustments.charge_adjustments_actor_id_user_id_fkey",
+        "n|con|public.charge_adjustments.charge_adjustments_actor_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charge_adjustments",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.charge_adjustments.actor_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charge_adjustments"
+      ],
+      "writes": [
+        "s|fk|public.charge_adjustments.charge_adjustments_charge_id_charges_id_fkey",
+        "n|fk|public.charge_adjustments.charge_adjustments_charge_id_charges_id_fkey",
+        "e|fk|public.charge_adjustments.charge_adjustments_charge_id_charges_id_fkey",
+        "n|con|public.charge_adjustments.charge_adjustments_charge_id_charges_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charge_adjustments",
+        "n|sch|public",
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|col|public.charge_adjustments.charge_id",
+        "n|col|public.charges.id",
+        "e|uniqueness|public.charges.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_approved_by_user_id_fkey",
+        "n|fk|public.charges.charges_approved_by_user_id_fkey",
+        "e|fk|public.charges.charges_approved_by_user_id_fkey",
+        "n|con|public.charges.charges_approved_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.charges.approved_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_booking_id_bookings_id_fkey",
+        "n|fk|public.charges.charges_booking_id_bookings_id_fkey",
+        "e|fk|public.charges.charges_booking_id_bookings_id_fkey",
+        "n|con|public.charges.charges_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.charges.booking_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_created_by_user_id_fkey",
+        "n|fk|public.charges.charges_created_by_user_id_fkey",
+        "e|fk|public.charges.charges_created_by_user_id_fkey",
+        "n|con|public.charges.charges_created_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.charges.created_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_guest_id_guests_id_fkey",
+        "n|fk|public.charges.charges_guest_id_guests_id_fkey",
+        "e|fk|public.charges.charges_guest_id_guests_id_fkey",
+        "n|con|public.charges.charges_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.charges.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_overtime_session_id_overtime_sessions_id_fkey",
+        "n|fk|public.charges.charges_overtime_session_id_overtime_sessions_id_fkey",
+        "e|fk|public.charges.charges_overtime_session_id_overtime_sessions_id_fkey",
+        "n|con|public.charges.charges_overtime_session_id_overtime_sessions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|col|public.charges.overtime_session_id",
+        "n|col|public.overtime_sessions.id",
+        "e|uniqueness|public.overtime_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_user_id_user_id_fkey",
+        "n|fk|public.charges.charges_user_id_user_id_fkey",
+        "e|fk|public.charges.charges_user_id_user_id_fkey",
+        "n|con|public.charges.charges_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.charges.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payments"
+      ],
+      "writes": [
+        "s|fk|public.payments.payments_charge_id_charges_id_fkey",
+        "n|fk|public.payments.payments_charge_id_charges_id_fkey",
+        "e|fk|public.payments.payments_charge_id_charges_id_fkey",
+        "n|con|public.payments.payments_charge_id_charges_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|col|public.payments.charge_id",
+        "n|col|public.charges.id",
+        "e|uniqueness|public.charges.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|fk|public.overtime_policies.overtime_policies_created_by_user_id_fkey",
+        "n|fk|public.overtime_policies.overtime_policies_created_by_user_id_fkey",
+        "e|fk|public.overtime_policies.overtime_policies_created_by_user_id_fkey",
+        "n|con|public.overtime_policies.overtime_policies_created_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.overtime_policies.created_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|fk|public.overtime_policies.overtime_policies_plan_id_plans_id_fkey",
+        "n|fk|public.overtime_policies.overtime_policies_plan_id_plans_id_fkey",
+        "e|fk|public.overtime_policies.overtime_policies_plan_id_plans_id_fkey",
+        "n|con|public.overtime_policies.overtime_policies_plan_id_plans_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|tbl|public.plans",
+        "n|sch|public",
+        "n|col|public.overtime_policies.plan_id",
+        "n|col|public.plans.id",
+        "e|uniqueness|public.plans.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|fk|public.overtime_policies.overtime_policies_space_type_id_space_types_id_fkey",
+        "n|fk|public.overtime_policies.overtime_policies_space_type_id_space_types_id_fkey",
+        "e|fk|public.overtime_policies.overtime_policies_space_type_id_space_types_id_fkey",
+        "n|con|public.overtime_policies.overtime_policies_space_type_id_space_types_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|tbl|public.space_types",
+        "n|sch|public",
+        "n|col|public.overtime_policies.space_type_id",
+        "n|col|public.space_types.id",
+        "e|uniqueness|public.space_types.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_sessions"
+      ],
+      "writes": [
+        "s|fk|public.overtime_sessions.overtime_sessions_booking_id_bookings_id_fkey",
+        "n|fk|public.overtime_sessions.overtime_sessions_booking_id_bookings_id_fkey",
+        "e|fk|public.overtime_sessions.overtime_sessions_booking_id_bookings_id_fkey",
+        "n|con|public.overtime_sessions.overtime_sessions_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.booking_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_sessions"
+      ],
+      "writes": [
+        "s|fk|public.overtime_sessions.overtime_sessions_ended_by_user_id_fkey",
+        "n|fk|public.overtime_sessions.overtime_sessions_ended_by_user_id_fkey",
+        "e|fk|public.overtime_sessions.overtime_sessions_ended_by_user_id_fkey",
+        "n|con|public.overtime_sessions.overtime_sessions_ended_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.ended_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_sessions"
+      ],
+      "writes": [
+        "s|fk|public.overtime_sessions.overtime_sessions_guest_id_guests_id_fkey",
+        "n|fk|public.overtime_sessions.overtime_sessions_guest_id_guests_id_fkey",
+        "e|fk|public.overtime_sessions.overtime_sessions_guest_id_guests_id_fkey",
+        "n|con|public.overtime_sessions.overtime_sessions_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_sessions"
+      ],
+      "writes": [
+        "s|fk|public.overtime_sessions.overtime_sessions_user_id_user_id_fkey",
+        "n|fk|public.overtime_sessions.overtime_sessions_user_id_user_id_fkey",
+        "e|fk|public.overtime_sessions.overtime_sessions_user_id_user_id_fkey",
+        "n|con|public.overtime_sessions.overtime_sessions_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_sessions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.overtime_sessions.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payments"
+      ],
+      "writes": [
+        "s|ck|public.payments.payments_one_target_check"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|col|public.payments.subscription_id",
+        "n|col|public.payments.booking_id",
+        "n|col|public.payments.charge_id",
+        "e|col|public.payments.subscription_id",
+        "e|col|public.payments.booking_id"
+      ],
+      "sqlHash": "ea08a46939b06680"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "attendance_corrections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "offline_operations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "charge_adjustments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "charges",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "overtime_policies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "overtime_sessions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "billing_rounding",
+        "values": [
+          "half_up",
+          "up",
+          "down"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "charge_adjustment_kind",
+        "values": [
+          "discount",
+          "waiver",
+          "correction"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "charge_kind",
+        "values": [
+          "overtime",
+          "day_pass",
+          "room_fee"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "offline_operation_kind",
+        "values": [
+          "entry",
+          "exit"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "offline_operation_status",
+        "values": [
+          "applied",
+          "review",
+          "rejected"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "overtime_end_reason",
+        "values": [
+          "exit",
+          "vacated",
+          "staff",
+          "cap"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "overtime_status",
+        "values": [
+          "running",
+          "closed",
+          "review"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "booking_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "field",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "financial_delta_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "attendance_corrections_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "new_value",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "old_value",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "visit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "device_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "kind",
+        "type": "offline_operation_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "received_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "resolution",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "resolved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "resolved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "review_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "staff_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "status",
+        "type": "offline_operation_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "visit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "delta_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "charge_adjustments_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "kind",
+        "type": "charge_adjustment_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "amount_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "approved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "approved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "booking_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "kind",
+        "type": "charge_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "overtime_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "requires_review",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "charge_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "checked_in_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "checked_out_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "original_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "overtime_terms",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "auto_charge_cap_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "grace_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "max_extension_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "notice_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "15",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "plan_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "priority",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "rate_dirham_per_hour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "rounding",
+        "type": "billing_rounding",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'half_up'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "space_type_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "unit_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "amount_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "billable_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "billing_starts_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "booking_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "ended_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "end_reason",
+        "type": "overtime_end_reason",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "scheduled_end_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "status",
+        "type": "overtime_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'running'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "terms",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "unauthorized_since",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "delivered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_visit_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "visit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "received_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_charge_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "charge_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_guest_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "guest_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_booking_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "payments_charge_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "charge_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_booking_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_running_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"status\" = 'running'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_actor_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_booking_id_bookings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_visit_id_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "visit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_device_id_devices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "device_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "devices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_resolved_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "resolved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_staff_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "staff_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_visit_id_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "visit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_actor_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_charge_id_charges_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "charge_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "charges",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_approved_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_booking_id_bookings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_created_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_overtime_session_id_overtime_sessions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "overtime_session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "overtime_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "payments_charge_id_charges_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "charge_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "charges",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_created_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_plan_id_plans_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "plans",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_space_type_id_space_types_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "space_type_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "space_types",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_booking_id_bookings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_ended_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ended_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_idempotency_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_overtime_session_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "overtime_session_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_target_check",
+        "value": "num_nonnulls(\"visit_id\", \"booking_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_field_check",
+        "value": "\"field\" in ('checked_in_at', 'checked_out_at')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attendance_corrections",
+        "name": "attendance_corrections_reason_check",
+        "value": "length(trim(\"reason\")) >= 3",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_one_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "offline_operations",
+        "name": "offline_operations_review_check",
+        "value": "(\"status\" = 'applied') or \"review_reason\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_delta_check",
+        "value": "\"delta_dirham\" <> 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charge_adjustments",
+        "name": "charge_adjustments_kind_sign_check",
+        "value": "\"kind\" = 'correction' or \"delta_dirham\" < 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_amount_check",
+        "value": "\"amount_dirham\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_one_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_approval_check",
+        "value": "(\"approved_at\" is null) = (\"approved_by\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_rate_check",
+        "value": "\"rate_dirham_per_hour\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_unit_check",
+        "value": "\"unit_minutes\" in (1, 5, 15, 30)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_minutes_check",
+        "value": "\"grace_minutes\" >= 0 and \"notice_minutes\" >= 0 and (\"max_extension_minutes\" is null or \"max_extension_minutes\" > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_cap_check",
+        "value": "\"auto_charge_cap_dirham\" is null or \"auto_charge_cap_dirham\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_one_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_end_check",
+        "value": "(\"status\" = 'running') = (\"ended_at\" is null) and (\"ended_at\" is null or \"ended_at\" >= \"scheduled_end_at\") and (\"ended_at\" is null) = (\"end_reason\" is null) and (\"ended_at\" is null) = (\"amount_dirham\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_sessions",
+        "name": "overtime_sessions_billing_check",
+        "value": "\"billing_starts_at\" >= \"scheduled_end_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"payments\",\"payments_one_target_check\"]",
+      "set": {
+        "value": "num_nonnulls(\"subscription_id\", \"booking_id\", \"charge_id\") = 1"
+      }
+    }
+  ]
+}

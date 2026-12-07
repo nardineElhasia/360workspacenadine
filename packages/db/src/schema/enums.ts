@@ -102,15 +102,72 @@ export const notificationType = pgEnum("notification_type", [
 	"reception_alert",
 	"device_approved",
 	"device_revoked",
+	"overtime_started",
+	"overtime_vacate",
+	"overtime_ended",
+	"payment_received",
 ]);
 
-/** Financial capabilities an admin grants to individual receptionists (admins hold all). */
-export const financialPermission = pgEnum("financial_permission", [
+/**
+ * Capabilities an admin grants to individual receptionists (admins hold all): financial
+ * operations and attendance corrections. Formerly `financial_permission`.
+ */
+export const staffPermission = pgEnum("staff_permission", [
 	"payment.read",
 	"payment.record",
 	"payment.installment",
 	"payment.refund",
 	"report.finance",
+	"attendance.correct_entry",
+	"attendance.correct_exit",
+	"attendance.review",
+	"charge.adjust",
+	"charge.waive",
+	"charge.discount",
+	"charge.approve",
+]);
+
+export const overtimeStatus = pgEnum("overtime_status", [
+	"running",
+	"closed",
+	"review",
+]);
+
+export const overtimeEndReason = pgEnum("overtime_end_reason", [
+	"exit",
+	"vacated",
+	"staff",
+	"cap",
+]);
+
+/** How a fractional dirham amount is rounded (1 LYD = 1000 dirhams). */
+export const billingRounding = pgEnum("billing_rounding", [
+	"half_up",
+	"up",
+	"down",
+]);
+
+export const chargeKind = pgEnum("charge_kind", [
+	"overtime",
+	"day_pass",
+	"room_fee",
+]);
+
+export const chargeAdjustmentKind = pgEnum("charge_adjustment_kind", [
+	"discount",
+	"waiver",
+	"correction",
+]);
+
+export const offlineOperationKind = pgEnum("offline_operation_kind", [
+	"entry",
+	"exit",
+]);
+
+export const offlineOperationStatus = pgEnum("offline_operation_status", [
+	"applied",
+	"review",
+	"rejected",
 ]);
 
 /** Shared audit timestamps (timezone-aware). */

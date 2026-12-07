@@ -1,0 +1,30 @@
+---
+title: "Sequence: offline reception queue and synchronisation"
+---
+sequenceDiagram
+    autonumber
+    actor R as Receptionist
+    participant D as Reception device (approved)
+    participant API as Hono API
+    participant DB as PostgreSQL
+    Note over D: Network down: entries and exits are queued<br/>with a client op id (uuid) and occurred_at
+    R->>D: record entry / exit (exit never blocked)
+    Note over D: Network back (or device / server restarted)
+    D->>API: POST /reception/offline/sync (X-Device-Key + staff session)
+    loop each operation, one transaction
+        API->>DB: op id already stored?
+        alt duplicate re-send
+            DB-->>API: first outcome (duplicate: true)
+        else new
+            API->>API: check clock skew, age, open visit, overlaps
+            alt clean
+                API->>DB: apply at occurred_at (exit stops overtime then)
+                API->>DB: offline_operations status applied
+            else doubtful
+                API->>DB: status review + reason
+            end
+        end
+    end
+    API-->>D: results + serverTime
+    R->>API: POST /reception/offline/:id/resolve (attendance.review)
+    API->>DB: apply or reject once (audited)

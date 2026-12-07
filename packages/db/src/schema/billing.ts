@@ -19,6 +19,8 @@ import { user } from "./auth";
 import { bookings } from "./bookings";
 import { plans } from "./catalog";
 import {
+	chargeAdjustmentKind,
+	chargeKind,
 	creditType,
 	ledgerReason,
 	paymentKind,
@@ -26,6 +28,8 @@ import {
 	subscriptionStatus,
 	timestamps,
 } from "./enums";
+import { guests } from "./guests";
+import { overtimeSessions } from "./overtime";
 
 /** Snapshot of the plan at purchase time, so later plan edits never rewrite history. */
 export interface PlanSnapshot {
@@ -102,6 +106,10 @@ export const payments = pgTable(
 		bookingId: uuid("booking_id").references(() => bookings.id, {
 			onDelete: "restrict",
 		}),
+		/** Receivable this payment settles (overtime, day pass, room fee). */
+		chargeId: uuid("charge_id").references(() => charges.id, {
+			onDelete: "restrict",
+		}),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
@@ -124,8 +132,9 @@ export const payments = pgTable(
 		check("payments_amount_check", sql`${table.amountDirham} > 0`),
 		check(
 			"payments_one_target_check",
-			sql`num_nonnulls(${table.subscriptionId}, ${table.bookingId}) = 1`
+			sql`num_nonnulls(${table.subscriptionId}, ${table.bookingId}, ${table.chargeId}) = 1`
 		),
+		index("payments_charge_idx").on(table.chargeId),
 		index("payments_booking_idx").on(table.bookingId),
 		index("payments_subscription_idx").on(table.subscriptionId),
 		index("payments_received_at_idx").on(table.receivedAt),
@@ -177,5 +186,89 @@ export const creditLedger = pgTable(
 			.where(
 				sql`${table.bookingId} is not null and ${table.reason} in ('usage', 'reversal')`
 			),
+	]
+);
+
+/**
+ * Receivables (amount due), separate from money received (payments). The amount is
+ * immutable; discounts, waivers and corrections are linked adjustment rows.
+ */
+export const charges = pgTable(
+	"charges",
+	{
+		amountDirham: integer("amount_dirham").notNull(),
+		approvedAt: timestamp("approved_at", { withTimezone: true }),
+		approvedBy: text("approved_by").references(() => user.id, {
+			onDelete: "restrict",
+		}),
+		bookingId: uuid("booking_id").references(() => bookings.id, {
+			onDelete: "restrict",
+		}),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		createdBy: text("created_by").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		description: text("description").notNull(),
+		guestId: uuid("guest_id").references(() => guests.id, {
+			onDelete: "restrict",
+		}),
+		id: uuid("id").primaryKey().defaultRandom(),
+		kind: chargeKind("kind").notNull(),
+		overtimeSessionId: uuid("overtime_session_id")
+			.unique()
+			.references(() => overtimeSessions.id, { onDelete: "restrict" }),
+		/** Set when an automatic charge hit the review cap; payments wait for approval. */
+		requiresReview: boolean("requires_review").default(false).notNull(),
+		userId: text("user_id").references(() => user.id, {
+			onDelete: "restrict",
+		}),
+	},
+	(table) => [
+		check("charges_amount_check", sql`${table.amountDirham} >= 0`),
+		check(
+			"charges_one_owner_check",
+			sql`num_nonnulls(${table.userId}, ${table.guestId}) = 1`
+		),
+		check(
+			"charges_approval_check",
+			sql`(${table.approvedAt} is null) = (${table.approvedBy} is null)`
+		),
+		index("charges_user_idx").on(table.userId, table.createdAt),
+		index("charges_guest_idx").on(table.guestId, table.createdAt),
+		index("charges_booking_idx").on(table.bookingId),
+	]
+);
+
+/** Append-only changes to a charge's amount due (never edits or deletes). */
+export const chargeAdjustments = pgTable(
+	"charge_adjustments",
+	{
+		actorId: text("actor_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "restrict" }),
+		chargeId: uuid("charge_id")
+			.notNull()
+			.references(() => charges.id, { onDelete: "restrict" }),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		deltaDirham: integer("delta_dirham").notNull(),
+		id: bigint("id", { mode: "number" })
+			.primaryKey()
+			.generatedAlwaysAsIdentity(),
+		/** Makes recomputations (e.g. after an attendance correction) exactly-once. */
+		idempotencyKey: text("idempotency_key").unique(),
+		kind: chargeAdjustmentKind("kind").notNull(),
+		reason: text("reason").notNull(),
+	},
+	(table) => [
+		check("charge_adjustments_delta_check", sql`${table.deltaDirham} <> 0`),
+		check(
+			"charge_adjustments_kind_sign_check",
+			sql`${table.kind} = 'correction' or ${table.deltaDirham} < 0`
+		),
+		index("charge_adjustments_charge_idx").on(table.chargeId),
 	]
 );

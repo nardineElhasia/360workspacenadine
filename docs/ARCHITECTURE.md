@@ -61,18 +61,35 @@ Domain/DB error → HTTP: validation 400 · no session 401 · missing permission
 
 Roles `admin`, `receptionist`, `subscriber` with the permission matrix in `packages/auth/src/permissions.ts` (Better Auth access control). Every route declares the permission it needs. Subscribers with `approval_status <> 'approved'` or `banned` cannot use business endpoints.
 
-Financial permissions (`payment.read`, `payment.record`, `payment.installment`, `payment.refund`, `report.finance`) are data, not role code: admins hold all; a receptionist holds only rows in `staff_permissions`, granted by an admin and read on every request (`lib/financial.ts`), so grants and revocations apply immediately. A payment that settles the balance needs `payment.record`, a smaller one `payment.installment` (decided inside the locked transaction). Without `payment.read`, subscription responses omit payments and amounts. DB triggers allow grants only to receptionists and only by admins, and drop all grants when a receptionist's role changes.
+Staff permissions (`payment.read`, `payment.record`, `payment.installment`, `payment.refund`, `report.finance`, and since Phase 6 `attendance.correct_entry`, `attendance.correct_exit`, `attendance.review`, `charge.adjust`, `charge.waive`, `charge.discount`, `charge.approve`) are data, not role code: admins hold all; a receptionist holds only rows in `staff_permissions`, granted by an admin and read on every request (`lib/financial.ts`), so grants and revocations apply immediately. A payment that settles the balance needs `payment.record`, a smaller one `payment.installment` (decided inside the locked transaction). Without `payment.read`, subscription responses omit payments and amounts. DB triggers allow grants only to receptionists and only by admins, and drop all grants when a receptionist's role changes.
 
-## Subscriber devices (planned API, DB implemented)
+## Subscriber devices (implemented)
 
 The phone creates a non-extractable WebCrypto key pair (ECDSA P-256) and registers the public key (JWK + SHA-256 thumbprint); an admin approves it. Default one active device per person. The key is software-bound: it identifies the browser profile, not hardware (clearing site data or another browser needs re-enrollment); no fingerprinting is used. Revocation is final and takes effect immediately (the DB refuses QR tokens of a non-active device).
 
-## Entry and exit flow (planned API, DB implemented)
+## Entry and exit flow (implemented; tested with a simulator)
 
 1. Approved subscriber's enrolled device signs `POST /api/v1/access/qr`; the server stores the SHA-256 of a 32-byte random token bound to device + session, TTL 30 s.
-2. An access point (entry, exit or bidirectional, in a zone) posts the token with its device key; direction comes from the access point, never from the token.
+2. An access point (entry, exit or bidirectional, in a zone) posts the token with its device key (`X-Device-Key`, stored as SHA-256); direction comes from the access point, never from the token.
 3. One transaction: redeem atomically, re-check eligibility on entry, open/close the visit, append an `access_events` row. Exit is never refused for membership reasons.
 4. Manual fallback by reception (`method = manual`, audited). A door is "opened" only when hardware confirms (`door_confirmed_at`); simulators never confirm.
+5. Building presence (`visits`) is separate from space use (`bookings.status = checked_in`, `checked_in_at`/`checked_out_at`): space check-in requires an open visit; leaving the building completes every booking in use at the exit time.
+
+## Smart overtime billing (implemented, Phase 6)
+
+- Tariffs: `overtime_policies` (rate per hour, unit 1/5/15/30, grace, notice, max extension, auto-charge cap, rounding, priority, optional plan and space type). Resolution: highest priority, then plan+type, plan, type, global. Switch: setting `overtime.enabled`.
+- The resolved terms are frozen in `bookings.overtime_terms` at booking time (trigger: immutable); no tariff → no billing.
+- Jobs (`sweep.bookings`): notice before the end, once per approved end (`dedupe_key` includes `ends_at`); `startOvertime` opens one `overtime_sessions` row per booking still in use at its original end; `watchOvertime` marks unauthorized overstays when the space is needed (vacate notice + reception alert) and closes at the cap (status `review`).
+- Extension: `POST /bookings/:id/extend` moves `ends_at` through the capacity trigger (atomic; `original_ends_at` kept); time past the original end is billed at the frozen rate.
+- Billing stops at exit, check-out, staff vacate, the cap, or an approved offline exit time; `closeOvertime` freezes minutes and amount and creates exactly one `charges` row (unique per session), notifies and audits. Live figures (`GET /me/attendance`, reception occupancy) are computed from server time; no per-second rows.
+
+## Charges and payments
+
+`charges` (overtime, day pass, room fee) hold the immutable amount; `charge_adjustments` (discount, waiver, correction) are append-only compensating entries; `payments` may target a charge. Due = amount + adjustments, paid = payments − refunds; triggers keep paid ≤ due, refunds ≤ paid, adjustments ≥ paid, and refuse payment of a review charge until `charge.approve`.
+
+## Attendance corrections and offline queue
+
+Corrections write `attendance_corrections` (old, new, reason, actor) in the same transaction as the change (triggers refuse any other change of a presence time). Entry and exit corrections need `attendance.correct_entry` / `attendance.correct_exit`; a financial effect is applied as a charge correction only with `charge.adjust`, otherwise it waits (`/reception/attendance/corrections/pending-financial`). The reception device queues operations offline with a client uuid; `POST /reception/offline/sync` (device key + staff session) applies clean operations at `occurred_at` and sends conflicts, clock skew (> `offline.maxClockSkewMinutes`) or age (> `offline.maxAgeHours`) to review (`attendance.review`). Re-sends return the first outcome.
 
 ## Scheduled jobs (implemented)
 

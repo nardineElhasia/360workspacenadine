@@ -1,0 +1,19 @@
+---
+title: "Overtime billing decision flow"
+---
+flowchart TB
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    A["Booking created"] --> T{"Active tariff?<br/>priority, then plan+type,<br/>plan, type, global"}
+    T -- no --> NT["No overtime billing<br/>(booking expires at end)"]:::done
+    T -- yes --> S["Snapshot terms in booking"]:::done
+    S --> N["Notice before end<br/>once per approved end"]:::done
+    N --> EXT{"Extend?"}
+    EXT -- "capacity free, within max and closing" --> E["ends_at later"]:::done
+    EXT -- "space needed" --> U["Unauthorized overstay:<br/>vacate notice + reception alert"]:::done
+    E --> END{"Still inside after<br/>original end?"}
+    N --> END
+    END -- no --> Z["No charge"]:::done
+    END -- yes --> R["Session running<br/>billing from end + grace"]:::done
+    R --> STOP{"Stop"}
+    STOP -- "exit / check-out / vacate / offline exit time" --> C["Charge = units x rate"]:::done
+    STOP -- "cap reached" --> RV["Charge at cap, review"]:::done

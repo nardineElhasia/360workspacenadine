@@ -148,6 +148,22 @@ const settingsSeed: { key: string; value: unknown }[] = [
 	{ key: "retention.guestInactiveMonths", value: 24 },
 	{ key: "jobs.pollSeconds", value: 30 },
 	{ key: "subscription.creditCycleDays", value: 30 },
+	{ key: "booking.checkInEarlyMinutes", value: 15 },
+	{ key: "overtime.enabled", value: true },
+	// Guest prices stay unset until the administrator approves them (never assumed).
+	{
+		key: "guests.policy",
+		value: {
+			allowedSpaceTypeIds: null,
+			allowReentry: true,
+			dayPassPriceDirham: null,
+			roomFeePerHourDirham: null,
+		},
+	},
+	{ key: "charges.blockEntryWhenUnpaid", value: false },
+	{ key: "charges.maxStaffDiscountPercent", value: 0 },
+	{ key: "offline.maxClockSkewMinutes", value: 5 },
+	{ key: "offline.maxAgeHours", value: 48 },
 ];
 
 async function seed() {

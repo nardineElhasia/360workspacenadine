@@ -16,7 +16,12 @@ Targets: OWASP ASVS / Top 10 practices (not a certification claim).
 | Security headers | Hono `secureHeaders` (nosniff, frame SAMEORIGIN, etc.) on all responses; CSP/HSTS tuning in Phase 9 |
 | QR replay | Single-use hashed tokens, 30 s TTL, bound to an active subscriber device and session; replay, expiry and revoked devices refused by trigger (DB-tested) |
 | Subscriber devices | WebCrypto public keys (software-bound, not hardware-attested); no fingerprinting; limit 1 by default; immediate revocation (DB-tested; API Phase 6) |
-| Device authentication | Hashed API keys in `devices` (Phase 6) |
+| Device authentication | `X-Device-Key` (32 random bytes) stored as SHA-256 in `devices`; shown once; rotate and revoke (audited); `last_seen_at` heartbeat. Offline uploads need the device key **and** a staff session; only `reception_scanner` devices may upload |
+| Subscriber QR | ECDSA P-256 signature by the enrolled, admin-approved device over `360qr:<device>:<timestamp>` (±60 s, strictly increasing); token single-use, 30 s, stored as SHA-256, bound to device and session; redemption is one atomic UPDATE (concurrent scans: one wins) |
+| Hardware honesty | Simulators are labelled and refused on door confirmation; access decision ≠ door opened; no real hardware has been tested |
+| Overtime and money | Server time only (client clocks ignored); tariff frozen at booking; charges immutable, adjustments append-only; paid ≤ due; refunds ≤ paid; review charges need `charge.approve`; discounts need `charge.discount` and stay under `charges.maxStaffDiscountPercent` for receptionists |
+| Attendance corrections | Separate grants for entry, exit, review and financial effect; reason mandatory; old/new values kept; direct edits refused by triggers; all audited |
+| Subscriber data | `/me/charges`, `/me/attendance` return own rows only (others → 404); occupancy hides overtime amounts without `payment.read` |
 | Privilege escalation | Receptionist cannot create admins, set roles or approve; staff-created subscribers stay pending; users cannot self-approve via `/update-user` (tested) |
 | Sessions | Ban revokes sessions (tested: next request 401); QR tokens die with their session |
 | Business-rule bypass | Lifecycle, ownership, ledger-bound and capacity rules enforced by DB triggers/constraints, not only services |

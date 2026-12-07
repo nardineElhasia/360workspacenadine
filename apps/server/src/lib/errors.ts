@@ -51,9 +51,18 @@ interface PgLikeError {
 }
 
 const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
+	attendance_correction_required: [
+		"CONFLICT",
+		"Presence times change only through an attendance correction",
+	],
+	attendance_times_order: ["CONFLICT", "Check-out cannot be before check-in"],
 	bookings_capacity: [
 		"BOOKING_CAPACITY",
 		"This space is full for the requested time",
+	],
+	bookings_immutable_owner: [
+		"CONFLICT",
+		"Owner, payer and overtime terms of a booking cannot change",
 	],
 	bookings_no_guest_overlap: [
 		"BOOKING_OVERLAP",
@@ -64,8 +73,40 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 		"You already have a booking at that time",
 	],
 	bookings_space_active: ["CONFLICT", "This space is not bookable"],
+	bookings_status_transition: [
+		"CONFLICT",
+		"This booking change is not allowed",
+	],
+	charge_adjustments_bound: [
+		"CONFLICT",
+		"The adjustment would leave less due than already paid; refund first",
+	],
+	charge_adjustments_idempotency_key_key: [
+		"CONFLICT",
+		"This adjustment was already recorded",
+	],
+	charges_immutable: [
+		"CONFLICT",
+		"Charges cannot change; record an adjustment instead",
+	],
 	credit_ledger_balance: ["INSUFFICIENT_CREDIT", "Not enough credit left"],
 	guests_phone_live_idx: ["CONFLICT", "A guest with this phone already exists"],
+	offline_operations_immutable: [
+		"CONFLICT",
+		"This offline operation was already resolved",
+	],
+	overtime_sessions_immutable: [
+		"CONFLICT",
+		"A finished overtime session changes only through a correction",
+	],
+	payments_charge_bound: [
+		"CONFLICT",
+		"The amount is outside the balance of the charge",
+	],
+	payments_charge_review: [
+		"CONFLICT",
+		"This charge awaits review before it can be paid",
+	],
 	plans_code_key: ["CONFLICT", "A plan with this code already exists"],
 	spaces_capacity_below_bookings: [
 		"CONFLICT",
@@ -91,6 +132,10 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 	subscriptions_status_transition: [
 		"CONFLICT",
 		"This status change is not allowed",
+	],
+	visits_immutable: [
+		"CONFLICT",
+		"Visit history changes only through an attendance correction",
 	],
 };
 

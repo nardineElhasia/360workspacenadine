@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1f025e32-0f80-41e2-86dd-3196817b97d8",
+  "prevIds": [
+    "150556eb-d68d-4137-86cd-543e598a9672"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "financial_permission"
+      ],
+      "writes": [
+        "s|enum|public.financial_permission",
+        "n|enum|public.financial_permission",
+        "n|type|public.financial_permission",
+        "s|enum|public.staff_permission",
+        "n|enum|public.staff_permission",
+        "n|type|public.staff_permission"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_type"
+      ],
+      "writes": [
+        "s|enum|public.notification_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "staff_permission"
+      ],
+      "writes": [
+        "s|enum|public.staff_permission"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "enums\u0000[\"public\",\"financial_permission\"]",
+      "set": {
+        "name": "staff_permission"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"notification_type\"]",
+      "set": {
+        "values": [
+          "account_approved",
+          "account_rejected",
+          "booking_confirmed",
+          "booking_cancelled",
+          "booking_expiring",
+          "booking_expired",
+          "subscription_expiring",
+          "subscription_expired",
+          "credits_low",
+          "reception_alert",
+          "device_approved",
+          "device_revoked",
+          "overtime_started",
+          "overtime_vacate",
+          "overtime_ended",
+          "payment_received"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"staff_permission\"]",
+      "set": {
+        "values": [
+          "payment.read",
+          "payment.record",
+          "payment.installment",
+          "payment.refund",
+          "report.finance",
+          "attendance.correct_entry",
+          "attendance.correct_exit",
+          "attendance.review",
+          "charge.adjust",
+          "charge.waive",
+          "charge.discount",
+          "charge.approve"
+        ]
+      }
+    }
+  ]
+}

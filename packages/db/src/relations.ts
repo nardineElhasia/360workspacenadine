@@ -7,13 +7,21 @@ import {
 	subscriberDevices,
 	visits,
 } from "./schema/access";
+import { attendanceCorrections, offlineOperations } from "./schema/attendance";
 import { account, session, user, verification } from "./schema/auth";
-import { creditLedger, payments, subscriptions } from "./schema/billing";
+import {
+	chargeAdjustments,
+	charges,
+	creditLedger,
+	payments,
+	subscriptions,
+} from "./schema/billing";
 import { bookings } from "./schema/bookings";
 import { planCredits, plans, spaces, spaceTypes } from "./schema/catalog";
 import { guests } from "./schema/guests";
 import { jobs } from "./schema/jobs";
 import { accessPoints, locations } from "./schema/locations";
+import { overtimePolicies, overtimeSessions } from "./schema/overtime";
 import {
 	auditLogs,
 	notifications,
@@ -25,14 +33,20 @@ export const tables = {
 	accessEvents,
 	accessPoints,
 	account,
+	attendanceCorrections,
 	auditLogs,
 	bookings,
+	chargeAdjustments,
+	charges,
 	creditLedger,
 	devices,
 	guests,
 	jobs,
 	locations,
 	notifications,
+	offlineOperations,
+	overtimePolicies,
+	overtimeSessions,
 	payments,
 	planCredits,
 	plans,

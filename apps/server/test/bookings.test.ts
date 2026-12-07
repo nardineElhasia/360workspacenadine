@@ -1,7 +1,11 @@
 import { createAuth } from "@360workspacenadine/auth";
 import type { Database } from "@360workspacenadine/db";
 import { user } from "@360workspacenadine/db/schema/auth";
-import { creditLedger, payments } from "@360workspacenadine/db/schema/billing";
+import {
+	charges,
+	creditLedger,
+	payments,
+} from "@360workspacenadine/db/schema/billing";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
 import { resetTestDatabase } from "@360workspacenadine/db/testing";
 import { and, eq, sql } from "drizzle-orm";
@@ -479,6 +483,27 @@ describe("reception and walk-in guests", () => {
 			payment: { amountDirham: 50_000, method: "cash" },
 			spaceId: desk,
 		};
+		// No price is assumed: until the administrator sets one, guest bookings are refused.
+		const unpriced = await call(
+			"/reception/bookings",
+			receptionist,
+			"POST",
+			dayPass
+		);
+		expect(unpriced.status).toBe(409);
+		expect(
+			(
+				await call("/admin/settings", admin, "PATCH", {
+					"guests.policy": {
+						allowedSpaceTypeIds: null,
+						allowReentry: true,
+						// Test value only; the real price is the administrator's decision.
+						dayPassPriceDirham: 50_000,
+						roomFeePerHourDirham: null,
+					},
+				})
+			).status
+		).toBe(200);
 		expect(
 			(await call("/reception/bookings", receptionist, "POST", dayPass)).status
 		).toBe(403);
@@ -491,10 +516,11 @@ describe("reception and walk-in guests", () => {
 			await call("/reception/bookings", receptionist, "POST", dayPass)
 		);
 		const [paid] = await db
-			.select()
+			.select({ amount: payments.amountDirham, due: charges.amountDirham })
 			.from(payments)
-			.where(eq(payments.bookingId, booking.id));
-		expect(paid?.amountDirham).toBe(50_000);
+			.innerJoin(charges, eq(charges.id, payments.chargeId))
+			.where(eq(charges.bookingId, booking.id));
+		expect(paid).toEqual({ amount: 50_000, due: 50_000 });
 		const again = await call("/reception/bookings", receptionist, "POST", {
 			...dayPass,
 			payment: undefined,

@@ -63,11 +63,15 @@ erDiagram
   }
   bookings {
   }
+  overtime_policies {
+  }
   locations {
   }
   subscriptions {
   }
   spaces ||--o{ bookings : "space_id, space_type_id"
+  plans |o--o{ overtime_policies : "plan_id"
+  space_types |o--o{ overtime_policies : "space_type_id"
   plans ||--o{ plan_credits : "plan_id"
   locations |o--o{ spaces : "location_id"
   space_types ||--o{ spaces : "space_type_id"

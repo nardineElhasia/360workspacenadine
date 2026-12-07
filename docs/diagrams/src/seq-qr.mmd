@@ -1,0 +1,27 @@
+---
+title: "Sequence: dynamic QR entry (signed device key, single-use token)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber phone
+    participant API as Hono API
+    participant DB as PostgreSQL
+    participant SC as Scanner / door / simulator
+    S->>API: POST /access/qr {deviceId, timestamp, ECDSA signature}
+    API->>DB: device active and owned? timestamp within 60 s and newer?
+    API->>DB: store SHA-256(token), session, device, expires (30 s)
+    API-->>S: token, expiresAt, serverTime
+    S-->>SC: shows QR
+    SC->>API: POST /access/scan {token, direction} (X-Device-Key)
+    API->>DB: UPDATE qr_tokens SET redeemed_at WHERE unused, unexpired, device active
+    alt redeemed (exactly one of concurrent scans)
+        API->>DB: entry rules (account, subscription, unpaid policy) / exit
+        API->>DB: access_event granted + visit
+    else refused
+        API->>DB: access_event denied (expired, used, revoked, invalid)
+    end
+    API-->>SC: decision
+    opt real hardware only
+        SC->>API: POST /access/events/:id/door-confirmed
+        Note over SC,API: A simulator is refused (409): decision is not door opening
+    end

@@ -79,6 +79,10 @@ erDiagram
   }
   guests {
   }
+  attendance_corrections {
+  }
+  offline_operations {
+  }
   session {
   }
   bookings {
@@ -91,8 +95,11 @@ erDiagram
   guests |o--o{ access_events : "guest_id"
   qr_tokens |o--o{ access_events : "qr_token_id"
   visits |o--o{ access_events : "visit_id"
+  visits |o--o{ attendance_corrections : "visit_id"
   access_points |o--o{ devices : "access_point_id"
   user |o--o{ devices : "created_by"
+  devices ||--o{ offline_operations : "device_id"
+  visits |o--o{ offline_operations : "visit_id"
   devices |o--o{ qr_tokens : "redeemed_device_id"
   session |o--o{ qr_tokens : "session_id"
   subscriber_devices ||--o{ qr_tokens : "user_id, subscriber_device_id"

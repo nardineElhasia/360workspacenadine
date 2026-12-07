@@ -1,5 +1,7 @@
 import { user } from "@360workspacenadine/db/schema/auth";
 import {
+	chargeAdjustments,
+	charges,
 	creditLedger,
 	payments,
 	subscriptions,
@@ -31,6 +33,9 @@ import {
 	writeAudit,
 } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
+import { financialForbidden, type StaffPermission } from "../../lib/financial";
+import { resolveOvertimeTerms } from "../../lib/overtime";
+import { guestPolicy, setting } from "../../lib/settings";
 import {
 	type BusinessClock,
 	businessClock,
@@ -43,6 +48,10 @@ import {
 export interface Actor {
 	id: string;
 	ipAddress: string | null;
+	/** Admins are not bound by the receptionist discount limit. */
+	isAdmin?: boolean;
+	/** Staff permissions held (admins: all); needed for guest payments and discounts. */
+	permissions?: ReadonlySet<StaffPermission>;
 	/** Staff acting with booking:*-any (reception rules), or the owner acting for themself. */
 	staff: boolean;
 }
@@ -65,6 +74,92 @@ type Booking = typeof bookings.$inferSelect;
 const rule = (message: string) => new AppError(400, "BOOKING_RULE", message);
 const conflict = (code: "BOOKING_LIMIT" | "CONFLICT", message: string) =>
 	new AppError(409, code, message);
+
+/**
+ * The guest's receivable at the administrator's price (day pass for daily spaces, hourly
+ * room fee for slot spaces). Optional discount (`charge.discount`, bounded by
+ * `charges.maxStaffDiscountPercent` for receptionists) and payment (`payment.record` when it
+ * settles the amount due, `payment.installment` otherwise) in the same transaction.
+ */
+async function guestCharge(
+	tx: Transaction,
+	booking: Booking,
+	type: SpaceType,
+	input: CreateInput,
+	actor: Actor
+) {
+	const policy = await guestPolicy(tx);
+	const minutes =
+		(booking.endsAt.getTime() - booking.startsAt.getTime()) / MINUTE_MS;
+	const fee = policy.roomFeePerHourDirham;
+	let price = policy.dayPassPriceDirham;
+	if (type.bookingMode !== "daily") {
+		price = fee === null ? null : Math.round((minutes * fee) / 60);
+	}
+	if (price === null) {
+		throw conflict(
+			"CONFLICT",
+			"The guest price for this space type is not configured by the administrator"
+		);
+	}
+	const held = actor.permissions ?? new Set<StaffPermission>();
+	const [charge] = await tx
+		.insert(charges)
+		.values({
+			amountDirham: price,
+			bookingId: booking.id,
+			createdBy: actor.id,
+			description:
+				type.bookingMode === "daily"
+					? "Guest day pass"
+					: `Guest room ${minutes} min`,
+			guestId: booking.guestId,
+			kind: type.bookingMode === "daily" ? "day_pass" : "room_fee",
+		})
+		.returning({ id: charges.id });
+	const discount = input.discountDirham ?? 0;
+	if (discount > 0) {
+		if (!held.has("charge.discount")) {
+			throw financialForbidden();
+		}
+		const limit = await setting<number | null>(
+			tx,
+			"charges.maxStaffDiscountPercent",
+			null
+		);
+		if (!actor.isAdmin && limit !== null && discount * 100 > price * limit) {
+			throw conflict(
+				"CONFLICT",
+				`Discounts are limited to ${limit}% of the price`
+			);
+		}
+		await tx.insert(chargeAdjustments).values({
+			actorId: actor.id,
+			chargeId: charge?.id ?? "",
+			deltaDirham: -discount,
+			kind: "discount",
+			reason: "discount at booking",
+		});
+	}
+	if (input.payment) {
+		const due = price - discount;
+		const needed =
+			input.payment.amountDirham === due
+				? "payment.record"
+				: "payment.installment";
+		if (!held.has(needed)) {
+			throw financialForbidden();
+		}
+		await tx.insert(payments).values({
+			amountDirham: input.payment.amountDirham,
+			chargeId: charge?.id,
+			method: input.payment.method,
+			note: "guest booking",
+			receivedBy: actor.id,
+			reference: input.payment.reference,
+		});
+	}
+}
 
 /** Turns the request into a period that follows the space type's schedule and opening hours. */
 export function resolvePeriod(
@@ -210,12 +305,24 @@ async function memberRules(
 			maxAdvanceDays === null
 				? typeAdvanceDays
 				: Math.min(typeAdvanceDays, maxAdvanceDays),
+		planId: subscription.planId as string | null,
 		subscriptionId: subscription.id as string | null,
 	};
 }
 
 /** A guest booking has no subscription; the guest record must be live (not merged or anonymized). */
-async function requireLiveGuest(tx: Transaction, guestId: string | undefined) {
+async function requireLiveGuest(
+	tx: Transaction,
+	guestId: string | undefined,
+	spaceTypeId: string
+) {
+	const policy = await guestPolicy(tx);
+	if (
+		policy.allowedSpaceTypeIds &&
+		!policy.allowedSpaceTypeIds.includes(spaceTypeId)
+	) {
+		throw conflict("CONFLICT", "Guests cannot book this type of space");
+	}
 	const [guest] = await tx
 		.select({ id: guests.id })
 		.from(guests)
@@ -233,6 +340,8 @@ async function requireLiveGuest(tx: Transaction, guestId: string | undefined) {
 }
 
 interface CreateInput extends PeriodInput {
+	/** Reduction of the guest price; needs `charge.discount` (and the staff discount limit). */
+	discountDirham?: number;
 	guestId?: string;
 	payment?: GuestPayment;
 	rescheduledFromId?: string;
@@ -261,11 +370,12 @@ async function createInTransaction(
 	if (beyond(type.maxAdvanceDays)) {
 		throw rule(`Bookings open ${type.maxAdvanceDays} days in advance`);
 	}
-	const { advanceDays, subscriptionId } = input.userId
+	const { advanceDays, planId, subscriptionId } = input.userId
 		? await memberRules(tx, input.userId, period, type.maxAdvanceDays)
 		: {
 				advanceDays: type.maxAdvanceDays,
-				subscriptionId: await requireLiveGuest(tx, input.guestId),
+				planId: null,
+				subscriptionId: await requireLiveGuest(tx, input.guestId, type.id),
 			};
 	if (beyond(advanceDays)) {
 		throw rule(`Bookings open ${advanceDays} days in advance`);
@@ -276,6 +386,10 @@ async function createInTransaction(
 			createdBy: actor.id,
 			endsAt: period.endsAt,
 			guestId: input.guestId,
+			overtimeTerms: await resolveOvertimeTerms(tx, {
+				planId,
+				spaceTypeId: type.id,
+			}),
 			rescheduledFromId: input.rescheduledFromId,
 			source: actor.staff ? "reception" : "self",
 			spaceId: space.id,
@@ -300,15 +414,8 @@ async function createInTransaction(
 			subscriptionId,
 		});
 	}
-	if (input.payment) {
-		await tx.insert(payments).values({
-			amountDirham: input.payment.amountDirham,
-			bookingId: booking.id,
-			method: input.payment.method,
-			note: "day pass",
-			receivedBy: actor.id,
-			reference: input.payment.reference,
-		});
+	if (input.guestId) {
+		await guestCharge(tx, booking, type, input, actor);
 	}
 	if (input.userId) {
 		await notify(tx, input.userId, "booking_confirmed", {
@@ -323,6 +430,7 @@ async function createInTransaction(
 			action: "booking.create",
 			actorId: actor.id,
 			data: {
+				discountDirham: input.discountDirham,
 				guestId: input.guestId,
 				payment: input.payment,
 				userId: input.userId,

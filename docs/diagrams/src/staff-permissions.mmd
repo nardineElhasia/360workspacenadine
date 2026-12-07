@@ -1,0 +1,13 @@
+---
+title: "Staff permissions (granted per receptionist by an administrator)"
+---
+flowchart TB
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef role fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+    ADM["Administrator<br/>holds every permission"]:::role -->|PUT / DELETE<br/>/admin/staff/:id/permissions/:p<br/>audited, immediate| SP[("staff_permissions")]
+    REC["Receptionist<br/>none by default"]:::role --- SP
+    SP --> PAYG["Payments<br/>payment.read · payment.record<br/>payment.installment · payment.refund<br/>report.finance"]:::done
+    SP --> ATT["Attendance<br/>attendance.correct_entry<br/>attendance.correct_exit<br/>attendance.review"]:::done
+    SP --> CHG["Charges<br/>charge.adjust · charge.waive<br/>charge.discount · charge.approve"]:::done
+    NOTE["Read from the database on every request.<br/>Only admins grant; grantees must be receptionists;<br/>a role change drops all grants (triggers)."]
+    SP --- NOTE

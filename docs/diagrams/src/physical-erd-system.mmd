@@ -11,6 +11,7 @@ erDiagram
     notification_type type
     text user_id FK
     text dedupe_key UK "null"
+    timestamptz delivered_at "null"
   }
   audit_logs {
     text action
@@ -47,7 +48,7 @@ erDiagram
   staff_permissions {
     timestamptz granted_at
     text granted_by FK
-    financial_permission permission PK
+    staff_permission permission PK
     text user_id PK, FK
   }
   user {

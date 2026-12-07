@@ -2,19 +2,20 @@
 title: "Booking states (enforced by bookings_transition_guard)"
 ---
 stateDiagram-v2
-    [*] --> confirmed: created by subscriber or reception
-    confirmed --> checked_in: entry linked to the booking
+    [*] --> confirmed: created (overtime tariff frozen in overtime_terms)
+    confirmed --> checked_in: space check-in (inside the building, from start - 15 min)
     confirmed --> cancelled: before deadline (credit restored) or after (policy)
-    confirmed --> no_show: start + grace passed without entry (job, credit forfeited)
-    checked_in --> completed: exit before the end
-    checked_in --> expired: end reached while inside (job, after 15-min alert)
+    confirmed --> no_show: slot start + grace / daily end passed (job)
+    checked_in --> checked_in: paid extension (ends_at later, capacity re-checked)
+    checked_in --> completed: check-out, building exit, staff vacate (overtime closed)
+    checked_in --> expired: end reached, no overtime tariff (job)
     cancelled --> [*]
     no_show --> [*]
     completed --> [*]
     expired --> [*]
-    note right of confirmed
-        confirmed and checked_in hold capacity.
-        Rescheduling cancels and creates a new
-        booking with rescheduled_from_id.
-        Owner and payer never change.
+    note right of checked_in
+        With a tariff, a booking past its end stays
+        checked_in and an overtime session bills it.
+        original_ends_at is set once; presence times
+        change only through attendance corrections.
     end note

@@ -1,0 +1,59 @@
+---
+title: "Physical ERD: Overtime tariffs and sessions (generated from PostgreSQL)"
+---
+erDiagram
+
+  overtime_policies {
+    int4 auto_charge_cap_dirham "null"
+    text created_by FK "null"
+    int4 grace_minutes
+    uuid id PK
+    bool is_active
+    int4 max_extension_minutes "null"
+    text name
+    int4 notice_minutes
+    uuid plan_id FK "null"
+    int4 priority
+    int4 rate_dirham_per_hour
+    billing_rounding rounding
+    uuid space_type_id FK "null"
+    int4 unit_minutes
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  overtime_sessions {
+    int4 amount_dirham "null"
+    int4 billable_minutes "null"
+    timestamptz billing_starts_at
+    uuid booking_id FK
+    timestamptz ended_at "null"
+    text ended_by FK "null"
+    overtime_end_reason end_reason "null"
+    uuid guest_id FK "null"
+    uuid id PK
+    timestamptz scheduled_end_at
+    timestamptz started_at
+    overtime_status status
+    jsonb terms
+    timestamptz unauthorized_since "null"
+    text user_id FK "null"
+  }
+  charges {
+  }
+  user {
+  }
+  plans {
+  }
+  space_types {
+  }
+  bookings {
+  }
+  guests {
+  }
+  overtime_sessions |o--o| charges : "overtime_session_id"
+  user |o--o{ overtime_policies : "created_by"
+  plans |o--o{ overtime_policies : "plan_id"
+  space_types |o--o{ overtime_policies : "space_type_id"
+  bookings ||--o{ overtime_sessions : "booking_id"
+  user |o--o{ overtime_sessions : "ended_by / user_id"
+  guests |o--o{ overtime_sessions : "guest_id"

@@ -33,6 +33,10 @@ const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 		],
 		title: "Access control",
 	},
+	attendance: {
+		tables: ["attendance_corrections", "offline_operations"],
+		title: "Attendance corrections and offline queue",
+	},
 	auth: {
 		tables: ["user", "session", "account", "verification"],
 		title: "Authentication",
@@ -46,10 +50,18 @@ const DOMAINS: Record<string, { tables: string[]; title: string }> = {
 		tables: ["plans", "plan_credits", "space_types", "spaces"],
 		title: "Catalog",
 	},
+	charges: {
+		tables: ["charges", "charge_adjustments"],
+		title: "Charges and adjustments",
+	},
 	guests: { tables: ["guests"], title: "Guests (walk-ins)" },
 	locations: {
 		tables: ["locations", "access_points"],
 		title: "Locations and access points",
+	},
+	overtime: {
+		tables: ["overtime_policies", "overtime_sessions"],
+		title: "Overtime tariffs and sessions",
 	},
 	system: {
 		tables: [

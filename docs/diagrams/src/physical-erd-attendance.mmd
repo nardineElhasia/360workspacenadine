@@ -1,0 +1,50 @@
+---
+title: "Physical ERD: Attendance corrections and offline queue (generated from PostgreSQL)"
+---
+erDiagram
+
+  attendance_corrections {
+    text actor_id FK
+    uuid booking_id FK "null"
+    timestamptz created_at
+    text field
+    int4 financial_delta_dirham "null"
+    int8 id PK
+    timestamptz new_value
+    timestamptz old_value "null"
+    text reason
+    uuid visit_id FK "null"
+  }
+  offline_operations {
+    uuid device_id FK
+    uuid guest_id FK "null"
+    uuid id PK
+    offline_operation_kind kind
+    timestamptz occurred_at
+    timestamptz received_at
+    text resolution "null"
+    timestamptz resolved_at "null"
+    text resolved_by FK "null"
+    text review_reason "null"
+    text staff_id FK
+    offline_operation_status status
+    text user_id FK "null"
+    uuid visit_id FK "null"
+  }
+  user {
+  }
+  bookings {
+  }
+  visits {
+  }
+  devices {
+  }
+  guests {
+  }
+  user ||--o{ attendance_corrections : "actor_id"
+  bookings |o--o{ attendance_corrections : "booking_id"
+  visits |o--o{ attendance_corrections : "visit_id"
+  devices ||--o{ offline_operations : "device_id"
+  guests |o--o{ offline_operations : "guest_id"
+  user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
+  visits |o--o{ offline_operations : "visit_id"

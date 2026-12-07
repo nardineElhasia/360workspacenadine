@@ -14,7 +14,8 @@ flowchart LR
         REC["Receptionist"]:::person
         ADM["Administrator"]:::person
     end
-    HW["Door / turnstile controllers<br/>hardware-dependent"]:::hw
+    HW["Door / turnstile controllers<br/>hardware-dependent, not verified"]:::hw
+    RD["Reception device<br/>offline queue (op id)"]:::partial
     SIM["Access simulator<br/>labelled, no real door"]:::planned
 
     subgraph WEB["apps/web : Next.js"]
@@ -26,19 +27,21 @@ flowchart LR
         MW["Middleware: headers, CORS,<br/>body limit, rate limit, session,<br/>permission guard"]:::done
         BA["Better Auth /api/auth<br/>admin plugin, roles"]:::done
         USERS["users + health"]:::done
-        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps"]:::done
-        SUBS["subscriptions, payments,<br/>credits, renewals"]:::planned
-        BOOK["spaces, bookings,<br/>guests, cancellations"]:::planned
-        ACC["access: devices, QR,<br/>entry / exit, occupancy"]:::planned
-        REP["notifications API,<br/>reports, settings"]:::planned
+        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps,<br/>overtime notice / start / watch"]:::done
+        SUBS["plans, subscriptions, payments,<br/>credits, renewals, staff permissions"]:::done
+        BOOK["spaces, bookings, guests,<br/>check-in/out, extension"]:::done
+        ACC["access: devices, signed QR,<br/>entry / exit, occupancy, offline sync"]:::done
+        OT["overtime tariffs, sessions,<br/>charges, corrections"]:::done
+        REP["notifications, settings,<br/>finance + overtime reports"]:::done
     end
 
-    PG[("PostgreSQL 18<br/>24 tables, triggers,<br/>exclusion constraints")]:::store
+    PG[("PostgreSQL 18<br/>31 tables, triggers,<br/>exclusion constraints")]:::store
 
     SUB & REC & ADM -->|HTTPS| WEB
     WEB -->|JSON + session cookie| MW
     SIM -.->|device API key| MW
+    RD -.->|device key + staff session| MW
     HW -.->|device API key| MW
-    MW --> BA & USERS & SUBS & BOOK & ACC & REP
-    BA & USERS & SUBS & BOOK & ACC & REP -->|Drizzle transactions| PG
+    MW --> BA & USERS & SUBS & BOOK & ACC & OT & REP
+    BA & USERS & SUBS & BOOK & ACC & OT & REP -->|Drizzle transactions| PG
     JOBS -->|claim SKIP LOCKED| PG

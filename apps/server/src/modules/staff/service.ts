@@ -5,7 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { AppDeps } from "../../context";
 import { type Executor, withTransaction, writeAudit } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
-import type { FinancialPermission } from "../../lib/financial";
+import type { StaffPermission } from "../../lib/financial";
 
 async function requireReceptionist(executor: Executor, userId: string) {
 	const [row] = await executor
@@ -42,7 +42,7 @@ export async function setStaffPermission(
 	{ db }: AppDeps,
 	input: {
 		granted: boolean;
-		permission: FinancialPermission;
+		permission: StaffPermission;
 		userId: string;
 	},
 	actor: { id: string; ipAddress: string | null }

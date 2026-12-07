@@ -32,6 +32,7 @@ erDiagram
     text reference "null"
     uuid subscription_id FK "null"
     uuid booking_id FK "null"
+    uuid charge_id FK "null"
   }
   credit_ledger {
     text actor_id FK "null"
@@ -50,6 +51,8 @@ erDiagram
   }
   user {
   }
+  charges {
+  }
   plans {
   }
   subscriptions |o--o{ bookings : "subscription_id, user_id"
@@ -57,6 +60,7 @@ erDiagram
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
   subscriptions ||--o{ credit_ledger : "subscription_id"
   bookings |o--o{ payments : "booking_id"
+  charges |o--o{ payments : "charge_id"
   user ||--o{ payments : "received_by"
   subscriptions |o--o{ payments : "subscription_id"
   user ||--o{ subscriptions : "created_by / user_id"
