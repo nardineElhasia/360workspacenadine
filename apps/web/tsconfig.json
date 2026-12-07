@@ -21,7 +21,10 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@360workspacenadine/ui/*": ["../../packages/ui/src/*"]
+      "@360workspacenadine/ui/*": ["../../packages/ui/src/*"],
+      "@360workspacenadine/auth/sign-up-schema": [
+        "../../packages/auth/src/sign-up-schema.ts"
+      ]
     }
   },
   "include": [
@@ -29,7 +32,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next/dev/dev/types/**/*.ts"
   ],
   "exclude": ["./node_modules"]
 }
