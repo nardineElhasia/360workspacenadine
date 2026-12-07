@@ -31,6 +31,15 @@ export const ledgerReason = pgEnum("ledger_reason", [
 	"usage",
 	"adjustment",
 	"reversal",
+	"expiration",
+	"rollover",
+]);
+
+/** What happens to unused credits when a subscription is renewed. */
+export const creditRollover = pgEnum("credit_rollover", [
+	"none",
+	"limited",
+	"full",
 ]);
 
 export const bookingMode = pgEnum("booking_mode", ["daily", "slot"]);
@@ -53,7 +62,32 @@ export const deviceKind = pgEnum("device_kind", [
 	"simulator",
 ]);
 
-export const accessMethod = pgEnum("access_method", ["qr", "manual"]);
+export const accessMethod = pgEnum("access_method", ["qr", "manual", "system"]);
+
+export const accessDirection = pgEnum("access_direction", ["entry", "exit"]);
+
+export const accessPointMode = pgEnum("access_point_mode", [
+	"entry",
+	"exit",
+	"bidirectional",
+]);
+
+export const accessResult = pgEnum("access_result", ["granted", "denied"]);
+
+export const locationKind = pgEnum("location_kind", ["site", "floor", "zone"]);
+
+export const subscriberDeviceStatus = pgEnum("subscriber_device_status", [
+	"pending",
+	"active",
+	"revoked",
+]);
+
+export const jobStatus = pgEnum("job_status", [
+	"queued",
+	"running",
+	"succeeded",
+	"dead",
+]);
 
 export const notificationType = pgEnum("notification_type", [
 	"account_approved",
@@ -66,6 +100,8 @@ export const notificationType = pgEnum("notification_type", [
 	"subscription_expired",
 	"credits_low",
 	"reception_alert",
+	"device_approved",
+	"device_revoked",
 ]);
 
 /** Shared audit timestamps (timezone-aware). */

@@ -11,6 +11,7 @@ import { plans } from "../src/schema/catalog";
 import {
 	createSpace,
 	createSpaceType,
+	createSubscriberDevice,
 	createUser,
 	pgError,
 	resetTestDatabase,
@@ -420,12 +421,14 @@ describe("subscriptions and credits", () => {
 
 describe("access control data", () => {
 	const issueToken = async (userId: string, ttlSeconds: number) => {
+		const subscriberDeviceId = await createSubscriberDevice(db, userId);
 		const token = randomBytes(32).toString("base64url");
 		const tokenHash = createHash("sha256").update(token).digest("hex");
 		const issuedAt = new Date(Date.now() - 1000);
 		await db.insert(qrTokens).values({
 			expiresAt: new Date(issuedAt.getTime() + ttlSeconds * 1000),
 			issuedAt,
+			subscriberDeviceId,
 			tokenHash,
 			userId,
 		});

@@ -1,0 +1,23 @@
+---
+title: "Cancellation and credit restoration (DB rules implemented, API planned for Phase 5)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber or staff
+    participant API as Hono API (bookings service)
+    participant DB as PostgreSQL
+
+    S->>API: DELETE /bookings/{id}
+    API->>DB: BEGIN, SELECT booking + space type FOR UPDATE
+    API->>API: Before deadline? (space_types.cancellation_deadline_minutes)
+    API->>DB: UPDATE booking status cancelled
+    alt Before deadline, or late_cancellation_restores_credit, or audited admin exception
+        API->>DB: INSERT credit_ledger reversal (+consumed, booking_id)
+        Note over DB: Restoration is capped by what this booking consumed, at most once (unique), and only on a live subscription
+    else Late cancellation (default policy)
+        Note over API: Credit forfeited, original usage row untouched
+    end
+    API->>DB: Notification + audit, COMMIT (all or nothing)
+    API-->>S: 200
+    Note over API: Reschedule = cancel + new booking (rescheduled_from_id) in one transaction: reversal of the old charge, usage on the new one
+    Note over API: Money refunds are payments of kind refund, separate from credit restoration

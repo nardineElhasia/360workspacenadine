@@ -1,0 +1,22 @@
+---
+title: "Scheduled job processing (implemented and tested)"
+---
+sequenceDiagram
+    autonumber
+    participant W1 as Worker 1
+    participant W2 as Worker 2
+    participant DB as PostgreSQL
+
+    loop Every jobs.pollSeconds (30 s)
+        W1->>DB: INSERT jobs (dedupe_key = kind + UTC bucket or Tripoli date) ON CONFLICT DO NOTHING
+        W2->>DB: Same insert, ignored as a duplicate
+        W1->>DB: UPDATE jobs SET running, lease WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)
+        W2->>DB: Same claim skips W1's rows
+        W1->>DB: Handler: set-based SQL guarded by dedupe or idempotency keys
+        alt Success
+            W1->>DB: status succeeded (only while W1 holds the lease)
+        else Error
+            W1->>DB: queued again with exponential backoff and last_error, or dead after max_attempts
+        end
+    end
+    Note over W1,DB: If W1 crashes after its effect commits, the lease expires. W2 reclaims the job and the unique keys stop the effect from repeating.

@@ -39,22 +39,44 @@ Confirmed sound: integer dirhams; `timestamptz` everywhere with business timezon
 
 Migrations: `20261206172826_audit_integrity` and `20261206174215_booking_overlap_per_space_type` (column added nullable, backfilled, then NOT NULL) (generated + custom SQL for the exclusion constraint and trigger). Additive on existing data except dropping the superseded unique index and replacing three single-column FKs with stricter composite ones.
 
+## Hardening review — 2026-12-07
+
+Branch `feat/architecture-hardening`, migration `20261207094343_architecture_hardening`. Dev DB backed up (`pg_dump -Fc`) before migrating; 18 → 24 tables, existing data preserved.
+
+| # | Weakness | Severity (before) | Resolution | Status |
+|---|---|---|---|---|
+| H1 | No subscriber-device model; QR not bound to a device | High | `subscriber_devices` (public key, approval, limit 1 by setting, revoke/replace, last used); QR FK to device + session; trigger rejects revoked/pending devices immediately | DB ✅ tested · API Phase 6 |
+| H2 | Capacity checked against overlapping rows, not peak over the interval; capacity edits unguarded | High | `space_peak_occupancy()`; capacity-reduction/deactivation guard; lock order; transient-error retry | ✅ tested (10-way race, reschedule, cancel race, deadlock retry) |
+| H3 | Entry/exit implicit; no event history | High | `access_points` with mode, `access_events` append-only with explicit direction, one granted event per token, door confirmation separate | DB ✅ tested · API Phase 6 · hardware pending |
+| H4 | Walk-ins required fake accounts | Medium | `guests`; one owner per booking/visit (CHECK); guest day-pass payments; duplicate merge | DB ✅ tested · API Phase 5 |
+| H5 | No credit rollover policy | Medium | `plan_credits.rollover` none/limited/full + validity; frozen in snapshot; idempotency keys | ✅ tested (job) |
+| H6 | No job/notification idempotency | High | `jobs` queue (dedupe, SKIP LOCKED, lease, backoff, dead), `notifications.dedupe_key`, UTC + Africa/Tripoli scheduling | ✅ tested |
+| H7 | Credit restoration unbounded | High | ledger reversal ≤ consumed, once, only on active/suspended subscription; late-cancellation policy per space type; rescheduling link | ✅ tested |
+| H8 | No locations/zones | Low | `locations` site → floor → zone; spaces and access points attached | ✅ |
+| H9 | Status transitions unguarded | Medium | transition triggers for bookings, subscriptions, visits; immutable owner/terms | ✅ tested |
+| H10 | Ledger sign/reason unchecked | Medium | `credit_ledger_reason_sign` | ✅ tested |
+| H11 | Better Auth admin endpoints untested for escalation | Medium | tests: receptionist cannot create admin/set role; no self-approval; ban → 401 | ✅ tested |
+
+Remaining (none Critical or High at the DB level): APIs for subscriptions, bookings, devices, guests and access (Phases 4–6, Medium until built); WebCrypto signature verification (Phase 6); visit auto-close, guest anonymization and notification retention jobs (Phase 8, Low); real door hardware (hardware-dependent, Low); in-memory rate limiter (Low, single process).
+
 ## Requirements traceability
 
-| Requirement | Database entities | API module | Interface | Status |
-|---|---|---|---|---|
-| D1 Flexible schedules per space type | `space_types` (mode, slot, min/max, advance), `system_settings.openingHours` | spaces, bookings | Admin space types | DB ✅ · API Phase 5 |
-| D2 Admin-configured packages | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | plans, subscriptions | Admin plans | DB ✅ · API Phase 4 |
-| D3 QR + manual check-in | `qr_tokens`, `visits`, `devices` | access | Subscriber QR, reception desk, device simulator | DB ✅ · API Phase 6 |
-| D4 Name, phone, email only | `user` | users | Sign-up, profile | ✅ Implemented |
-| D5 Configurable cancellation deadline | `space_types.cancellation_deadline_minutes` | bookings | Booking list | DB ✅ · API Phase 5 |
-| D6 Booking limits per plan | `plans.max_active_bookings`, `max_advance_days` | bookings | — | DB ✅ · API Phase 5 (F8) |
-| D7 Reception walk-in bookings | `bookings.source/created_by`, capacity trigger | bookings, users | Reception | DB ✅ · API Phase 5 (F7) |
-| D8 Self-registration + approval | `user.approval_status`, `notifications`, `audit_logs` | users, Better Auth | Sign-up, admin approvals | ✅ Implemented + tested |
-| D9 Arabic and English | `user.locale`, `*_ar/*_en` columns | all | All screens | DB ✅ · UI Phase 7 |
-| D10 Light and dark themes | — | — | Theme toggle | Partial (toggle exists) · Phase 7 |
-| Payments and refunds | `payments` | subscriptions | Admin | DB ✅ · API Phase 4 |
-| Meeting minutes / printing credits | `credit_ledger` | subscriptions | Reception usage | DB ✅ · API Phase 4 |
-| Capacity, no double booking | trigger + exclusion constraints | bookings | — | DB ✅ tested |
-| 15-minute expiry alert | `notifications`, `bookings_status_ends_idx` | jobs | In-app | Phase 8 |
-| Reports and audit | `audit_logs`, `payments`, `visits`, `bookings` | reports | Admin | Phase 8 |
+Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) · ☐ planned · 🟧 hardware-dependent.
+
+| Requirement | Entities | Rules (DB) | Endpoints | UI | Tests | Status |
+|---|---|---|---|---|---|---|
+| D1 Flexible schedules | `space_types`, `system_settings` | slot/min/max checks | spaces, bookings (Ph 5) | Admin space types | integrity | 🟦 |
+| D2 Admin packages, rollover | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | rollover check, immutable terms, no overlap | plans, subscriptions (Ph 4) | Admin plans | hardening, jobs | 🟦 |
+| D3 QR + manual entry/exit | `subscriber_devices`, `qr_tokens`, `access_points`, `access_events`, `visits` | device limit, replay/expiry, append-only, one open visit | access, devices (Ph 6) | My QR, reception, simulator | integrity, hardening | 🟦 / 🟧 door |
+| D4 Minimal personal data | `user`, `guests` | phone unique, guest phone unique (live) | users | Sign-up, profile | auth | ✅ |
+| D5 Cancellation deadline | `space_types` (deadline, late restore) | reversal bounded, once | bookings (Ph 5) | Booking list | hardening | 🟦 |
+| D6 Booking limits | `plans.max_active_bookings`, `max_advance_days` | — (service) | bookings (Ph 5) | — | — | ☐ |
+| D7 Walk-ins | `guests`, `bookings.guest_id`, `payments.booking_id` | one owner, guest overlap, one payment target | reception (Ph 5) | Reception | hardening | 🟦 |
+| D8 Registration + approval | `user`, `notifications`, `audit_logs` | role/approval checks, hooks | `/admin/users/*`, Better Auth | Sign-up, approvals | auth (23) | ✅ |
+| D9 Arabic/English | `user.locale`, `*_ar/*_en` | locale check | all | All screens | — | 🟦 UI Ph 7 |
+| D10 Light/dark | — | — | — | Theme toggle | — | 🟦 Ph 7 |
+| Capacity, no double booking | `bookings`, `spaces` | peak occupancy trigger, exclusions, capacity guard | bookings (Ph 5) | — | integrity, hardening | 🟦 |
+| Credits never negative | `credit_ledger` | balance guard, sign, idempotency | subscriptions (Ph 4) | Credits | integrity, hardening | 🟦 |
+| Expiry alerts, renewals, no-shows | `jobs`, `notifications` | dedupe keys, lease | worker (internal) | In-app | jobs (12) | ✅ jobs · UI Ph 8 |
+| Reports and audit | `audit_logs`, `payments`, `visits`, `access_events` | append-only | reports (Ph 8) | Admin | — | ☐ |
+| Locations and zones | `locations`, `access_points`, `spaces.location_id` | parent check | locations (Ph 5/6) | Admin | hardening | 🟦 |

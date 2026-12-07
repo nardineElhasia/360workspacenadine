@@ -30,7 +30,8 @@ erDiagram
     timestamptz received_at
     text received_by FK
     text reference "null"
-    uuid subscription_id FK
+    uuid subscription_id FK "null"
+    uuid booking_id FK "null"
   }
   credit_ledger {
     text actor_id FK "null"
@@ -42,6 +43,8 @@ erDiagram
     text note "null"
     ledger_reason reason
     uuid subscription_id FK
+    timestamptz expires_at "null"
+    text idempotency_key UK "null"
   }
   bookings {
   }
@@ -53,9 +56,9 @@ erDiagram
   user |o--o{ credit_ledger : "actor_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
   subscriptions ||--o{ credit_ledger : "subscription_id"
+  bookings |o--o{ payments : "booking_id"
   user ||--o{ payments : "received_by"
-  subscriptions ||--o{ payments : "subscription_id"
-  user |o--o{ subscriptions : "created_by"
+  subscriptions |o--o{ payments : "subscription_id"
+  user ||--o{ subscriptions : "created_by / user_id"
   plans ||--o{ subscriptions : "plan_id"
   subscriptions |o--o| subscriptions : "renewed_from_id"
-  user ||--o{ subscriptions : "user_id"

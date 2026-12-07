@@ -1,0 +1,43 @@
+---
+title: "Physical ERD: Locations and access points (generated from PostgreSQL)"
+---
+erDiagram
+
+  locations {
+    text code UK
+    uuid id PK
+    bool is_active
+    location_kind kind
+    text name_ar
+    text name_en
+    uuid parent_id FK "null"
+    int4 sort_order
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  access_points {
+    text code UK
+    uuid id PK
+    bool is_active
+    device_kind kind
+    uuid location_id FK
+    access_point_mode mode
+    text name_ar
+    text name_en
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  access_events {
+  }
+  devices {
+  }
+  spaces {
+  }
+  visits {
+  }
+  access_points ||--o{ access_events : "access_point_id"
+  locations ||--o{ access_points : "location_id"
+  access_points |o--o{ devices : "access_point_id"
+  locations |o--o{ locations : "parent_id"
+  locations |o--o{ spaces : "location_id"
+  locations |o--o{ visits : "location_id"

@@ -1,0 +1,30 @@
+---
+title: "Physical ERD: Guests (walk-ins) (generated from PostgreSQL)"
+---
+erDiagram
+
+  guests {
+    timestamptz anonymized_at "null"
+    text created_by FK "null"
+    text email "null"
+    text full_name
+    uuid id PK
+    uuid merged_into_id FK "null"
+    text notes "null"
+    text phone "null"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  access_events {
+  }
+  bookings {
+  }
+  user {
+  }
+  visits {
+  }
+  guests |o--o{ access_events : "guest_id"
+  guests |o--o{ bookings : "guest_id"
+  user |o--o{ guests : "created_by"
+  guests |o--o{ guests : "merged_into_id"
+  guests |o--o{ visits : "guest_id"

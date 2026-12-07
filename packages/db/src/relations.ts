@@ -1,18 +1,32 @@
 import { defineRelations } from "drizzle-orm";
 
-import { devices, qrTokens, visits } from "./schema/access";
+import {
+	accessEvents,
+	devices,
+	qrTokens,
+	subscriberDevices,
+	visits,
+} from "./schema/access";
 import { account, session, user, verification } from "./schema/auth";
 import { creditLedger, payments, subscriptions } from "./schema/billing";
 import { bookings } from "./schema/bookings";
 import { planCredits, plans, spaces, spaceTypes } from "./schema/catalog";
+import { guests } from "./schema/guests";
+import { jobs } from "./schema/jobs";
+import { accessPoints, locations } from "./schema/locations";
 import { auditLogs, notifications, systemSettings } from "./schema/system";
 
 export const tables = {
+	accessEvents,
+	accessPoints,
 	account,
 	auditLogs,
 	bookings,
 	creditLedger,
 	devices,
+	guests,
+	jobs,
+	locations,
 	notifications,
 	payments,
 	planCredits,
@@ -21,6 +35,7 @@ export const tables = {
 	session,
 	spaces,
 	spaceTypes,
+	subscriberDevices,
 	subscriptions,
 	systemSettings,
 	user,
@@ -29,10 +44,30 @@ export const tables = {
 };
 
 export const relations = defineRelations(tables, (r) => ({
+	accessEvents: {
+		accessPoint: r.one.accessPoints({
+			from: r.accessEvents.accessPointId,
+			to: r.accessPoints.id,
+		}),
+		guest: r.one.guests({ from: r.accessEvents.guestId, to: r.guests.id }),
+		user: r.one.user({ from: r.accessEvents.userId, to: r.user.id }),
+		visit: r.one.visits({ from: r.accessEvents.visitId, to: r.visits.id }),
+	},
+	accessPoints: {
+		devices: r.many.devices({
+			from: r.accessPoints.id,
+			to: r.devices.accessPointId,
+		}),
+		location: r.one.locations({
+			from: r.accessPoints.locationId,
+			to: r.locations.id,
+		}),
+	},
 	account: {
 		user: r.one.user({ from: r.account.userId, to: r.user.id }),
 	},
 	bookings: {
+		guest: r.one.guests({ from: r.bookings.guestId, to: r.guests.id }),
 		space: r.one.spaces({ from: r.bookings.spaceId, to: r.spaces.id }),
 		subscription: r.one.subscriptions({
 			from: r.bookings.subscriptionId,
@@ -46,6 +81,21 @@ export const relations = defineRelations(tables, (r) => ({
 			from: r.creditLedger.subscriptionId,
 			to: r.subscriptions.id,
 		}),
+	},
+	guests: {
+		bookings: r.many.bookings({ from: r.guests.id, to: r.bookings.guestId }),
+		visits: r.many.visits({ from: r.guests.id, to: r.visits.guestId }),
+	},
+	locations: {
+		accessPoints: r.many.accessPoints({
+			from: r.locations.id,
+			to: r.accessPoints.locationId,
+		}),
+		children: r.many.locations({
+			from: r.locations.id,
+			to: r.locations.parentId,
+		}),
+		spaces: r.many.spaces({ from: r.locations.id, to: r.spaces.locationId }),
 	},
 	notifications: {
 		user: r.one.user({ from: r.notifications.userId, to: r.user.id }),
@@ -74,6 +124,9 @@ export const relations = defineRelations(tables, (r) => ({
 	},
 	spaceTypes: {
 		spaces: r.many.spaces({ from: r.spaceTypes.id, to: r.spaces.spaceTypeId }),
+	},
+	subscriberDevices: {
+		user: r.one.user({ from: r.subscriberDevices.userId, to: r.user.id }),
 	},
 	subscriptions: {
 		bookings: r.many.bookings({

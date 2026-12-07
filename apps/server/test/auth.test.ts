@@ -231,6 +231,84 @@ describe("authorization", () => {
 	});
 });
 
+describe("Better Auth endpoints cannot bypass roles or approval", () => {
+	it("stops a receptionist from creating an admin or changing roles", async () => {
+		const receptionist = await signUp("receptionist", "approved");
+		const target = await signUp();
+		const create = await request("/api/auth/admin/create-user", {
+			body: JSON.stringify({
+				data: { phone: "+218950000001" },
+				email: "escalate@example.test",
+				name: "Escalate",
+				password: PASSWORD,
+				role: "admin",
+			}),
+			cookie: receptionist.cookie,
+			method: "POST",
+		});
+		expect(create.status).toBe(403);
+		const setRole = await request("/api/auth/admin/set-role", {
+			body: JSON.stringify({ role: "admin", userId: target.id }),
+			cookie: receptionist.cookie,
+			method: "POST",
+		});
+		expect(setRole.status).toBe(403);
+		const [row] = await db
+			.select({ role: user.role })
+			.from(user)
+			.where(eq(user.id, target.id));
+		expect(row?.role).toBe("subscriber");
+	});
+
+	it("keeps staff-created subscribers pending and ignores approval in the payload", async () => {
+		const receptionist = await signUp("receptionist", "approved");
+		const response = await request("/api/auth/admin/create-user", {
+			body: JSON.stringify({
+				data: { approvalStatus: "approved", phone: "+218950000002" },
+				email: "walkin@example.test",
+				name: "Walk In",
+				password: PASSWORD,
+			}),
+			cookie: receptionist.cookie,
+			method: "POST",
+		});
+		expect(response.status).toBe(200);
+		const [row] = await db
+			.select({ approvalStatus: user.approvalStatus, role: user.role })
+			.from(user)
+			.where(eq(user.email, "walkin@example.test"));
+		expect(row).toEqual({ approvalStatus: "pending", role: "subscriber" });
+	});
+
+	it("does not let a user approve themselves through update-user", async () => {
+		const pending = await signUp();
+		const response = await request("/api/auth/update-user", {
+			body: JSON.stringify({ approvalStatus: "approved", role: "admin" }),
+			cookie: pending.cookie,
+			method: "POST",
+		});
+		expect(response.ok).toBe(false);
+		const [row] = await db
+			.select({ approvalStatus: user.approvalStatus, role: user.role })
+			.from(user)
+			.where(eq(user.id, pending.id));
+		expect(row).toEqual({ approvalStatus: "pending", role: "subscriber" });
+	});
+
+	it("revokes access immediately when an admin bans a user", async () => {
+		const admin = await signUp("admin", "approved");
+		const member = await signUp("subscriber", "approved");
+		const ban = await request("/api/auth/admin/ban-user", {
+			body: JSON.stringify({ userId: member.id }),
+			cookie: admin.cookie,
+			method: "POST",
+		});
+		expect(ban.status).toBe(200);
+		const me = await request("/api/v1/me", { cookie: member.cookie });
+		expect(me.status).toBe(401);
+	});
+});
+
 describe("approval workflow", () => {
 	it("approves a pending subscriber with notification and audit", async () => {
 		const admin = await signUp("admin", "approved");

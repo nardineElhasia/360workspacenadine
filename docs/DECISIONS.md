@@ -25,3 +25,11 @@
 | T21 | 2026-12-06 | Physical ERDs generated from PostgreSQL metadata; Mermaid sources + build script in `docs/diagrams` | Diagrams cannot drift from the real schema |
 | T22 | 2026-12-06 | Capacity measured by peak concurrency | Exact for slot bookings with capacity > 1 |
 | T23 | 2026-12-06 | Per-person booking overlap scoped to space type (product owner approved) | A subscriber at a desk can book a meeting room; no two desks/rooms at once |
+| T24 | 2026-12-07 | Subscriber device = WebCrypto public key approved by admin, default limit 1 (setting) | Phishing-resistant QR binding without fingerprinting; honest about software-bound keys |
+| T25 | 2026-12-07 | Explicit entry/exit at access points + append-only `access_events`, separate from visits | Direction never inferred; full history; door confirmation only from hardware |
+| T26 | 2026-12-07 | Walk-ins as `guests` rows (no account), one owner per booking/visit (CHECK) | No fake accounts or placeholder passwords |
+| T27 | 2026-12-07 | Rollover policy per plan credit type, default `none`, frozen in plan snapshot; idempotency keys on ledger | Plan edits never change past terms; renewals cannot double-credit |
+| T28 | 2026-12-07 | Database job queue (SKIP LOCKED, lease, dedupe) instead of Redis/cron | No new service; safe with several workers and restarts |
+| T29 | 2026-12-07 | Lifecycle and ledger-bound rules as triggers | Services cannot accidentally break invariants |
+| T30 | 2026-12-07 | Delete unbound legacy QR tokens in the hardening migration | They live ≤ 30 s and cannot be bound to a device; no history is lost |
+| T31 | 2026-12-07 | Diagram viewer embeds SVGs (base64) | Works offline from a single file |

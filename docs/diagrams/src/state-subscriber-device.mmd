@@ -1,0 +1,14 @@
+---
+title: "Subscriber device states (enforced by subscriber_devices_rules)"
+---
+stateDiagram-v2
+    [*] --> pending: enrolled with public key
+    pending --> active: approved by an authorized staff member
+    pending --> revoked: rejected
+    active --> revoked: lost, replaced or withdrawn
+    revoked --> [*]
+    note right of active
+        At most access.maxSubscriberDevices
+        active per person (default 1).
+        QR tokens work only while active.
+    end note

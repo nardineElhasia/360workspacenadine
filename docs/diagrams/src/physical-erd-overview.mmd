@@ -3,6 +3,10 @@ title: "Physical ERD overview (generated from PostgreSQL)"
 ---
 erDiagram
 
+  access_events {
+  }
+  access_points {
+  }
   account {
   }
   audit_logs {
@@ -12,6 +16,12 @@ erDiagram
   credit_ledger {
   }
   devices {
+  }
+  guests {
+  }
+  jobs {
+  }
+  locations {
   }
   notifications {
   }
@@ -29,6 +39,8 @@ erDiagram
   }
   spaces {
   }
+  subscriber_devices {
+  }
   subscriptions {
   }
   system_settings {
@@ -39,32 +51,48 @@ erDiagram
   }
   visits {
   }
-  user ||--o{ account : "user_id"
-  user |o--o{ audit_logs : "actor_id"
-  user |o--o{ bookings : "cancelled_by"
-  user |o--o{ bookings : "created_by"
-  spaces ||--o{ bookings : "space_id, space_type_id"
-  subscriptions |o--o{ bookings : "subscription_id, user_id"
-  user ||--o{ bookings : "user_id"
-  user |o--o{ credit_ledger : "actor_id"
-  bookings |o--o{ credit_ledger : "booking_id, subscription_id"
-  subscriptions ||--o{ credit_ledger : "subscription_id"
-  user |o--o{ devices : "created_by"
-  user ||--o{ notifications : "user_id"
-  user ||--o{ payments : "received_by"
-  subscriptions ||--o{ payments : "subscription_id"
-  plans ||--o{ plan_credits : "plan_id"
-  devices |o--o{ qr_tokens : "redeemed_device_id"
-  user ||--o{ qr_tokens : "user_id"
-  user ||--o{ session : "user_id"
-  space_types ||--o{ spaces : "space_type_id"
-  user |o--o{ subscriptions : "created_by"
-  plans ||--o{ subscriptions : "plan_id"
-  subscriptions |o--o| subscriptions : "renewed_from_id"
-  user ||--o{ subscriptions : "user_id"
-  user |o--o{ system_settings : "updated_by"
-  bookings |o--o{ visits : "booking_id, user_id"
-  devices |o--o{ visits : "check_in_device_id"
-  user |o--o{ visits : "checked_in_by"
-  user |o--o{ visits : "checked_out_by"
-  user ||--o{ visits : "user_id"
+  access_points ||--o{ access_events : ""
+  user |o--o{ access_events : ""
+  devices |o--o{ access_events : ""
+  guests |o--o{ access_events : ""
+  qr_tokens |o--o{ access_events : ""
+  visits |o--o{ access_events : ""
+  locations ||--o{ access_points : ""
+  user ||--o{ account : ""
+  user |o--o{ audit_logs : ""
+  user |o--o{ bookings : ""
+  guests |o--o{ bookings : ""
+  bookings |o--o| bookings : ""
+  spaces ||--o{ bookings : ""
+  subscriptions |o--o{ bookings : ""
+  user |o--o{ credit_ledger : ""
+  bookings |o--o{ credit_ledger : ""
+  subscriptions ||--o{ credit_ledger : ""
+  access_points |o--o{ devices : ""
+  user |o--o{ devices : ""
+  user |o--o{ guests : ""
+  guests |o--o{ guests : ""
+  locations |o--o{ locations : ""
+  user ||--o{ notifications : ""
+  bookings |o--o{ payments : ""
+  user ||--o{ payments : ""
+  subscriptions |o--o{ payments : ""
+  plans ||--o{ plan_credits : ""
+  devices |o--o{ qr_tokens : ""
+  session |o--o{ qr_tokens : ""
+  subscriber_devices ||--o{ qr_tokens : ""
+  user ||--o{ qr_tokens : ""
+  user ||--o{ session : ""
+  locations |o--o{ spaces : ""
+  space_types ||--o{ spaces : ""
+  user ||--o{ subscriber_devices : ""
+  subscriber_devices |o--o{ subscriber_devices : ""
+  user ||--o{ subscriptions : ""
+  plans ||--o{ subscriptions : ""
+  subscriptions |o--o| subscriptions : ""
+  user |o--o{ system_settings : ""
+  bookings |o--o{ visits : ""
+  devices |o--o{ visits : ""
+  user |o--o{ visits : ""
+  guests |o--o{ visits : ""
+  locations |o--o{ visits : ""
