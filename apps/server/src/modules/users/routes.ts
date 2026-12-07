@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../../context";
 import { decodeCursor, pageQuery } from "../../lib/pagination";
+import { clientIp, optionalJson } from "../../lib/request";
 import {
 	approvedUser,
 	currentUser,
@@ -41,9 +42,6 @@ const decisionBody = z
 	.object({ reason: z.string().trim().max(500).optional() })
 	.strict();
 
-const clientIp = (forwarded: string | undefined) =>
-	forwarded?.split(",")[0]?.trim() ?? null;
-
 /** Signed-in user's own account; pending users can read it to see their approval status. */
 export const meRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
@@ -73,14 +71,12 @@ export const adminUserRoutes = new Hono<AppEnv>()
 		requirePermission({ user: ["update"] }),
 		async (c) => {
 			const actor = approvedUser(c);
-			const { reason } = decisionBody.parse(
-				await c.req.json().catch(() => ({}))
-			);
+			const { reason } = decisionBody.parse(await optionalJson(c));
 			const updated = await decideApproval(c.var.deps, {
 				actorId: actor.id,
 				decision:
 					c.req.param("decision") === "approve" ? "approved" : "rejected",
-				ipAddress: clientIp(c.req.header("x-forwarded-for")),
+				ipAddress: clientIp(c),
 				reason,
 				userId: c.req.param("id"),
 			});

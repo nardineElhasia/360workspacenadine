@@ -66,7 +66,7 @@ Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) �
 | Requirement | Entities | Rules (DB) | Endpoints | UI | Tests | Status |
 |---|---|---|---|---|---|---|
 | D1 Flexible schedules | `space_types`, `system_settings` | slot/min/max checks | spaces, bookings (Ph 5) | Admin space types | integrity | 🟦 |
-| D2 Admin packages, rollover | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | rollover check, immutable terms, no overlap | plans, subscriptions (Ph 4) | Admin plans | hardening, jobs | 🟦 |
+| D2 Admin packages, rollover | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | rollover check, immutable terms, no overlap | `/plans`, `/admin/plans`, `/admin/subscriptions/*` | Admin plans (Ph 7) | hardening, jobs, subscriptions | ✅ API · UI Ph 7 |
 | D3 QR + manual entry/exit | `subscriber_devices`, `qr_tokens`, `access_points`, `access_events`, `visits` | device limit, replay/expiry, append-only, one open visit | access, devices (Ph 6) | My QR, reception, simulator | integrity, hardening | 🟦 / 🟧 door |
 | D4 Minimal personal data | `user`, `guests` | phone unique, guest phone unique (live) | users | Sign-up, profile | auth | ✅ |
 | D5 Cancellation deadline | `space_types` (deadline, late restore) | reversal bounded, once | bookings (Ph 5) | Booking list | hardening | 🟦 |
@@ -76,7 +76,7 @@ Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) �
 | D9 Arabic/English | `user.locale`, `*_ar/*_en` | locale check | all | All screens | — | 🟦 UI Ph 7 |
 | D10 Light/dark | — | — | — | Theme toggle | — | 🟦 Ph 7 |
 | Capacity, no double booking | `bookings`, `spaces` | peak occupancy trigger, exclusions, capacity guard | bookings (Ph 5) | — | integrity, hardening | 🟦 |
-| Credits never negative | `credit_ledger` | balance guard, sign, idempotency | subscriptions (Ph 4) | Credits | integrity, hardening | 🟦 |
+| Credits never negative | `credit_ledger` | balance guard, sign, idempotency | `/admin/subscriptions/:id/usage`, `/adjustments` | Credits (Ph 7) | integrity, hardening, subscriptions | ✅ API · UI Ph 7 |
 | Expiry alerts, renewals, no-shows | `jobs`, `notifications` | dedupe keys, lease | worker (internal) | In-app | jobs (12) | ✅ jobs · UI Ph 8 |
 | Reports and audit | `audit_logs`, `payments`, `visits`, `access_events` | append-only | reports (Ph 8) | Admin | — | ☐ |
 | Locations and zones | `locations`, `access_points`, `spaces.location_id` | parent check | locations (Ph 5/6) | Admin | hardening | 🟦 |

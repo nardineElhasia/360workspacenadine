@@ -56,9 +56,18 @@ const PG_CONSTRAINT_ERRORS: Record<string, [ErrorCode, string]> = {
 		"You already have a booking at that time",
 	],
 	credit_ledger_balance: ["INSUFFICIENT_CREDIT", "Not enough credit left"],
+	plans_code_key: ["CONFLICT", "A plan with this code already exists"],
 	subscriptions_no_overlap: [
 		"SUBSCRIPTION_OVERLAP",
 		"This person already has a subscription for that period",
+	],
+	subscriptions_renewed_from_id_key: [
+		"CONFLICT",
+		"This subscription has already been renewed",
+	],
+	subscriptions_status_transition: [
+		"CONFLICT",
+		"This status change is not allowed",
 	],
 };
 

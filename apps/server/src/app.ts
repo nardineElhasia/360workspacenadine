@@ -9,6 +9,12 @@ import { errorBody, handleError } from "./lib/errors";
 import { rateLimit } from "./lib/rate-limit";
 import { loadSession } from "./middleware/auth";
 import { healthRoutes } from "./modules/health/routes";
+import { adminPlanRoutes, planRoutes } from "./modules/plans/routes";
+import {
+	adminPaymentRoutes,
+	adminSubscriptionRoutes,
+	mySubscriptionRoutes,
+} from "./modules/subscriptions/routes";
 import { adminUserRoutes, meRoutes } from "./modules/users/routes";
 
 const MAX_BODY_BYTES = 100 * 1024;
@@ -55,8 +61,13 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		)
 		.use(loadSession)
 		.route("/health", healthRoutes)
+		.route("/me/subscriptions", mySubscriptionRoutes)
 		.route("/me", meRoutes)
-		.route("/admin/users", adminUserRoutes);
+		.route("/plans", planRoutes)
+		.route("/admin/users", adminUserRoutes)
+		.route("/admin/plans", adminPlanRoutes)
+		.route("/admin/subscriptions", adminSubscriptionRoutes)
+		.route("/admin/payments", adminPaymentRoutes);
 
 	app.route("/api/v1", api);
 
