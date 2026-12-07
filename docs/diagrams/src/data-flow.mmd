@@ -28,7 +28,7 @@ flowchart LR
     D4[("D4 spaces, bookings, guests")]:::store
     D5[("D5 locations, access_points, access_events, visits")]:::store
     D6[("D6 jobs, notifications, audit_logs, settings, staff_permissions")]:::store
-    D7[("D7 overtime_policies, overtime_sessions, charges, charge_adjustments")]:::store
+    D7[("D7 overtime_policies, overtime_sessions, charges, charge_adjustments,<br/>guest_rates, staff_discount_limits, debt_exemptions")]:::store
     D8[("D8 attendance_corrections, offline_operations")]:::store
 
     SUB -->|name, phone, email| P1
@@ -49,9 +49,13 @@ flowchart LR
     P5 --> D2
     P5 <--> D5
     D3 & D4 & D5 --> P6
+    P6 -->|closing review flag| D5
+    P6 -->|anonymize inactive guests| D4
     P6 <--> D6
     P6 -->|in-app notices| SUB
-    ADM -->|tariffs, guest prices| P7
+    ADM -->|tariffs + caps, guest tariffs,<br/>discount ceilings, debt policy| P7
+    D7 -->|unpaid standing| P4
+    D7 -->|unpaid standing| P5
     P4 -->|terms snapshot| D7
     P5 -->|exit time| P7
     P6 -->|notice, start, watch, cap| P7

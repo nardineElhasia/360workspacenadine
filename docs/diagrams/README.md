@@ -13,7 +13,7 @@ ER notation is crow's foot: `||` exactly one, `|o` zero or one, `o{` zero or man
 Mermaid CLI is not a project dependency (it bundles a headless browser). The viewer embeds every SVG, so `index.html` works on its own (file://, offline, no CDN).
 
 - **Architecture:** [System architecture](#system-architecture) · [Deployment architecture](#deployment) · [Data flow diagram](#data-flow) · [Physical access topology](#physical-access)
-- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs, staff permissions](#physical-erd-system) · [Physical ERD: charges and adjustments](#physical-erd-charges) · [Physical ERD: overtime tariffs and sessions](#physical-erd-overtime) · [Physical ERD: attendance corrections and offline queue](#physical-erd-attendance)
+- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs, staff permissions](#physical-erd-system) · [Physical ERD: charges, guest tariffs and debt policy](#physical-erd-charges) · [Physical ERD: overtime tariffs and sessions](#physical-erd-overtime) · [Physical ERD: attendance corrections and offline queue](#physical-erd-attendance)
 - **Behaviour:** [Use case diagram](#use-cases) · [Sequence: authentication and approval](#seq-auth-approval) · [Sequence: device enrollment and revocation](#seq-device-enrollment) · [Sequence: booking](#seq-booking) · [Booking concurrency](#booking-concurrency) · [Sequence: cancellation and credit restoration](#seq-cancellation) · [Sequence: walk-in guest](#seq-guest-walk-in) · [Sequence: subscription, renewal and rollover](#seq-subscription-renewal) · [Sequence: entry and exit](#seq-entry-exit) · [Attendance: building vs space](#attendance-flow) · [Sequence: dynamic QR](#seq-qr) · [Overtime billing flow](#overtime-flow) · [Sequence: smart overtime billing](#seq-overtime) · [Sequence: offline sync](#seq-offline-sync) · [Payments and charges](#payments-charges) · [Staff permissions](#staff-permissions) · [Sequence: scheduled jobs](#seq-scheduled-jobs)
 - **States:** [State: booking](#state-booking) · [State: subscription](#state-subscription) · [State: visit](#state-visit) · [State: overtime session](#state-overtime) · [State: subscriber device](#state-subscriber-device) · [State: job](#state-job)
 
@@ -55,7 +55,7 @@ flowchart LR
         MW["Middleware: headers, CORS,<br/>body limit, rate limit, session,<br/>permission guard"]:::done
         BA["Better Auth /api/auth<br/>admin plugin, roles"]:::done
         USERS["users + health"]:::done
-        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps,<br/>overtime notice / start / watch"]:::done
+        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps,<br/>overtime notice / start / watch,<br/>closing review, guest privacy"]:::done
         SUBS["plans, subscriptions, payments,<br/>credits, renewals, staff permissions"]:::done
         BOOK["spaces, bookings, guests,<br/>check-in/out, extension"]:::done
         ACC["access: devices, signed QR,<br/>entry / exit, occupancy, offline sync"]:::done
@@ -152,7 +152,7 @@ flowchart LR
     D4[("D4 spaces, bookings, guests")]:::store
     D5[("D5 locations, access_points, access_events, visits")]:::store
     D6[("D6 jobs, notifications, audit_logs, settings, staff_permissions")]:::store
-    D7[("D7 overtime_policies, overtime_sessions, charges, charge_adjustments")]:::store
+    D7[("D7 overtime_policies, overtime_sessions, charges, charge_adjustments,<br/>guest_rates, staff_discount_limits, debt_exemptions")]:::store
     D8[("D8 attendance_corrections, offline_operations")]:::store
 
     SUB -->|name, phone, email| P1
@@ -173,9 +173,13 @@ flowchart LR
     P5 --> D2
     P5 <--> D5
     D3 & D4 & D5 --> P6
+    P6 -->|closing review flag| D5
+    P6 -->|anonymize inactive guests| D4
     P6 <--> D6
     P6 -->|in-app notices| SUB
-    ADM -->|tariffs, guest prices| P7
+    ADM -->|tariffs + caps, guest tariffs,<br/>discount ceilings, debt policy| P7
+    D7 -->|unpaid standing| P4
+    D7 -->|unpaid standing| P5
     P4 -->|terms snapshot| D7
     P5 -->|exit time| P7
     P6 -->|notice, start, watch, cap| P7
@@ -247,6 +251,10 @@ erDiagram
     BOOKING |o--o{ CHARGE : "guest fee"
     BOOKING |o--o| OVERTIME : "may run over"
     OVERTIME_TARIFF ||--o{ BOOKING : "frozen into"
+    GUEST_TARIFF ||--o{ CHARGE : "prices (snapshot)"
+    SPACE |o--o{ GUEST_TARIFF : "priced by"
+    PERSON |o--o| DISCOUNT_CEILING : "may discount up to"
+    PERSON |o--o| DEBT_EXEMPTION : "is exempted by"
     OVERTIME |o--o| CHARGE : "billed as"
     CHARGE ||--o{ PAYMENT : "is paid by"
     CHARGE ||--o{ ADJUSTMENT : "discounted, waived or corrected by"
@@ -326,6 +334,7 @@ erDiagram
         uuid id PK
         string kind "overtime, day_pass, room_fee"
         int amount_dirham "immutable"
+        uuid guest_rate_id FK "price snapshot source"
         uuid overtime_session_id FK, UK "one per session"
         bool requires_review
         datetime approved_at
@@ -342,8 +351,29 @@ erDiagram
         uuid plan_id FK "optional"
         uuid space_type_id FK "optional"
         int rate_dirham_per_hour
-        int unit_minutes "1, 5, 15, 30"
+        int unit_minutes "1..240, default 1"
+        int auto_charge_cap_dirham "cap: amount"
+        int auto_charge_cap_minutes "cap: time (one cap required)"
         int priority
+    }
+    GUEST_RATE {
+        uuid id PK
+        string kind "day_pass, room_fee"
+        uuid space_id FK "optional, most specific"
+        uuid space_type_id FK "optional"
+        int price_dirham "immutable history"
+        int unit_minutes "room_fee only"
+        datetime retired_at "once; one active per scope"
+    }
+    STAFF_DISCOUNT_LIMIT {
+        string user_id PK, FK "receptionist"
+        int max_percent "0..100, default 0"
+        string updated_by FK "admin"
+    }
+    DEBT_EXEMPTION {
+        string user_id PK, FK
+        string reason
+        datetime expires_at "optional"
     }
     OVERTIME_SESSION {
         uuid id PK
@@ -399,6 +429,7 @@ erDiagram
         string full_name
         string phone UK "live records"
         uuid merged_into_id FK "duplicates"
+        datetime anonymized_at "irreversible"
     }
     BOOKING {
         uuid id PK
@@ -419,6 +450,7 @@ erDiagram
         uuid guest_id FK
         uuid location_id FK
         datetime checked_out_at "once"
+        datetime review_flagged_at "closing review, once"
     }
     ACCESS_EVENT {
         bigint id PK
@@ -461,6 +493,10 @@ erDiagram
     CHARGE ||--o{ CHARGE_ADJUSTMENT : adjusted_by
     CHARGE |o--o{ PAYMENT : paid_by
     PLAN |o--o{ OVERTIME_POLICY : tariff
+    GUEST_RATE |o--o{ CHARGE : priced
+    SPACE |o--o{ GUEST_RATE : tariff
+    USER |o--o| STAFF_DISCOUNT_LIMIT : discount_ceiling
+    USER |o--o| DEBT_EXEMPTION : exempt
     BOOKING |o--o{ ATTENDANCE_CORRECTION : corrected_by
     VISIT |o--o{ ATTENDANCE_CORRECTION : corrected_by
     OFFLINE_OPERATION |o--o| VISIT : applied_to
@@ -498,7 +534,11 @@ erDiagram
   }
   credit_ledger {
   }
+  debt_exemptions {
+  }
   devices {
+  }
+  guest_rates {
   }
   guests {
   }
@@ -527,6 +567,8 @@ erDiagram
   space_types {
   }
   spaces {
+  }
+  staff_discount_limits {
   }
   staff_permissions {
   }
@@ -564,12 +606,17 @@ erDiagram
   user |o--o{ charges : ""
   bookings |o--o{ charges : ""
   guests |o--o{ charges : ""
+  guest_rates |o--o{ charges : ""
   overtime_sessions |o--o| charges : ""
   user |o--o{ credit_ledger : ""
   bookings |o--o{ credit_ledger : ""
   subscriptions ||--o{ credit_ledger : ""
+  user ||--o{ debt_exemptions : ""
   access_points |o--o{ devices : ""
   user |o--o{ devices : ""
+  user |o--o{ guest_rates : ""
+  spaces |o--o{ guest_rates : ""
+  space_types |o--o{ guest_rates : ""
   user |o--o{ guests : ""
   guests |o--o{ guests : ""
   locations |o--o{ locations : ""
@@ -596,6 +643,7 @@ erDiagram
   user ||--o{ session : ""
   locations |o--o{ spaces : ""
   space_types ||--o{ spaces : ""
+  user ||--o{ staff_discount_limits : ""
   user ||--o{ staff_permissions : ""
   user ||--o{ subscriber_devices : ""
   subscriber_devices |o--o{ subscriber_devices : ""
@@ -688,7 +736,11 @@ erDiagram
   }
   credit_ledger {
   }
+  debt_exemptions {
+  }
   devices {
+  }
+  guest_rates {
   }
   guests {
   }
@@ -703,6 +755,8 @@ erDiagram
   payments {
   }
   qr_tokens {
+  }
+  staff_discount_limits {
   }
   staff_permissions {
   }
@@ -722,7 +776,9 @@ erDiagram
   user ||--o{ charge_adjustments : "actor_id"
   user |o--o{ charges : "approved_by / created_by / user_id"
   user |o--o{ credit_ledger : "actor_id"
+  user ||--o{ debt_exemptions : "granted_by / user_id"
   user |o--o{ devices : "created_by"
+  user |o--o{ guest_rates : "created_by"
   user |o--o{ guests : "created_by"
   user ||--o{ notifications : "user_id"
   user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
@@ -732,6 +788,7 @@ erDiagram
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
   user ||--o{ session : "user_id"
+  user ||--o{ staff_discount_limits : "updated_by / user_id"
   user ||--o{ staff_permissions : "granted_by / user_id"
   user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
   user ||--o{ subscriptions : "created_by / user_id"
@@ -813,6 +870,8 @@ erDiagram
   }
   bookings {
   }
+  guest_rates {
+  }
   overtime_policies {
   }
   locations {
@@ -820,6 +879,8 @@ erDiagram
   subscriptions {
   }
   spaces ||--o{ bookings : "space_id, space_type_id"
+  spaces |o--o{ guest_rates : "space_id"
+  space_types |o--o{ guest_rates : "space_type_id"
   plans |o--o{ overtime_policies : "plan_id"
   space_types |o--o{ overtime_policies : "space_type_id"
   plans ||--o{ plan_credits : "plan_id"
@@ -1164,6 +1225,7 @@ erDiagram
     text user_id FK "null"
     uuid guest_id FK "null"
     uuid location_id FK "null"
+    timestamptz review_flagged_at "null"
   }
   access_points {
   }
@@ -1277,15 +1339,15 @@ erDiagram
 
 <a id="physical-erd-charges"></a>
 
-### Physical ERD: charges and adjustments
+### Physical ERD: charges, guest tariffs and debt policy
 
-> المستحقات (وقت إضافي، تذكرة يوم، رسوم قاعة) وتعديلاتها غير القابلة للحذف؛ المستحق منفصل عن المدفوع.
+> المستحقات وتعديلاتها غير القابلة للحذف، وتعرفة الزوار بسجلها التاريخي، وسقف خصم كل موظف، وإعفاءات الديون؛ المستحق منفصل عن المدفوع.
 
 Status: Implemented and verified by automated tests · Source: [src/physical-erd-charges.mmd](src/physical-erd-charges.mmd) · SVG: [svg/physical-erd-charges.svg](svg/physical-erd-charges.svg)
 
 ```mermaid
 ---
-title: "Physical ERD: Charges and adjustments (generated from PostgreSQL)"
+title: "Physical ERD: Charges, guest tariffs and debt policy (generated from PostgreSQL)"
 ---
 erDiagram
 
@@ -1303,6 +1365,7 @@ erDiagram
     uuid overtime_session_id UK, FK "null"
     bool requires_review
     text user_id FK "null"
+    uuid guest_rate_id FK "null"
   }
   charge_adjustments {
     text actor_id FK
@@ -1314,6 +1377,30 @@ erDiagram
     charge_adjustment_kind kind
     text reason
   }
+  guest_rates {
+    timestamptz created_at
+    text created_by FK "null"
+    uuid id PK
+    charge_kind kind
+    int4 price_dirham
+    timestamptz retired_at "null"
+    uuid space_id FK "null"
+    uuid space_type_id FK "null"
+    int4 unit_minutes "null"
+  }
+  staff_discount_limits {
+    int4 max_percent
+    timestamptz updated_at
+    text updated_by FK
+    text user_id PK, FK
+  }
+  debt_exemptions {
+    timestamptz created_at
+    timestamptz expires_at "null"
+    text granted_by FK
+    text reason
+    text user_id PK, FK
+  }
   user {
   }
   bookings {
@@ -1322,6 +1409,10 @@ erDiagram
   }
   overtime_sessions {
   }
+  spaces {
+  }
+  space_types {
+  }
   payments {
   }
   user ||--o{ charge_adjustments : "actor_id"
@@ -1329,8 +1420,14 @@ erDiagram
   user |o--o{ charges : "approved_by / created_by / user_id"
   bookings |o--o{ charges : "booking_id"
   guests |o--o{ charges : "guest_id"
+  guest_rates |o--o{ charges : "guest_rate_id"
   overtime_sessions |o--o| charges : "overtime_session_id"
+  user ||--o{ debt_exemptions : "granted_by / user_id"
+  user |o--o{ guest_rates : "created_by"
+  spaces |o--o{ guest_rates : "space_id"
+  space_types |o--o{ guest_rates : "space_type_id"
   charges |o--o{ payments : "charge_id"
+  user ||--o{ staff_discount_limits : "updated_by / user_id"
 ```
 
 <a id="physical-erd-overtime"></a>
@@ -1364,6 +1461,7 @@ erDiagram
     int4 unit_minutes
     timestamptz created_at
     timestamptz updated_at
+    int4 auto_charge_cap_minutes "null"
   }
   overtime_sessions {
     int4 amount_dirham "null"
@@ -1518,7 +1616,7 @@ flowchart LR
         A3("Plans, rollover, policies, settings"):::partial
         A4("Subscriptions, payments, refunds"):::partial
         A7("Grant or revoke receptionist financial and attendance permissions"):::partial
-        A8("Overtime tariffs, guest prices, charge review and waivers"):::partial
+        A8("Overtime tariffs with caps, guest tariffs, discount ceilings,<br/>debt policy, charge review, guest privacy"):::partial
         A5("Locations, access points, spaces"):::partial
         A6("Finance and overtime reports; audit log viewer"):::partial
         A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A8 ~~~ A5 ~~~ A6
@@ -1632,7 +1730,7 @@ Status: Partly implemented (server and database tested; UI planned for Phase 7) 
 
 ```mermaid
 ---
-title: "Booking a space (DB rules implemented and tested, API planned for Phase 5)"
+title: "Booking a space (API implemented and tested, UI in Phase 7)"
 ---
 sequenceDiagram
     autonumber
@@ -1709,7 +1807,7 @@ Status: Partly implemented (server and database tested; UI planned for Phase 7) 
 
 ```mermaid
 ---
-title: "Cancellation and credit restoration (DB rules implemented, API planned for Phase 5)"
+title: "Cancellation and credit restoration (API implemented and tested, UI in Phase 7)"
 ---
 sequenceDiagram
     autonumber
@@ -1737,13 +1835,13 @@ sequenceDiagram
 
 ### Sequence: walk-in guest
 
-> الاستقبال يسجّل زائراً ويحجز له؛ السعر يحدده المدير، ويُنشأ مستحق ويُدفع كلياً أو جزئياً.
+> الاستقبال يسجّل زائراً ويعرض السعر والتوفر قبل التأكيد؛ السعر من تعرفة يعتمدها المدير ويُحفظ وقت الإصدار، والخصم بسبب وضمن سقف الموظف.
 
 Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/seq-guest-walk-in.mmd](src/seq-guest-walk-in.mmd) · SVG: [svg/seq-guest-walk-in.svg](svg/seq-guest-walk-in.svg)
 
 ```mermaid
 ---
-title: "Walk-in guest (DB rules implemented, API planned for Phase 5)"
+title: "Walk-in guest (API implemented and tested, UI in Phase 7)"
 ---
 sequenceDiagram
     autonumber
@@ -1760,12 +1858,12 @@ sequenceDiagram
         R->>API: POST /reception/guests (name, optional phone)
         API->>DB: INSERT guest (no login, no subscriber role)
     end
-    R->>API: GET /spaces/availability?date=today
+    R->>API: GET /reception/guest-quote?spaceId=&date= (price + availability before confirming)
     R->>API: POST /reception/bookings (guest_id, space, period)
     API->>DB: BEGIN, INSERT booking (guest owner, no subscription)
     Note over DB: Exactly one owner, capacity trigger, per-type overlap for the guest
-    API->>DB: INSERT charge at the administrator's price (refused if unset)
-    opt discount (charge.discount, staff limit) / payment (payment.record or installment)
+    API->>DB: INSERT charge at the active guest_rates tariff (snapshot in guest_rate_id, refused if none)
+    opt discount (charge.discount, reason, per-staff ceiling) / payment (payment.record or installment)
         API->>DB: INSERT charge_adjustment / payment against the charge
     end
     API->>DB: audit, COMMIT
@@ -1774,7 +1872,7 @@ sequenceDiagram
     G->>R: Leaves
     R->>API: POST /reception/exit (guest_id)
     API->>DB: Close visit, complete space use, close overtime at exit time
-    Note over DB: Duplicates are merged with merged_into_id. Personal fields are anonymized after the retention period.
+    Note over DB: Duplicates are merged with merged_into_id. Inactive guests are anonymized by the daily privacy job (dry run by default), guests with unpaid or disputed charges are kept until settled.
 ```
 
 <a id="seq-subscription-renewal"></a>
@@ -1787,7 +1885,7 @@ Status: Partly implemented (server and database tested; UI planned for Phase 7) 
 
 ```mermaid
 ---
-title: "Subscription purchase, renewal and rollover (jobs implemented, admin API planned for Phase 4)"
+title: "Subscription purchase, renewal and rollover (API implemented and tested, UI in Phase 7)"
 ---
 sequenceDiagram
     autonumber
@@ -1941,7 +2039,7 @@ title: "Overtime billing decision flow"
 ---
 flowchart TB
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
-    A["Booking created"] --> T{"Active tariff?<br/>priority, then plan+type,<br/>plan, type, global"}
+    A["Booking created"] --> T{"Active tariff with a cap?<br/>priority, then plan+type,<br/>plan, type, global"}
     T -- no --> NT["No overtime billing<br/>(booking expires at end)"]:::done
     T -- yes --> S["Snapshot terms in booking"]:::done
     S --> N["Notice before end<br/>once per approved end"]:::done
@@ -1954,7 +2052,7 @@ flowchart TB
     END -- yes --> R["Session running<br/>billing from end + grace"]:::done
     R --> STOP{"Stop"}
     STOP -- "exit / check-out / vacate / offline exit time" --> C["Charge = units x rate"]:::done
-    STOP -- "cap reached" --> RV["Charge at cap, review"]:::done
+    STOP -- "first cap reached<br/>(minutes or amount)" --> RV["Charge at cap, review,<br/>reception alert, visit stays open"]:::done
 ```
 
 <a id="seq-overtime"></a>
@@ -2060,17 +2158,20 @@ flowchart LR
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
     classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
     OT["Overtime session closed"]:::done --> CH
-    GP["Guest booking<br/>day pass / room fee<br/>(admin-set price)"]:::done --> CH
+    GR[("guest_rates<br/>admin tariff, history,<br/>space > type > global")]:::store --> GP
+    GP["Guest booking<br/>day pass / room fee<br/>price snapshot"]:::done --> CH
     CH[("charges<br/>amount fixed, one per session")]:::store
     ADJ[("charge_adjustments<br/>append-only, idempotency key")]:::store
     PAY[("payments<br/>payment / refund")]:::store
     CH --> ADJ
     CH --> PAY
     SUB["Subscriptions"]:::done --> PAY
-    ADJ -->|discount: charge.discount<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
+    LIM[("staff_discount_limits<br/>per receptionist, default 0%")]:::store --> ADJ
+    ADJ -->|discount: charge.discount + reason, cumulative ceiling<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
     PAY -->|full: payment.record<br/>partial: payment.installment<br/>refund: payment.refund| PAID["paid = payments - refunds"]:::done
     DUE --- RULES["Triggers: paid never above due,<br/>refund never above paid,<br/>review charges need charge.approve"]:::done
     PAID --- RULES
+    DUE --> STAND["Unpaid policy (settings + debt_exemptions):<br/>grace, threshold, allow / warn /<br/>block bookings / block entry / both.<br/>Exit is never blocked."]:::done
 ```
 
 <a id="staff-permissions"></a>
@@ -2093,6 +2194,7 @@ flowchart TB
     SP --> PAYG["Payments<br/>payment.read · payment.record<br/>payment.installment · payment.refund<br/>report.finance"]:::done
     SP --> ATT["Attendance<br/>attendance.correct_entry<br/>attendance.correct_exit<br/>attendance.review"]:::done
     SP --> CHG["Charges<br/>charge.adjust · charge.waive<br/>charge.discount · charge.approve"]:::done
+    LIM[("staff_discount_limits<br/>max % per receptionist<br/>default 0, admin only")] --> CHG
     NOTE["Read from the database on every request.<br/>Only admins grant; grantees must be receptionists;<br/>a role change drops all grants (triggers)."]
     SP --- NOTE
 ```
@@ -2197,7 +2299,7 @@ stateDiagram-v2
 
 ### State: visit
 
-> الزيارة تُفتح بالدخول وتُغلق بالخروج؛ أي تعديل لاحق عبر تصحيح موثق بسبب.
+> الزيارة تُفتح بالدخول وتُغلق بالخروج؛ المفتوحة بعد الإغلاق تُعلَّم للمراجعة دون خروج وهمي، وتُغلق بتصحيح موثق بسبب يعيد حساب المستحق.
 
 Status: Implemented and verified by automated tests · Source: [src/state-visit.mmd](src/state-visit.mmd) · SVG: [svg/state-visit.svg](svg/state-visit.svg)
 
@@ -2209,13 +2311,17 @@ stateDiagram-v2
     [*] --> open: granted entry (QR, manual, or approved offline entry)
     open --> closed: granted exit (QR, manual, offline at its real time)
     open --> closed: leaving also completes every checked-in booking
+    open --> flagged: still open after closing (job; hours per location, closed dates)
+    flagged --> closed: exit, or audited departure correction (charge recomputed)
     closed --> closed: audited correction (attendance.correct_entry / correct_exit)
     closed --> [*]
     note right of open
         One open visit per person or guest (unique index).
         A second entry is denied (already_inside).
         Exit is never refused for membership or money.
-        Closing-time auto-exit job: planned.
+        No automatic or fake exit at closing:
+        the visit is flagged once, the person and
+        reception are notified once (dedupe keys).
     end note
 ```
 
@@ -2235,7 +2341,7 @@ stateDiagram-v2
     [*] --> running: booking still checked_in at its original end (job, once per booking)
     running --> running: unauthorized_since set when the space is needed (job)
     running --> closed: exit / check-out / staff vacate / approved offline exit
-    running --> review: estimate reaches the auto-charge cap (job)
+    running --> review: first cap reached, minutes or amount (job); person may still be inside
     closed --> [*]
     review --> [*]
     note right of running
@@ -2247,7 +2353,9 @@ stateDiagram-v2
     note right of review
         One charge per session (unique). A review charge
         accepts payment only after charge.approve.
-        Later changes: compensating adjustments only.
+        Reception is alerted once; the visit stays open.
+        The cap is not a waiver: admins correct to actual
+        use with an audited adjustment.
     end note
 ```
 

@@ -2,7 +2,7 @@
 
 Base: `/api/v1` (Hono, `apps/server`). Auth: Better Auth at `/api/auth/*` (session cookie). Devices: `X-Device-Key: <key>` (shown once at creation/rotation).
 
-Status: **Phase 3 endpoints implemented** (health, me, user approval); the rest is the planned contract. An OpenAPI document will be generated from the Zod schemas.
+Status: Phases 3–6 (and the Phase 6 closure) implemented and tested; the remaining planned endpoints are listed at the end. An OpenAPI document will be generated from the Zod schemas.
 
 ## Conventions
 
@@ -95,24 +95,59 @@ Errors: `BOOKING_RULE` 400, `BOOKING_CAPACITY` / `BOOKING_OVERLAP` / `BOOKING_LI
 | `GET/PATCH /admin/settings` | `settings:manage` | Whitelisted keys (guests.policy, overtime.enabled, charges.*, offline.*, booking.*, qr.ttlSeconds, access.maxSubscriberDevices); audited |
 | `/admin/devices/subscriber-devices[/:id/approve|revoke]` · `/access-devices[/:id, /:id/rotate-key, /:id/revoke]` · `/locations` · `/access-points` | `device:manage` | Phone approval/replacement (`replacesId`), scanners/doors/turnstiles/simulators, keys, zones |
 
-Guest bookings (`POST /reception/bookings` with `guestId`) now create a charge at the admin's price (`guests.policy`; 409 if unset) with optional `discountDirham` and `payment`.
+Guest bookings (`POST /reception/bookings` with `guestId`) create a charge at the active guest tariff (409 `CONFLICT` when none) with optional `discountDirham` (+ `discountReason`, required) and `payment`.
+
+## Implemented (Phase 6 closure)
+
+| Endpoint | Access | Request → response · errors |
+|---|---|---|
+| `GET /admin/guest-rates?includeRetired=` | `settings:manage` | → `{items: [{id, kind, priceDirham, unitMinutes, spaceId, spaceTypeId, createdAt, createdBy, retiredAt}]}` |
+| `POST /admin/guest-rates` | `settings:manage` | `{kind: day_pass|room_fee, priceDirham, unitMinutes (room_fee only, 1–1440), spaceId? | spaceTypeId?}` → 201 tariff; the previous active tariff of the same scope is retired atomically; audited · 400 validation |
+| `POST /admin/guest-rates/:id/retire` | `settings:manage` | → tariff · 404, 409 already retired |
+| `GET /reception/guest-quote?spaceId=&date= | &startsAt=&endsAt=` | `booking:create-any` | → `{startsAt, endsAt, minutes, priceDirham, rateId, unitMinutes, unitPriceDirham, available}` · 400 (slot space without period), 404, 409 no tariff |
+| `GET /spaces/:id/overtime-terms` | approved | → `{terms, explanation {billed, unitMinutes, pricePerUnitDirham, rateDirhamPerHour, rounding, freeMinutesAfterEnd, capMinutes, capDirham, clock: "server", startedUnitCounts}, serverTime}` |
+| `POST /admin/overtime/policies` | `settings:manage` | adds `autoChargeCapMinutes`; at least one cap required (400), `unitMinutes` 1–240 |
+| `GET /admin/charges/:id` | `payment.read` | adds `discountDirham`, `overtimeReview {billedMinutes, actualBillableMinutes, actualEnd, capped, stillInside, uncappedAmountDirham}` for overtime charges |
+| `POST /admin/charges/:id/adjustments` (discount) | `charge.discount` + ceiling | 409 `DISCOUNT_LIMIT` when the cumulative discount would exceed the staff ceiling; 400 without reason |
+| `GET/PUT /admin/staff/:id/discount-limit` | `user:set-role` | `{maxPercent 0–100}` → `{userId, maxPercent}`; audited · 409 (grantee not a receptionist) |
+| `GET /me/charges` | approved | → `{items, standing {outstandingDirham, overdueDirham, exempt, exemptUntil, warning, restrictions {bookings, entry, exit: false}, policy}}` |
+| `GET /admin/users/:id/standing` | `subscription:read` | same `standing` object |
+| `GET /admin/debt-exemptions` · `PUT/DELETE /admin/debt-exemptions/:userId` | `subscription:manage` | PUT `{reason, expiresAt?}`; audited · 404 on delete when none |
+| `POST /bookings` · `/reception/bookings` (member) | as before | 409 `UNPAID_CHARGES` `{details: {outstandingDirham, overdueDirham}}` under `block_bookings`/`block_both` |
+| `POST /reception/entry` · `/access/scan` | as before | denial reason `unpaid_charges` under `block_entry`/`block_both`; exit never refused |
+| `GET /reception/open-visits?flagged=true` | `attendance:read` | → `{items: visits}` (open; flagged at closing) |
+| `POST /reception/attendance/corrections` | `attendance.correct_exit` | on an open visit's `checked_out_at`: records the exit at the approved time and recomputes overtime |
+| `GET /admin/privacy/guests` | `settings:manage` | dry run → `{dryRun: true, anonymized: 0, plan {cutoff, eligible[], retained[{guestId, reasons, outstandingDirham}]}}` |
+| `POST /admin/privacy/guests/anonymize` | `settings:manage` | `{confirm: true}` (400 otherwise) → `{dryRun: false, anonymized, plan}`; irreversible; audited with ids only |
+| `PATCH /admin/settings` | `settings:manage` | new keys: `charges.unpaidPolicy {graceDays, thresholdDirham, mode}`, `closedDates [YYYY-MM-DD]`, `openingHours`, `openingHours.byLocation {locationId: {start, end}}`, `retention.guestInactiveMonths`, `retention.guestAnonymization off|dry_run|apply`; removed `charges.blockEntryWhenUnpaid`, `charges.maxStaffDiscountPercent`, guest prices |
+
+Error codes (all `{error: {code, message, details?}}`): `VALIDATION`, `BAD_REQUEST` 400 · `UNAUTHENTICATED` 401 · `FORBIDDEN`, `ACCOUNT_NOT_APPROVED` 403 · `NOT_FOUND` 404 · `CONFLICT`, `BOOKING_OVERLAP`, `BOOKING_CAPACITY`, `BOOKING_LIMIT`, `BOOKING_RULE`, `CANCELLATION_DEADLINE`, `INSUFFICIENT_CREDIT`, `NO_ACTIVE_SUBSCRIPTION`, `SUBSCRIPTION_OVERLAP`, `DISCOUNT_LIMIT`, `UNPAID_CHARGES` 409 (some rule codes may use 400/403 — see `lib/errors.ts`) · `RATE_LIMITED` 429 · `INTERNAL` 500 · `SERVICE_UNAVAILABLE` 503.
+
+## Phase 7 UI contract index (screens → endpoints; no UI is built yet)
+
+| Screen | Endpoints |
+|---|---|
+| Sign-up, sign-in, pending approval | Better Auth `/api/auth/*`, `GET /me` |
+| Subscriber home: subscription, credits, live counter | `/me/subscriptions`, `/me/attendance`, `/me/notifications` |
+| Subscriber bookings | `/spaces`, `/spaces/availability`, `/spaces/:id/overtime-terms`, `/bookings*` |
+| Subscriber charges and debt banner | `/me/charges` (`standing`) |
+| My QR and devices | `/me/devices`, `/access/qr` |
+| Reception desk: entry/exit, guests, bookings, quote | `/reception/entry|exit`, `/reception/guests`, `/reception/guest-quote`, `/reception/bookings*` |
+| Reception occupancy, alerts, open visits | `/reception/occupancy`, `/reception/open-visits?flagged=true`, `/me/notifications` (`reception_alert`) |
+| Reception payments and discounts | `/admin/charges*` (per staff permission) |
+| Corrections and offline review | `/reception/attendance/corrections*`, `/reception/offline*`, `/reception/offline/sync` (IndexedDB queue) |
+| Admin approvals, users, staff permissions, discount ceilings | `/admin/users*`, `/admin/staff/:id/permissions/*`, `/admin/staff/:id/discount-limit` |
+| Admin plans, subscriptions, payments | `/admin/plans*`, `/admin/subscriptions*`, `/admin/payments*` |
+| Admin spaces, locations, devices | `/admin/spaces*`, `/admin/devices*` |
+| Admin tariffs and policies | `/admin/overtime/policies*`, `/admin/guest-rates*`, `/admin/settings`, `/admin/debt-exemptions*` |
+| Admin charge review | `/admin/charges?state=review`, `/admin/charges/:id` (`overtimeReview`), `/approve`, `/adjustments` |
+| Admin reports and privacy | `/admin/reports/finance`, `/admin/overtime/report`, `/admin/privacy/guests*` |
 
 ## Planned endpoints (later phases)
 
-| Area | Endpoints | Permission |
+| Area | Endpoints | Phase |
 |---|---|---|
-| Health | `GET /health` (app + DB) | public |
-| Me | `GET /me`, `PATCH /me`, `GET /me/subscription`, `GET /me/credits`, `GET /me/notifications` | signed in |
-| Approval | `GET /admin/users?approval=pending`, `POST /admin/users/:id/approve`, `/reject` | user:update |
-| Plans | `GET /plans`, `POST/PATCH /admin/plans` | plan:read / plan:manage |
-| Subscriptions | `POST /admin/subscriptions`, `/:id/activate`, `/renew`, `/suspend`, `/cancel`, `POST /subscriptions/:id/usage` | subscription:manage / record-usage |
-| Payments | `POST /admin/subscriptions/:id/payments`, `GET /admin/payments` | payment:create / read |
-| Spaces | `GET /spaces`, `GET /spaces/availability?date=`, `POST/PATCH /admin/spaces`, `/admin/space-types` | space:read / manage |
-| Bookings | `POST /bookings`, `DELETE /bookings/:id`, `GET /bookings`, `POST /reception/bookings` | booking:* |
-| Access | `POST /access/qr` (signed by the enrolled device), `POST /access/scan` (access-point key; direction from the access point), `POST /access/events/:id/door-confirmed` (hardware only), `POST /reception/entry`, `/reception/exit`, `GET /occupancy?zone=` | attendance:* |
-| Subscriber devices | `POST /me/devices` (public key JWK), `GET /me/devices`, `GET /admin/subscriber-devices?status=pending`, `POST /admin/subscriber-devices/:id/approve`, `/revoke` | signed in / device:manage |
-| Guests | `GET /reception/guests?q=`, `POST /reception/guests`, `POST /admin/guests/:id/merge` | booking:create-any / user:update |
-| Locations | `GET /locations`, `POST/PATCH /admin/locations`, `/admin/access-points` | space:manage |
-| Devices | `POST/PATCH /admin/devices` | device:manage |
-| Reports | `GET /admin/reports/*`, `GET /admin/reports/*.csv`, `GET /admin/audit` | report:* / audit:read |
-| Settings | `GET/PATCH /admin/settings` | settings:manage |
+| Guests | `POST /admin/guests/:id/merge` | 8 |
+| Reports | occupancy and usage reports, CSV export | 8 |
+| Audit | `GET /admin/audit` viewer | 8 |
+| Health | readiness with dependency details | 10 |

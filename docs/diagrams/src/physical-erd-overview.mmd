@@ -21,7 +21,11 @@ erDiagram
   }
   credit_ledger {
   }
+  debt_exemptions {
+  }
   devices {
+  }
+  guest_rates {
   }
   guests {
   }
@@ -50,6 +54,8 @@ erDiagram
   space_types {
   }
   spaces {
+  }
+  staff_discount_limits {
   }
   staff_permissions {
   }
@@ -87,12 +93,17 @@ erDiagram
   user |o--o{ charges : ""
   bookings |o--o{ charges : ""
   guests |o--o{ charges : ""
+  guest_rates |o--o{ charges : ""
   overtime_sessions |o--o| charges : ""
   user |o--o{ credit_ledger : ""
   bookings |o--o{ credit_ledger : ""
   subscriptions ||--o{ credit_ledger : ""
+  user ||--o{ debt_exemptions : ""
   access_points |o--o{ devices : ""
   user |o--o{ devices : ""
+  user |o--o{ guest_rates : ""
+  spaces |o--o{ guest_rates : ""
+  space_types |o--o{ guest_rates : ""
   user |o--o{ guests : ""
   guests |o--o{ guests : ""
   locations |o--o{ locations : ""
@@ -119,6 +130,7 @@ erDiagram
   user ||--o{ session : ""
   locations |o--o{ spaces : ""
   space_types ||--o{ spaces : ""
+  user ||--o{ staff_discount_limits : ""
   user ||--o{ staff_permissions : ""
   user ||--o{ subscriber_devices : ""
   subscriber_devices |o--o{ subscriber_devices : ""

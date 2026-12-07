@@ -1,5 +1,5 @@
 ---
-title: "Walk-in guest (DB rules implemented, API planned for Phase 5)"
+title: "Walk-in guest (API implemented and tested, UI in Phase 7)"
 ---
 sequenceDiagram
     autonumber
@@ -16,12 +16,12 @@ sequenceDiagram
         R->>API: POST /reception/guests (name, optional phone)
         API->>DB: INSERT guest (no login, no subscriber role)
     end
-    R->>API: GET /spaces/availability?date=today
+    R->>API: GET /reception/guest-quote?spaceId=&date= (price + availability before confirming)
     R->>API: POST /reception/bookings (guest_id, space, period)
     API->>DB: BEGIN, INSERT booking (guest owner, no subscription)
     Note over DB: Exactly one owner, capacity trigger, per-type overlap for the guest
-    API->>DB: INSERT charge at the administrator's price (refused if unset)
-    opt discount (charge.discount, staff limit) / payment (payment.record or installment)
+    API->>DB: INSERT charge at the active guest_rates tariff (snapshot in guest_rate_id, refused if none)
+    opt discount (charge.discount, reason, per-staff ceiling) / payment (payment.record or installment)
         API->>DB: INSERT charge_adjustment / payment against the charge
     end
     API->>DB: audit, COMMIT
@@ -30,4 +30,4 @@ sequenceDiagram
     G->>R: Leaves
     R->>API: POST /reception/exit (guest_id)
     API->>DB: Close visit, complete space use, close overtime at exit time
-    Note over DB: Duplicates are merged with merged_into_id. Personal fields are anonymized after the retention period.
+    Note over DB: Duplicates are merged with merged_into_id. Inactive guests are anonymized by the daily privacy job (dry run by default), guests with unpaid or disputed charges are kept until settled.

@@ -12,8 +12,9 @@ Last update: 2026-12-07
 | 4 Subscription management | ✅ Done | Plans API, subscription lifecycle, payments/refunds, credits (grant, cycles, usage, adjustments), self-service, 18 API tests |
 | 4b Receptionist financial permissions | ✅ Done | Per-user grants, admin-managed, immediate, audited; UI in Phase 7 admin staff screen |
 | 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
-| 6 Attendance, access control and overtime billing | ✅ Done (awaiting review) | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 30 new tests (DB 59, server 94), 41 diagrams |
-| 7 Interface and design system | ⏸ Waiting for Phase 6 review | Includes admin staff screen to grant/revoke receptionist financial permissions |
+| 6 Attendance, access control and overtime billing | ✅ Done | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 41 diagrams |
+| 6 closure (quality gate) | ✅ Done | 9 approved decisions: guest tariffs with history, mandatory overtime cap, per-staff discount ceilings, unpaid-charges policy, closing review of open visits, guest anonymization; 31 → 34 tables, migration `phase6_closure`; DB 62, server 101 tests |
+| 7 Interface and design system | ⏸ Not started — waits for the owner's approval of the design plan | Colours, fonts, identity and screens are not chosen until approved |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
@@ -35,6 +36,7 @@ Last update: 2026-12-07
 - API rate limiter is in-memory (single server process); move to a shared store if the server is ever scaled out.
 - UI strings are English only until Phase 7 (Arabic/English i18n).
 - Real doors/turnstiles/scanners not tested (simulator only); `door-confirmed` exists for verified hardware.
-- Closing-time automatic exit and guest anonymization jobs are not implemented yet.
-- Overtime without a cap continues until exit or staff vacate; reception sees it on the occupancy board.
+- Closing time never auto-exits (approved): open visits are flagged for review; staff record the departure.
+- Guest anonymization runs in `dry_run` mode until the admin sets `retention.guestAnonymization` to `apply` (irreversible; never run on real data without approval).
+- Reception offline queue client (IndexedDB) is Phase 7; requirements in ARCHITECTURE.md.
 - Course design doc (`docs/day-08/...`) is the submitted version; `docs/ARCHITECTURE.md` is the living one.

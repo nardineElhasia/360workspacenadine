@@ -5,7 +5,7 @@ stateDiagram-v2
     [*] --> running: booking still checked_in at its original end (job, once per booking)
     running --> running: unauthorized_since set when the space is needed (job)
     running --> closed: exit / check-out / staff vacate / approved offline exit
-    running --> review: estimate reaches the auto-charge cap (job)
+    running --> review: first cap reached, minutes or amount (job); person may still be inside
     closed --> [*]
     review --> [*]
     note right of running
@@ -17,5 +17,7 @@ stateDiagram-v2
     note right of review
         One charge per session (unique). A review charge
         accepts payment only after charge.approve.
-        Later changes: compensating adjustments only.
+        Reception is alerted once; the visit stays open.
+        The cap is not a waiver: admins correct to actual
+        use with an audited adjustment.
     end note

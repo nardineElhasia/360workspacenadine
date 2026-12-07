@@ -60,10 +60,16 @@ Tables (25): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 | Attendance corrections | append-only; reason ≥ 3 chars; visit and booking presence times change only with a correction row in the same transaction (`attendance_correction_required`, `visits_immutable`); check-out ≥ check-in |
 | Offline operations | client uuid PK (idempotent); `review` needs a reason; only a review decision may be written, once (`offline_operations_immutable`); no delete |
 | Staff financial permissions | PK `(user_id, permission)`; trigger `staff_permissions_guard` (grantee receptionist, grantor admin); `user_role_change_drops_staff_permissions` |
+| Guest tariffs (`guest_rates`) | kind `day_pass`/`room_fee`, room fee ⇔ `unit_minutes` 1–1440, price ≥ 0, space XOR type (or global); one active tariff per scope (partial unique index); only `retired_at` may be set, once (`guest_rates_immutable`); no delete; `charges.guest_rate_id` records the source |
+| Overtime caps | `overtime_policies_cap_required`: at least one of `auto_charge_cap_dirham`, `auto_charge_cap_minutes`; unit 1–240 |
+| Discount ceilings (`staff_discount_limits`) | PK user; 0–100 %; grantee receptionist (`staff_discount_limits_grantee`), set by an admin (`staff_permissions_grantor`) |
+| Debt exemptions (`debt_exemptions`) | PK user; reason ≥ 3 chars; optional `expires_at` |
+| Closing review | `visits.review_flagged_at` set once (`visits_immutable`) |
+| Anonymized guests | `guests_anonymized_check` (no phone/email/notes, fixed name); `guests_anonymized_immutable` (irreversible) |
 
 Lock order (avoids deadlocks): user → subscription → space → booking rows; transient errors (40001/40P01) are retried by `withTransaction`.
 
-Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)) → `staff_financial_permissions` (additive) → `staff_permission_enum` (rename `financial_permission` → `staff_permission`, 7 new values) → `attendance_overtime_billing` (6 tables, booking/payment/notification columns, triggers; additive). Dev was backed up (`pg_dump -Fc`) before Phase 6 migrations; 31 tables, 9 migrations, no drift.
+Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)) → `staff_financial_permissions` (additive) → `staff_permission_enum` (rename `financial_permission` → `staff_permission`, 7 new values) → `attendance_overtime_billing` (6 tables, booking/payment/notification columns, triggers; additive) → `phase6_closure` (3 tables, 4 columns, cap and anonymization checks, 4 triggers; additive). Dev was backed up (`pg_dump -Fc`) before each Phase 6 migration; 34 tables, 10 migrations, no drift.
 
 `architecture_hardening` is additive except one deliberate step: unbound QR tokens (≤ 30 s credentials with no device) are deleted before `subscriber_device_id` becomes NOT NULL. It is tested by `migration.test.ts` (upgrade from the 5-migration schema with data, and from an empty database).
 
@@ -73,4 +79,6 @@ Users are never hard-deleted while they have subscriptions, bookings, payments o
 
 ## Retention
 
-Settings-driven. QR tokens: deleted `retention.qrTokenDays` (7) after expiry — **implemented** (`daily.qr-cleanup` job) · notifications: 180 days, guests: anonymized after 24 inactive months — planned jobs · sessions: Better Auth expiry · bookings, visits, access events, payments, ledger, audit: kept.
+Settings-driven. QR tokens: deleted `retention.qrTokenDays` (7) after expiry — **implemented** (`daily.qr-cleanup` job) · guests: anonymized after `retention.guestInactiveMonths` (24) without activity — **implemented** (`daily.guest-privacy`, mode `retention.guestAnonymization`, default `dry_run`; manual run `POST /admin/privacy/guests/anonymize {confirm: true}`) · notifications: 180 days — planned (Phase 8) · sessions: Better Auth expiry · bookings, visits, access events, payments, ledger, audit: kept.
+
+Guest anonymization clears name (→ `Anonymized guest`), phone, email and notes; ids, bookings, visits, charges and payments stay, so financial and relational integrity is unchanged. Guests with unpaid charges, charges in review, offline operations in review or pending financial corrections are retained with their reasons and re-evaluated every day; once settled they are anonymized on the next run. Personal data review: JSON columns hold no guest names or phones (notification and audit payloads carry ids and amounts; the anonymization audit stores ids and reasons only); backups made before anonymization still contain the old values and must expire under the backup retention policy (Phase 10).

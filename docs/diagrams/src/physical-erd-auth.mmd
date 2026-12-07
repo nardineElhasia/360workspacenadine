@@ -67,7 +67,11 @@ erDiagram
   }
   credit_ledger {
   }
+  debt_exemptions {
+  }
   devices {
+  }
+  guest_rates {
   }
   guests {
   }
@@ -82,6 +86,8 @@ erDiagram
   payments {
   }
   qr_tokens {
+  }
+  staff_discount_limits {
   }
   staff_permissions {
   }
@@ -101,7 +107,9 @@ erDiagram
   user ||--o{ charge_adjustments : "actor_id"
   user |o--o{ charges : "approved_by / created_by / user_id"
   user |o--o{ credit_ledger : "actor_id"
+  user ||--o{ debt_exemptions : "granted_by / user_id"
   user |o--o{ devices : "created_by"
+  user |o--o{ guest_rates : "created_by"
   user |o--o{ guests : "created_by"
   user ||--o{ notifications : "user_id"
   user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
@@ -111,6 +119,7 @@ erDiagram
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
   user ||--o{ session : "user_id"
+  user ||--o{ staff_discount_limits : "updated_by / user_id"
   user ||--o{ staff_permissions : "granted_by / user_id"
   user ||--o{ subscriber_devices : "approved_by / revoked_by / user_id"
   user ||--o{ subscriptions : "created_by / user_id"
