@@ -20,6 +20,8 @@ export const notifications = pgTable(
 			.defaultNow()
 			.notNull(),
 		data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+		/** Business idempotency: the same event never notifies twice (e.g. "booking_expiring:<id>"). */
+		dedupeKey: text("dedupe_key").unique(),
 		id: uuid("id").primaryKey().defaultRandom(),
 		readAt: timestamp("read_at", { withTimezone: true }),
 		type: notificationType("type").notNull(),

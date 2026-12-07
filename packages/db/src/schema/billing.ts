@@ -35,6 +35,10 @@ export interface PlanSnapshot {
 		amount: number;
 		creditType: "meeting_minutes" | "printing_pages";
 		renewal: "once" | "monthly";
+		/** Absent in snapshots taken before rollover existed: treated as "none". */
+		rollover?: "none" | "limited" | "full";
+		rolloverMax?: number | null;
+		rolloverValidDays?: number | null;
 	}[];
 	durationDays: number;
 	internetMbps: number | null;
@@ -94,6 +98,10 @@ export const payments = pgTable(
 	"payments",
 	{
 		amountDirham: integer("amount_dirham").notNull(),
+		/** Day pass of a walk-in guest (exclusive with subscription_id). */
+		bookingId: uuid("booking_id").references(() => bookings.id, {
+			onDelete: "restrict",
+		}),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
@@ -108,12 +116,17 @@ export const payments = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: "restrict" }),
 		reference: text("reference"),
-		subscriptionId: uuid("subscription_id")
-			.notNull()
-			.references(() => subscriptions.id, { onDelete: "restrict" }),
+		subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
+			onDelete: "restrict",
+		}),
 	},
 	(table) => [
 		check("payments_amount_check", sql`${table.amountDirham} > 0`),
+		check(
+			"payments_one_target_check",
+			sql`num_nonnulls(${table.subscriptionId}, ${table.bookingId}) = 1`
+		),
+		index("payments_booking_idx").on(table.bookingId),
 		index("payments_subscription_idx").on(table.subscriptionId),
 		index("payments_received_at_idx").on(table.receivedAt),
 	]
@@ -132,9 +145,13 @@ export const creditLedger = pgTable(
 			.notNull(),
 		creditType: creditType("credit_type").notNull(),
 		delta: integer("delta").notNull(),
+		/** For rollover lots: when the carried-over credit lapses (job writes an expiration). */
+		expiresAt: timestamp("expires_at", { withTimezone: true }),
 		id: bigint("id", { mode: "number" })
 			.primaryKey()
 			.generatedAlwaysAsIdentity(),
+		/** Makes grants, rollovers and expirations exactly-once (e.g. "grant:<subscription>:<type>"). */
+		idempotencyKey: text("idempotency_key").unique(),
 		note: text("note"),
 		reason: ledgerReason("reason").notNull(),
 		subscriptionId: uuid("subscription_id")

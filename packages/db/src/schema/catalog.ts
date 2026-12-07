@@ -15,9 +15,11 @@ import {
 	billingUnit,
 	bookingMode,
 	creditRenewal,
+	creditRollover,
 	creditType,
 	timestamps,
 } from "./enums";
+import { locations } from "./locations";
 
 /** Subscription packages. Prices are integer dirhams (1 LYD = 1000 dirhams). */
 export const plans = pgTable(
@@ -67,10 +69,19 @@ export const planCredits = pgTable(
 			.notNull()
 			.references(() => plans.id, { onDelete: "cascade" }),
 		renewal: creditRenewal("renewal").default("monthly").notNull(),
+		rollover: creditRollover("rollover").default("none").notNull(),
+		/** Upper bound carried over when rollover = limited. */
+		rolloverMax: integer("rollover_max"),
+		/** Optional lifetime of carried-over credit, in days. */
+		rolloverValidDays: integer("rollover_valid_days"),
 	},
 	(table) => [
 		primaryKey({ columns: [table.planId, table.creditType] }),
 		check("plan_credits_amount_check", sql`${table.amount} > 0`),
+		check(
+			"plan_credits_rollover_check",
+			sql`(${table.rollover} = 'limited') = (${table.rolloverMax} is not null) and (${table.rolloverMax} is null or ${table.rolloverMax} > 0) and (${table.rolloverValidDays} is null or (${table.rollover} <> 'none' and ${table.rolloverValidDays} > 0))`
+		),
 	]
 );
 
@@ -86,6 +97,10 @@ export const spaceTypes = pgTable(
 		consumesCredit: creditType("consumes_credit"),
 		id: uuid("id").primaryKey().defaultRandom(),
 		isActive: boolean("is_active").default(true).notNull(),
+		/** Whether a cancellation after the deadline still restores consumed credit (default: forfeited). */
+		lateCancellationRestoresCredit: boolean("late_cancellation_restores_credit")
+			.default(false)
+			.notNull(),
 		maxAdvanceDays: integer("max_advance_days").default(14).notNull(),
 		maxMinutes: integer("max_minutes"),
 		minMinutes: integer("min_minutes"),
@@ -120,6 +135,9 @@ export const spaces = pgTable(
 		code: text("code").notNull().unique(),
 		id: uuid("id").primaryKey().defaultRandom(),
 		isActive: boolean("is_active").default(true).notNull(),
+		locationId: uuid("location_id").references(() => locations.id, {
+			onDelete: "restrict",
+		}),
 		nameAr: text("name_ar").notNull(),
 		nameEn: text("name_en").notNull(),
 		notes: text("notes"),

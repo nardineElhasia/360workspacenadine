@@ -1,0 +1,4671 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "edf5a495-2737-4096-bde7-72168a27cdec",
+  "prevIds": [
+    "8370baea-ff71-4db6-ae49-1a12b75a1743"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "access_direction"
+      ],
+      "writes": [
+        "s|enum|public.access_direction",
+        "n|enum|public.access_direction",
+        "e|enum|public.access_direction",
+        "n|type|public.access_direction"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "access_point_mode"
+      ],
+      "writes": [
+        "s|enum|public.access_point_mode",
+        "n|enum|public.access_point_mode",
+        "e|enum|public.access_point_mode",
+        "n|type|public.access_point_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "access_result"
+      ],
+      "writes": [
+        "s|enum|public.access_result",
+        "n|enum|public.access_result",
+        "e|enum|public.access_result",
+        "n|type|public.access_result"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "credit_rollover"
+      ],
+      "writes": [
+        "s|enum|public.credit_rollover",
+        "n|enum|public.credit_rollover",
+        "e|enum|public.credit_rollover",
+        "n|type|public.credit_rollover"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "job_status"
+      ],
+      "writes": [
+        "s|enum|public.job_status",
+        "n|enum|public.job_status",
+        "e|enum|public.job_status",
+        "n|type|public.job_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "location_kind"
+      ],
+      "writes": [
+        "s|enum|public.location_kind",
+        "n|enum|public.location_kind",
+        "e|enum|public.location_kind",
+        "n|type|public.location_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "subscriber_device_status"
+      ],
+      "writes": [
+        "s|enum|public.subscriber_device_status",
+        "n|enum|public.subscriber_device_status",
+        "e|enum|public.subscriber_device_status",
+        "n|type|public.subscriber_device_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "access_method"
+      ],
+      "writes": [
+        "s|enum|public.access_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ledger_reason"
+      ],
+      "writes": [
+        "s|enum|public.ledger_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_type"
+      ],
+      "writes": [
+        "s|enum|public.notification_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|tbl|public.access_events",
+        "n|tbl|public.access_events",
+        "e|tbl|public.access_events",
+        "n|rel|public.access_events",
+        "n|type|public.access_events",
+        "n|rel|public.access_events_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.access_direction",
+        "n|enum|public.access_method",
+        "n|enum|public.access_result"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriber_devices"
+      ],
+      "writes": [
+        "s|tbl|public.subscriber_devices",
+        "n|tbl|public.subscriber_devices",
+        "e|tbl|public.subscriber_devices",
+        "n|rel|public.subscriber_devices",
+        "n|type|public.subscriber_devices",
+        "n|rel|public.subscriber_devices_pkey",
+        "n|rel|public.subscriber_devices_id_user_unique",
+        "n|rel|public.subscriber_devices_key_thumbprint_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.subscriber_device_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "guests"
+      ],
+      "writes": [
+        "s|tbl|public.guests",
+        "n|tbl|public.guests",
+        "e|tbl|public.guests",
+        "n|rel|public.guests",
+        "n|type|public.guests",
+        "n|rel|public.guests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "jobs"
+      ],
+      "writes": [
+        "s|tbl|public.jobs",
+        "n|tbl|public.jobs",
+        "e|tbl|public.jobs",
+        "n|rel|public.jobs",
+        "n|type|public.jobs",
+        "n|rel|public.jobs_pkey",
+        "n|rel|public.jobs_dedupe_key_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.job_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_points"
+      ],
+      "writes": [
+        "s|tbl|public.access_points",
+        "n|tbl|public.access_points",
+        "e|tbl|public.access_points",
+        "n|rel|public.access_points",
+        "n|type|public.access_points",
+        "n|rel|public.access_points_pkey",
+        "n|rel|public.access_points_code_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.device_kind",
+        "n|enum|public.access_point_mode"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "locations"
+      ],
+      "writes": [
+        "s|tbl|public.locations",
+        "n|tbl|public.locations",
+        "e|tbl|public.locations",
+        "n|rel|public.locations",
+        "n|type|public.locations",
+        "n|rel|public.locations_pkey",
+        "n|rel|public.locations_code_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.location_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "devices",
+        "access_point_id"
+      ],
+      "writes": [
+        "s|col|public.devices.access_point_id",
+        "n|col|public.devices.access_point_id",
+        "e|col|public.devices.access_point_id"
+      ],
+      "reads": [
+        "n|tbl|public.devices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qr_tokens",
+        "session_id"
+      ],
+      "writes": [
+        "s|col|public.qr_tokens.session_id",
+        "n|col|public.qr_tokens.session_id",
+        "e|col|public.qr_tokens.session_id"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "qr_tokens",
+        "subscriber_device_id"
+      ],
+      "writes": [
+        "s|col|public.qr_tokens.subscriber_device_id",
+        "n|col|public.qr_tokens.subscriber_device_id",
+        "e|col|public.qr_tokens.subscriber_device_id"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "visits",
+        "guest_id"
+      ],
+      "writes": [
+        "s|col|public.visits.guest_id",
+        "n|col|public.visits.guest_id",
+        "e|col|public.visits.guest_id"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "visits",
+        "location_id"
+      ],
+      "writes": [
+        "s|col|public.visits.location_id",
+        "n|col|public.visits.location_id",
+        "e|col|public.visits.location_id"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credit_ledger",
+        "expires_at"
+      ],
+      "writes": [
+        "s|col|public.credit_ledger.expires_at",
+        "n|col|public.credit_ledger.expires_at",
+        "e|col|public.credit_ledger.expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credit_ledger",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.credit_ledger.idempotency_key",
+        "n|col|public.credit_ledger.idempotency_key",
+        "e|col|public.credit_ledger.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payments",
+        "booking_id"
+      ],
+      "writes": [
+        "s|col|public.payments.booking_id",
+        "n|col|public.payments.booking_id",
+        "e|col|public.payments.booking_id"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "guest_id"
+      ],
+      "writes": [
+        "s|col|public.bookings.guest_id",
+        "n|col|public.bookings.guest_id",
+        "e|col|public.bookings.guest_id"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "rescheduled_from_id"
+      ],
+      "writes": [
+        "s|col|public.bookings.rescheduled_from_id",
+        "n|col|public.bookings.rescheduled_from_id",
+        "e|col|public.bookings.rescheduled_from_id"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "plan_credits",
+        "rollover"
+      ],
+      "writes": [
+        "s|col|public.plan_credits.rollover",
+        "n|col|public.plan_credits.rollover",
+        "e|col|public.plan_credits.rollover"
+      ],
+      "reads": [
+        "n|tbl|public.plan_credits",
+        "n|sch|public",
+        "n|enum|public.credit_rollover"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "plan_credits",
+        "rollover_max"
+      ],
+      "writes": [
+        "s|col|public.plan_credits.rollover_max",
+        "n|col|public.plan_credits.rollover_max",
+        "e|col|public.plan_credits.rollover_max"
+      ],
+      "reads": [
+        "n|tbl|public.plan_credits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "plan_credits",
+        "rollover_valid_days"
+      ],
+      "writes": [
+        "s|col|public.plan_credits.rollover_valid_days",
+        "n|col|public.plan_credits.rollover_valid_days",
+        "e|col|public.plan_credits.rollover_valid_days"
+      ],
+      "reads": [
+        "n|tbl|public.plan_credits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "space_types",
+        "late_cancellation_restores_credit"
+      ],
+      "writes": [
+        "s|col|public.space_types.late_cancellation_restores_credit",
+        "n|col|public.space_types.late_cancellation_restores_credit",
+        "e|col|public.space_types.late_cancellation_restores_credit"
+      ],
+      "reads": [
+        "n|tbl|public.space_types",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "spaces",
+        "location_id"
+      ],
+      "writes": [
+        "s|col|public.spaces.location_id",
+        "n|col|public.spaces.location_id",
+        "e|col|public.spaces.location_id"
+      ],
+      "reads": [
+        "n|tbl|public.spaces",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notifications",
+        "dedupe_key"
+      ],
+      "writes": [
+        "s|col|public.notifications.dedupe_key",
+        "n|col|public.notifications.dedupe_key",
+        "e|col|public.notifications.dedupe_key"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "visits",
+        "user_id"
+      ],
+      "writes": [
+        "s|colprop|public.visits.user_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.user_id"
+      ],
+      "sqlHash": "646168abec0878bf"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payments",
+        "subscription_id"
+      ],
+      "writes": [
+        "s|colprop|public.payments.subscription_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|col|public.payments.subscription_id"
+      ],
+      "sqlHash": "a365e406d6a5d903"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bookings",
+        "user_id"
+      ],
+      "writes": [
+        "s|colprop|public.bookings.user_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.user_id"
+      ],
+      "sqlHash": "350451ce0004e323"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|uq|public.bookings.bookings_id_guest_unique",
+        "n|uq|public.bookings.bookings_id_guest_unique",
+        "e|uq|public.bookings.bookings_id_guest_unique",
+        "n|con|public.bookings.bookings_id_guest_unique",
+        "n|rel|public.bookings_id_guest_unique"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.guest_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|uq|public.bookings.bookings_rescheduled_from_id_key",
+        "n|uq|public.bookings.bookings_rescheduled_from_id_key",
+        "e|uq|public.bookings.bookings_rescheduled_from_id_key",
+        "n|con|public.bookings.bookings_rescheduled_from_id_key",
+        "n|rel|public.bookings_rescheduled_from_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.rescheduled_from_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_ledger"
+      ],
+      "writes": [
+        "s|uq|public.credit_ledger.credit_ledger_idempotency_key_key",
+        "n|uq|public.credit_ledger.credit_ledger_idempotency_key_key",
+        "e|uq|public.credit_ledger.credit_ledger_idempotency_key_key",
+        "n|con|public.credit_ledger.credit_ledger_idempotency_key_key",
+        "n|rel|public.credit_ledger_idempotency_key_key"
+      ],
+      "reads": [
+        "n|tbl|public.credit_ledger",
+        "n|sch|public",
+        "n|col|public.credit_ledger.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "notifications"
+      ],
+      "writes": [
+        "s|uq|public.notifications.notifications_dedupe_key_key",
+        "n|uq|public.notifications.notifications_dedupe_key_key",
+        "e|uq|public.notifications.notifications_dedupe_key_key",
+        "n|con|public.notifications.notifications_dedupe_key_key",
+        "n|rel|public.notifications_dedupe_key_key"
+      ],
+      "reads": [
+        "n|tbl|public.notifications",
+        "n|sch|public",
+        "n|col|public.notifications.dedupe_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "access_events",
+        "access_events_qr_granted_idx"
+      ],
+      "writes": [
+        "s|idx|public.access_events_qr_granted_idx",
+        "n|idx|public.access_events_qr_granted_idx",
+        "e|idx|public.access_events_qr_granted_idx",
+        "n|rel|public.access_events_qr_granted_idx"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|col|public.access_events.qr_token_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "access_events",
+        "access_events_occurred_idx"
+      ],
+      "writes": [
+        "s|idx|public.access_events_occurred_idx",
+        "n|idx|public.access_events_occurred_idx",
+        "e|idx|public.access_events_occurred_idx",
+        "n|rel|public.access_events_occurred_idx"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|col|public.access_events.occurred_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "access_events",
+        "access_events_point_idx"
+      ],
+      "writes": [
+        "s|idx|public.access_events_point_idx",
+        "n|idx|public.access_events_point_idx",
+        "e|idx|public.access_events_point_idx",
+        "n|rel|public.access_events_point_idx"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|col|public.access_events.access_point_id",
+        "n|col|public.access_events.occurred_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "access_events",
+        "access_events_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.access_events_user_idx",
+        "n|idx|public.access_events_user_idx",
+        "e|idx|public.access_events_user_idx",
+        "n|rel|public.access_events_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|col|public.access_events.user_id",
+        "n|col|public.access_events.occurred_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "devices",
+        "devices_access_point_idx"
+      ],
+      "writes": [
+        "s|idx|public.devices_access_point_idx",
+        "n|idx|public.devices_access_point_idx",
+        "e|idx|public.devices_access_point_idx",
+        "n|rel|public.devices_access_point_idx"
+      ],
+      "reads": [
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.devices.access_point_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "qr_tokens",
+        "qr_tokens_subscriber_device_idx"
+      ],
+      "writes": [
+        "s|idx|public.qr_tokens_subscriber_device_idx",
+        "n|idx|public.qr_tokens_subscriber_device_idx",
+        "e|idx|public.qr_tokens_subscriber_device_idx",
+        "n|rel|public.qr_tokens_subscriber_device_idx"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public",
+        "n|col|public.qr_tokens.subscriber_device_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "subscriber_devices",
+        "subscriber_devices_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.subscriber_devices_user_idx",
+        "n|idx|public.subscriber_devices_user_idx",
+        "e|idx|public.subscriber_devices_user_idx",
+        "n|rel|public.subscriber_devices_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|col|public.subscriber_devices.user_id",
+        "n|col|public.subscriber_devices.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "visits",
+        "visits_one_open_per_guest_idx"
+      ],
+      "writes": [
+        "s|idx|public.visits_one_open_per_guest_idx",
+        "n|idx|public.visits_one_open_per_guest_idx",
+        "e|idx|public.visits_one_open_per_guest_idx",
+        "n|rel|public.visits_one_open_per_guest_idx"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.guest_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "visits",
+        "visits_guest_checked_in_idx"
+      ],
+      "writes": [
+        "s|idx|public.visits_guest_checked_in_idx",
+        "n|idx|public.visits_guest_checked_in_idx",
+        "e|idx|public.visits_guest_checked_in_idx",
+        "n|rel|public.visits_guest_checked_in_idx"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.guest_id",
+        "n|col|public.visits.checked_in_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "visits",
+        "visits_open_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.visits_open_location_idx",
+        "n|idx|public.visits_open_location_idx",
+        "e|idx|public.visits_open_location_idx",
+        "n|rel|public.visits_open_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payments",
+        "payments_booking_idx"
+      ],
+      "writes": [
+        "s|idx|public.payments_booking_idx",
+        "n|idx|public.payments_booking_idx",
+        "e|idx|public.payments_booking_idx",
+        "n|rel|public.payments_booking_idx"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|col|public.payments.booking_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bookings",
+        "bookings_guest_starts_idx"
+      ],
+      "writes": [
+        "s|idx|public.bookings_guest_starts_idx",
+        "n|idx|public.bookings_guest_starts_idx",
+        "e|idx|public.bookings_guest_starts_idx",
+        "n|rel|public.bookings_guest_starts_idx"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.guest_id",
+        "n|col|public.bookings.starts_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "guests",
+        "guests_phone_live_idx"
+      ],
+      "writes": [
+        "s|idx|public.guests_phone_live_idx",
+        "n|idx|public.guests_phone_live_idx",
+        "e|idx|public.guests_phone_live_idx",
+        "n|rel|public.guests_phone_live_idx"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.guests.phone"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "guests",
+        "guests_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.guests_name_idx",
+        "n|idx|public.guests_name_idx",
+        "e|idx|public.guests_name_idx",
+        "n|rel|public.guests_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.guests.full_name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "jobs",
+        "jobs_due_idx"
+      ],
+      "writes": [
+        "s|idx|public.jobs_due_idx",
+        "n|idx|public.jobs_due_idx",
+        "e|idx|public.jobs_due_idx",
+        "n|rel|public.jobs_due_idx"
+      ],
+      "reads": [
+        "n|tbl|public.jobs",
+        "n|sch|public",
+        "n|col|public.jobs.status",
+        "n|col|public.jobs.run_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "access_points",
+        "access_points_location_idx"
+      ],
+      "writes": [
+        "s|idx|public.access_points_location_idx",
+        "n|idx|public.access_points_location_idx",
+        "e|idx|public.access_points_location_idx",
+        "n|rel|public.access_points_location_idx"
+      ],
+      "reads": [
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|col|public.access_points.location_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "locations",
+        "locations_parent_idx"
+      ],
+      "writes": [
+        "s|idx|public.locations_parent_idx",
+        "n|idx|public.locations_parent_idx",
+        "e|idx|public.locations_parent_idx",
+        "n|rel|public.locations_parent_idx"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_access_point_id_access_points_id_fkey",
+        "n|fk|public.access_events.access_events_access_point_id_access_points_id_fkey",
+        "e|fk|public.access_events.access_events_access_point_id_access_points_id_fkey",
+        "n|con|public.access_events.access_events_access_point_id_access_points_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|col|public.access_events.access_point_id",
+        "n|col|public.access_points.id",
+        "e|uniqueness|public.access_points.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_actor_id_user_id_fkey",
+        "n|fk|public.access_events.access_events_actor_id_user_id_fkey",
+        "e|fk|public.access_events.access_events_actor_id_user_id_fkey",
+        "n|con|public.access_events.access_events_actor_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.access_events.actor_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_device_id_devices_id_fkey",
+        "n|fk|public.access_events.access_events_device_id_devices_id_fkey",
+        "e|fk|public.access_events.access_events_device_id_devices_id_fkey",
+        "n|con|public.access_events.access_events_device_id_devices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.access_events.device_id",
+        "n|col|public.devices.id",
+        "e|uniqueness|public.devices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_guest_id_guests_id_fkey",
+        "n|fk|public.access_events.access_events_guest_id_guests_id_fkey",
+        "e|fk|public.access_events.access_events_guest_id_guests_id_fkey",
+        "n|con|public.access_events.access_events_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.access_events.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_qr_token_id_qr_tokens_id_fkey",
+        "n|fk|public.access_events.access_events_qr_token_id_qr_tokens_id_fkey",
+        "e|fk|public.access_events.access_events_qr_token_id_qr_tokens_id_fkey",
+        "n|con|public.access_events.access_events_qr_token_id_qr_tokens_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.qr_tokens",
+        "n|sch|public",
+        "n|col|public.access_events.qr_token_id",
+        "n|col|public.qr_tokens.id",
+        "e|uniqueness|public.qr_tokens.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_user_id_user_id_fkey",
+        "n|fk|public.access_events.access_events_user_id_user_id_fkey",
+        "e|fk|public.access_events.access_events_user_id_user_id_fkey",
+        "n|con|public.access_events.access_events_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.access_events.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_events"
+      ],
+      "writes": [
+        "s|fk|public.access_events.access_events_visit_id_visits_id_fkey",
+        "n|fk|public.access_events.access_events_visit_id_visits_id_fkey",
+        "e|fk|public.access_events.access_events_visit_id_visits_id_fkey",
+        "n|con|public.access_events.access_events_visit_id_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_events",
+        "n|sch|public",
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.access_events.visit_id",
+        "n|col|public.visits.id",
+        "e|uniqueness|public.visits.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "devices"
+      ],
+      "writes": [
+        "s|fk|public.devices.devices_access_point_id_access_points_id_fkey",
+        "n|fk|public.devices.devices_access_point_id_access_points_id_fkey",
+        "e|fk|public.devices.devices_access_point_id_access_points_id_fkey",
+        "n|con|public.devices.devices_access_point_id_access_points_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|col|public.devices.access_point_id",
+        "n|col|public.access_points.id",
+        "e|uniqueness|public.access_points.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qr_tokens"
+      ],
+      "writes": [
+        "s|fk|public.qr_tokens.qr_tokens_session_id_session_id_fkey",
+        "n|fk|public.qr_tokens.qr_tokens_session_id_session_id_fkey",
+        "e|fk|public.qr_tokens.qr_tokens_session_id_session_id_fkey",
+        "n|con|public.qr_tokens.qr_tokens_session_id_session_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public",
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.qr_tokens.session_id",
+        "n|col|public.session.id",
+        "e|uniqueness|public.session.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "qr_tokens"
+      ],
+      "writes": [
+        "s|fk|public.qr_tokens.qr_tokens_subscriber_device_fkey",
+        "n|fk|public.qr_tokens.qr_tokens_subscriber_device_fkey",
+        "e|fk|public.qr_tokens.qr_tokens_subscriber_device_fkey",
+        "n|con|public.qr_tokens.qr_tokens_subscriber_device_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.qr_tokens",
+        "n|sch|public",
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|col|public.qr_tokens.subscriber_device_id",
+        "n|col|public.qr_tokens.user_id",
+        "n|col|public.subscriber_devices.id",
+        "n|col|public.subscriber_devices.user_id",
+        "e|uniqueness|public.subscriber_devices.id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriber_devices"
+      ],
+      "writes": [
+        "s|fk|public.subscriber_devices.subscriber_devices_approved_by_user_id_fkey",
+        "n|fk|public.subscriber_devices.subscriber_devices_approved_by_user_id_fkey",
+        "e|fk|public.subscriber_devices.subscriber_devices_approved_by_user_id_fkey",
+        "n|con|public.subscriber_devices.subscriber_devices_approved_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.subscriber_devices.approved_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriber_devices"
+      ],
+      "writes": [
+        "s|fk|public.subscriber_devices.subscriber_devices_revoked_by_user_id_fkey",
+        "n|fk|public.subscriber_devices.subscriber_devices_revoked_by_user_id_fkey",
+        "e|fk|public.subscriber_devices.subscriber_devices_revoked_by_user_id_fkey",
+        "n|con|public.subscriber_devices.subscriber_devices_revoked_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.subscriber_devices.revoked_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriber_devices"
+      ],
+      "writes": [
+        "s|fk|public.subscriber_devices.subscriber_devices_user_id_user_id_fkey",
+        "n|fk|public.subscriber_devices.subscriber_devices_user_id_user_id_fkey",
+        "e|fk|public.subscriber_devices.subscriber_devices_user_id_user_id_fkey",
+        "n|con|public.subscriber_devices.subscriber_devices_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.subscriber_devices.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "subscriber_devices"
+      ],
+      "writes": [
+        "s|fk|public.subscriber_devices.subscriber_devices_replaces_fkey",
+        "n|fk|public.subscriber_devices.subscriber_devices_replaces_fkey",
+        "e|fk|public.subscriber_devices.subscriber_devices_replaces_fkey",
+        "n|con|public.subscriber_devices.subscriber_devices_replaces_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|tbl|public.subscriber_devices",
+        "n|sch|public",
+        "n|col|public.subscriber_devices.replaces_id",
+        "n|col|public.subscriber_devices.id",
+        "e|uniqueness|public.subscriber_devices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|fk|public.visits.visits_guest_id_guests_id_fkey",
+        "n|fk|public.visits.visits_guest_id_guests_id_fkey",
+        "e|fk|public.visits.visits_guest_id_guests_id_fkey",
+        "n|con|public.visits.visits_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.visits.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|fk|public.visits.visits_location_id_locations_id_fkey",
+        "n|fk|public.visits.visits_location_id_locations_id_fkey",
+        "e|fk|public.visits.visits_location_id_locations_id_fkey",
+        "n|con|public.visits.visits_location_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.visits.location_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|fk|public.visits.visits_booking_guest_fkey",
+        "n|fk|public.visits.visits_booking_guest_fkey",
+        "e|fk|public.visits.visits_booking_guest_fkey",
+        "n|con|public.visits.visits_booking_guest_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.visits.booking_id",
+        "n|col|public.visits.guest_id",
+        "n|col|public.bookings.id",
+        "n|col|public.bookings.guest_id",
+        "e|uniqueness|public.bookings.guest_id.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payments"
+      ],
+      "writes": [
+        "s|fk|public.payments.payments_booking_id_bookings_id_fkey",
+        "n|fk|public.payments.payments_booking_id_bookings_id_fkey",
+        "e|fk|public.payments.payments_booking_id_bookings_id_fkey",
+        "n|con|public.payments.payments_booking_id_bookings_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.payments.booking_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|fk|public.bookings.bookings_guest_id_guests_id_fkey",
+        "n|fk|public.bookings.bookings_guest_id_guests_id_fkey",
+        "e|fk|public.bookings.bookings_guest_id_guests_id_fkey",
+        "n|con|public.bookings.bookings_guest_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.bookings.guest_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|fk|public.bookings.bookings_rescheduled_from_fkey",
+        "n|fk|public.bookings.bookings_rescheduled_from_fkey",
+        "e|fk|public.bookings.bookings_rescheduled_from_fkey",
+        "n|con|public.bookings.bookings_rescheduled_from_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.rescheduled_from_id",
+        "n|col|public.bookings.id",
+        "e|uniqueness|public.bookings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "spaces"
+      ],
+      "writes": [
+        "s|fk|public.spaces.spaces_location_id_locations_id_fkey",
+        "n|fk|public.spaces.spaces_location_id_locations_id_fkey",
+        "e|fk|public.spaces.spaces_location_id_locations_id_fkey",
+        "n|con|public.spaces.spaces_location_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.spaces",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.spaces.location_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guests"
+      ],
+      "writes": [
+        "s|fk|public.guests.guests_created_by_user_id_fkey",
+        "n|fk|public.guests.guests_created_by_user_id_fkey",
+        "e|fk|public.guests.guests_created_by_user_id_fkey",
+        "n|con|public.guests.guests_created_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.guests.created_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guests"
+      ],
+      "writes": [
+        "s|fk|public.guests.guests_merged_into_id_guests_id_fkey",
+        "n|fk|public.guests.guests_merged_into_id_guests_id_fkey",
+        "e|fk|public.guests.guests_merged_into_id_guests_id_fkey",
+        "n|con|public.guests.guests_merged_into_id_guests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.guests.merged_into_id",
+        "n|col|public.guests.id",
+        "e|uniqueness|public.guests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "access_points"
+      ],
+      "writes": [
+        "s|fk|public.access_points.access_points_location_id_locations_id_fkey",
+        "n|fk|public.access_points.access_points_location_id_locations_id_fkey",
+        "e|fk|public.access_points.access_points_location_id_locations_id_fkey",
+        "n|con|public.access_points.access_points_location_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.access_points",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.access_points.location_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "locations"
+      ],
+      "writes": [
+        "s|fk|public.locations.locations_parent_id_locations_id_fkey",
+        "n|fk|public.locations.locations_parent_id_locations_id_fkey",
+        "e|fk|public.locations.locations_parent_id_locations_id_fkey",
+        "n|con|public.locations.locations_parent_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.parent_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "visits"
+      ],
+      "writes": [
+        "s|ck|public.visits.visits_one_owner_check",
+        "n|ck|public.visits.visits_one_owner_check",
+        "e|ck|public.visits.visits_one_owner_check",
+        "n|con|public.visits.visits_one_owner_check"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public",
+        "n|col|public.visits.user_id",
+        "n|col|public.visits.guest_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "payments"
+      ],
+      "writes": [
+        "s|ck|public.payments.payments_one_target_check",
+        "n|ck|public.payments.payments_one_target_check",
+        "e|ck|public.payments.payments_one_target_check",
+        "n|con|public.payments.payments_one_target_check"
+      ],
+      "reads": [
+        "n|tbl|public.payments",
+        "n|sch|public",
+        "n|col|public.payments.subscription_id",
+        "n|col|public.payments.booking_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|ck|public.bookings.bookings_one_owner_check",
+        "n|ck|public.bookings.bookings_one_owner_check",
+        "e|ck|public.bookings.bookings_one_owner_check",
+        "n|con|public.bookings.bookings_one_owner_check"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.user_id",
+        "n|col|public.bookings.guest_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|ck|public.bookings.bookings_guest_no_subscription_check",
+        "n|ck|public.bookings.bookings_guest_no_subscription_check",
+        "e|ck|public.bookings.bookings_guest_no_subscription_check",
+        "n|con|public.bookings.bookings_guest_no_subscription_check"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.guest_id",
+        "n|col|public.bookings.subscription_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "plan_credits"
+      ],
+      "writes": [
+        "s|ck|public.plan_credits.plan_credits_rollover_check",
+        "n|ck|public.plan_credits.plan_credits_rollover_check",
+        "e|ck|public.plan_credits.plan_credits_rollover_check",
+        "n|con|public.plan_credits.plan_credits_rollover_check"
+      ],
+      "reads": [
+        "n|tbl|public.plan_credits",
+        "n|sch|public",
+        "n|col|public.plan_credits.rollover",
+        "n|col|public.plan_credits.rollover_max",
+        "n|col|public.plan_credits.rollover_valid_days"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "access_events",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "subscriber_devices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "guests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "jobs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "access_points",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "locations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "access_direction",
+        "values": [
+          "entry",
+          "exit"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "access_point_mode",
+        "values": [
+          "entry",
+          "exit",
+          "bidirectional"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "access_result",
+        "values": [
+          "granted",
+          "denied"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "credit_rollover",
+        "values": [
+          "none",
+          "limited",
+          "full"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "job_status",
+        "values": [
+          "queued",
+          "running",
+          "succeeded",
+          "dead"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "location_kind",
+        "values": [
+          "site",
+          "floor",
+          "zone"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "subscriber_device_status",
+        "values": [
+          "pending",
+          "active",
+          "revoked"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_point_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "deny_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "device_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "direction",
+        "type": "access_direction",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "door_confirmed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "access_events_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "method",
+        "type": "access_method",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "occurred_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "qr_token_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "result",
+        "type": "access_result",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "visit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "access_point_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "subscriber_device_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "approved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "approved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "key_thumbprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "last_used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "public_key_jwk",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "replaces_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "revoked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "revoked_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "revoke_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "status",
+        "type": "subscriber_device_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_ledger",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_ledger",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "booking_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "rescheduled_from_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan_credits",
+        "name": "rollover",
+        "type": "credit_rollover",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan_credits",
+        "name": "rollover_max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan_credits",
+        "name": "rollover_valid_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "space_types",
+        "name": "late_cancellation_restores_credit",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "spaces",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "anonymized_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "full_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "merged_into_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "dedupe_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "finished_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "jobs_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "last_error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "locked_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "locked_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "max_attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "5",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "payload",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "run_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "status",
+        "type": "job_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'queued'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "kind",
+        "type": "device_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "location_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "mode",
+        "type": "access_point_mode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "name_ar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "kind",
+        "type": "location_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "name_ar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "dedupe_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_qr_granted_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "qr_token_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"qr_token_id\" is not null and \"result\" = 'granted'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_occurred_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "occurred_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_point_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "access_point_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "occurred_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "occurred_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "devices_access_point_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "access_point_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "qr_tokens_subscriber_device_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subscriber_device_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_one_open_per_guest_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "guest_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"checked_out_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_guest_checked_in_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "guest_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "checked_in_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_open_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"checked_out_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "payments_booking_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "booking_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_guest_starts_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "guest_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "starts_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_phone_live_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "phone",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"phone\" is not null and \"merged_into_id\" is null and \"anonymized_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "full_name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "jobs_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "run_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "access_points_location_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_parent_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_access_point_id_access_points_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "access_point_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "access_points",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_actor_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_device_id_devices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "device_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "devices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_qr_token_id_qr_tokens_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "qr_token_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "qr_tokens",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_visit_id_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "visit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "devices_access_point_id_access_points_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "access_point_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "access_points",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "qr_tokens_session_id_session_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "session",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "qr_tokens",
+        "name": "qr_tokens_subscriber_device_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "subscriber_device_id",
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "subscriber_devices",
+        "columnsTo": [
+          "id",
+          "user_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_approved_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "approved_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_revoked_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "revoked_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_replaces_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "replaces_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "subscriber_devices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_location_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_booking_guest_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "booking_id",
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id",
+          "guest_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "payments_booking_id_bookings_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "booking_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_guest_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_rescheduled_from_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "rescheduled_from_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bookings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "spaces",
+        "name": "spaces_location_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_created_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_merged_into_id_guests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "merged_into_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "access_points_location_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_parent_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "parent_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "jobs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "access_points_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_id_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_id_guest_unique",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "guest_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_key_thumbprint_key",
+        "nameExplicit": false,
+        "columns": [
+          "key_thumbprint"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_ledger",
+        "name": "credit_ledger_idempotency_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_rescheduled_from_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "rescheduled_from_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "jobs_dedupe_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "dedupe_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_points",
+        "name": "access_points_code_key",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_code_key",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notifications",
+        "name": "notifications_dedupe_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "dedupe_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") <= 1 and (\"result\" = 'denied' or num_nonnulls(\"user_id\", \"guest_id\") = 1)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_reason_check",
+        "value": "(\"result\" = 'denied') = (\"deny_reason\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "access_events",
+        "name": "access_events_door_check",
+        "value": "\"door_confirmed_at\" is null or \"result\" = 'granted'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_approved_check",
+        "value": "\"status\" = 'pending' or \"approved_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subscriber_devices",
+        "name": "subscriber_devices_revoked_check",
+        "value": "(\"status\" = 'revoked') = (\"revoked_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "visits_one_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payments",
+        "name": "payments_one_target_check",
+        "value": "num_nonnulls(\"subscription_id\", \"booking_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_one_owner_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_guest_no_subscription_check",
+        "value": "\"guest_id\" is null or \"subscription_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "plan_credits",
+        "name": "plan_credits_rollover_check",
+        "value": "(\"rollover\" = 'limited') = (\"rollover_max\" is not null) and (\"rollover_max\" is null or \"rollover_max\" > 0) and (\"rollover_valid_days\" is null or (\"rollover\" <> 'none' and \"rollover_valid_days\" > 0))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_not_merged_into_self",
+        "value": "\"merged_into_id\" is null or \"merged_into_id\" <> \"id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "jobs_attempts_check",
+        "value": "\"attempts\" >= 0 and \"max_attempts\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "jobs",
+        "name": "jobs_lease_check",
+        "value": "(\"status\" = 'running') = (\"locked_until\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_parent_check",
+        "value": "(\"kind\" = 'site') = (\"parent_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"access_method\"]",
+      "set": {
+        "values": [
+          "qr",
+          "manual",
+          "system"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"ledger_reason\"]",
+      "set": {
+        "values": [
+          "grant",
+          "renewal",
+          "usage",
+          "adjustment",
+          "reversal",
+          "expiration",
+          "rollover"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"notification_type\"]",
+      "set": {
+        "values": [
+          "account_approved",
+          "account_rejected",
+          "booking_confirmed",
+          "booking_cancelled",
+          "booking_expiring",
+          "booking_expired",
+          "subscription_expiring",
+          "subscription_expired",
+          "credits_low",
+          "reception_alert",
+          "device_approved",
+          "device_revoked"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"visits\",\"user_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"payments\",\"subscription_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bookings\",\"user_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

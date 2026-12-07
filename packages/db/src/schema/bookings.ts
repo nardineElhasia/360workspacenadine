@@ -14,6 +14,7 @@ import { user } from "./auth";
 import { subscriptions } from "./billing";
 import { spaces } from "./catalog";
 import { bookingSource, bookingStatus, timestamps } from "./enums";
+import { guests } from "./guests";
 
 /**
  * Bookings hold a half-open period [starts_at, ends_at). Daily bookings span the
@@ -33,7 +34,12 @@ export const bookings = pgTable(
 			onDelete: "set null",
 		}),
 		endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+		guestId: uuid("guest_id").references(() => guests.id, {
+			onDelete: "restrict",
+		}),
 		id: uuid("id").primaryKey().defaultRandom(),
+		/** Rescheduling = cancel this booking and create a new one pointing back to it. */
+		rescheduledFromId: uuid("rescheduled_from_id").unique(),
 		source: bookingSource("source").default("self").notNull(),
 		spaceId: uuid("space_id").notNull(),
 		/**
@@ -46,9 +52,10 @@ export const bookings = pgTable(
 		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
 		status: bookingStatus("status").default("confirmed").notNull(),
 		subscriptionId: uuid("subscription_id"),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "restrict" }),
+		/** Exactly one owner: a registered user or a walk-in guest. */
+		userId: text("user_id").references(() => user.id, {
+			onDelete: "restrict",
+		}),
 		...timestamps,
 	},
 	(table) => [
@@ -79,7 +86,23 @@ export const bookings = pgTable(
 			name: "bookings_subscription_user_fkey",
 		}).onDelete("restrict"),
 		// Targets for composite foreign keys from visits and credit_ledger.
+		check(
+			"bookings_one_owner_check",
+			sql`num_nonnulls(${table.userId}, ${table.guestId}) = 1`
+		),
+		// Guests have no subscriptions; a guest booking is paid as a day pass (payments.booking_id).
+		check(
+			"bookings_guest_no_subscription_check",
+			sql`${table.guestId} is null or ${table.subscriptionId} is null`
+		),
+		foreignKey({
+			columns: [table.rescheduledFromId],
+			foreignColumns: [table.id],
+			name: "bookings_rescheduled_from_fkey",
+		}).onDelete("restrict"),
+		index("bookings_guest_starts_idx").on(table.guestId, table.startsAt),
 		unique("bookings_id_user_unique").on(table.id, table.userId),
+		unique("bookings_id_guest_unique").on(table.id, table.guestId),
 		unique("bookings_id_subscription_unique").on(
 			table.id,
 			table.subscriptionId

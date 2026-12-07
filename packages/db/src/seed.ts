@@ -1,9 +1,10 @@
 import "varlock/auto-load";
 
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { createDb } from "./index";
 import { planCredits, plans, spaces, spaceTypes } from "./schema/catalog";
+import { accessPoints, locations } from "./schema/locations";
 import { systemSettings } from "./schema/system";
 
 const LYD = 1000;
@@ -138,6 +139,14 @@ const settingsSeed: { key: string; value: unknown }[] = [
 	{ key: "booking.expiryAlertMinutes", value: 15 },
 	{ key: "openingHours", value: { end: "22:00", start: "08:00" } },
 	{ key: "walkIn.enabled", value: true },
+	// Policy defaults (all editable by the administrator).
+	{ key: "access.maxSubscriberDevices", value: 1 },
+	{ key: "booking.noShowGraceMinutes", value: 15 },
+	{ key: "subscription.renewalReminderDays", value: 3 },
+	{ key: "retention.qrTokenDays", value: 7 },
+	{ key: "retention.notificationDays", value: 180 },
+	{ key: "retention.guestInactiveMonths", value: 24 },
+	{ key: "jobs.pollSeconds", value: 30 },
 ];
 
 async function seed() {
@@ -193,6 +202,83 @@ async function seed() {
 				})
 			)
 			.onConflictDoNothing({ target: spaces.code });
+
+		// One site with one zone. Floors and more zones are added by the admin as data;
+		// none are assumed here because the real floor plan is not specified.
+		await tx
+			.insert(locations)
+			.values({
+				code: "SITE",
+				kind: "site",
+				nameAr: "مساحة 360",
+				nameEn: "360 Space",
+			})
+			.onConflictDoNothing({ target: locations.code });
+		const [site] = await tx
+			.select({ id: locations.id })
+			.from(locations)
+			.where(eq(locations.code, "SITE"));
+		if (!site) {
+			throw new Error("Site location missing");
+		}
+		await tx
+			.insert(locations)
+			.values({
+				code: "MAIN",
+				kind: "zone",
+				nameAr: "المنطقة الرئيسية",
+				nameEn: "Main zone",
+				parentId: site.id,
+			})
+			.onConflictDoNothing({ target: locations.code });
+		const [zone] = await tx
+			.select({ id: locations.id })
+			.from(locations)
+			.where(eq(locations.code, "MAIN"));
+		if (!zone) {
+			throw new Error("Main zone missing");
+		}
+		await tx
+			.update(spaces)
+			.set({ locationId: zone.id })
+			.where(
+				and(
+					isNull(spaces.locationId),
+					inArray(
+						spaces.code,
+						spaceSeed.map((space) => space.code)
+					)
+				)
+			);
+		await tx
+			.insert(accessPoints)
+			.values([
+				{
+					code: "RECEPTION",
+					kind: "reception_scanner",
+					locationId: zone.id,
+					mode: "bidirectional",
+					nameAr: "مكتب الاستقبال",
+					nameEn: "Reception desk",
+				},
+				{
+					code: "SIM-ENTRY",
+					kind: "simulator",
+					locationId: zone.id,
+					mode: "entry",
+					nameAr: "بوابة دخول (محاكاة)",
+					nameEn: "Entry gate (simulator)",
+				},
+				{
+					code: "SIM-EXIT",
+					kind: "simulator",
+					locationId: zone.id,
+					mode: "exit",
+					nameAr: "بوابة خروج (محاكاة)",
+					nameEn: "Exit gate (simulator)",
+				},
+			])
+			.onConflictDoNothing({ target: accessPoints.code });
 
 		await tx
 			.insert(systemSettings)

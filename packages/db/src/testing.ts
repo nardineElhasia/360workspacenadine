@@ -6,8 +6,10 @@ import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
 import { createDb, type Database } from "./index";
+import { subscriberDevices } from "./schema/access";
 import { user } from "./schema/auth";
 import { spaces, spaceTypes } from "./schema/catalog";
+import { guests } from "./schema/guests";
 
 const TEST_DB_SUFFIX = "_test";
 const DEV_DB_SUFFIX_PATTERN = /_(dev|test)$/;
@@ -96,6 +98,38 @@ export async function createSpace(
 		})
 		.returning({ id: spaces.id });
 	return (space as { id: string }).id;
+}
+
+/** Enrolls a subscriber device (a fake public key; tests never verify signatures). */
+export async function createSubscriberDevice(
+	db: Database,
+	userId: string,
+	status: "pending" | "active" = "active"
+): Promise<string> {
+	const thumbprint = randomUUID();
+	const [device] = await db
+		.insert(subscriberDevices)
+		.values({
+			approvedAt: status === "active" ? new Date() : null,
+			keyThumbprint: thumbprint,
+			label: "Test phone",
+			publicKeyJwk: { crv: "P-256", kty: "EC", x: thumbprint, y: thumbprint },
+			status,
+			userId,
+		})
+		.returning({ id: subscriberDevices.id });
+	return (device as { id: string }).id;
+}
+
+export async function createGuest(
+	db: Database,
+	phone?: string
+): Promise<string> {
+	const [guest] = await db
+		.insert(guests)
+		.values({ fullName: "Walk-in Guest", phone })
+		.returning({ id: guests.id });
+	return (guest as { id: string }).id;
 }
 
 interface PgError {
