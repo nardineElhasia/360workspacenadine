@@ -7,10 +7,15 @@ import {
 } from "@360workspacenadine/db/schema/auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin as adminPlugin } from "better-auth/plugins";
 
 import { ac, roles } from "./permissions";
+import {
+	MAX_PASSWORD_LENGTH,
+	MIN_PASSWORD_LENGTH,
+	signUpBodySchema,
+} from "./sign-up-schema";
 
 export interface AuthConfig {
 	BETTER_AUTH_SECRET: string;
@@ -58,6 +63,30 @@ function validateProfileUpdate<T extends Record<string, unknown>>(data: T): T {
 	return checked as T;
 }
 
+/**
+ * Zod gate for self-registration: runs before Better Auth touches the database, so invalid
+ * input never reaches it. Errors list every invalid field (`fields`) for the form.
+ */
+const validateSignUp = createAuthMiddleware(async (ctx) => {
+	if (ctx.path !== "/sign-up/email") {
+		return;
+	}
+	const parsed = await signUpBodySchema.safeParseAsync(ctx.body ?? {});
+	if (parsed.success) {
+		return;
+	}
+	const fields: Record<string, string> = {};
+	for (const issue of parsed.error.issues) {
+		const key = String(issue.path[0] ?? "body");
+		fields[key] ??= issue.message;
+	}
+	throw new APIError("BAD_REQUEST", {
+		code: "VALIDATION_ERROR",
+		fields,
+		message: Object.values(fields).join(". "),
+	});
+});
+
 export function createAuth(
 	env: AuthConfig,
 	database: Database,
@@ -99,7 +128,12 @@ export function createAuth(
 				},
 			},
 		},
-		emailAndPassword: { enabled: true, minPasswordLength: 10 },
+		emailAndPassword: {
+			enabled: true,
+			maxPasswordLength: MAX_PASSWORD_LENGTH,
+			minPasswordLength: MIN_PASSWORD_LENGTH,
+		},
+		hooks: { before: validateSignUp },
 		plugins: [
 			adminPlugin({
 				ac,

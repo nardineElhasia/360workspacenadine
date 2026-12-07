@@ -78,7 +78,15 @@ Server total: 70/70 passed (23 auth + 12 jobs + 23 subscriptions + 12 bookings, 
 
 9 tests: payments and refunds bounded by the charge balance, charge immutable and undeletable; review charge refuses payment; adjustments signed, bounded by paid, idempotency key unique, append-only; presence time changes only with a same-transaction correction, reason required, corrections undeletable; overtime terms frozen, one session per booking, booking terms immutable; offline operation resolved once; guest tariff one active per scope, retire once, no edit or delete; overtime cap required, discount ceilings only for receptionists by admins (0–100); closing flag set once; anonymized guest check and irreversibility.
 
-Totals (2026-12-07, Phase 6 closure): DB 62/62 (4 files), server 101/101 (5 files), web build OK.
+## Sign-up validation (`apps/server/test/auth.test.ts`)
+
+3 tests: the Zod `before` hook refuses invalid name, password and phone together (`400 VALIDATION_ERROR` with `fields`) and writes nothing; malformed types, unknown locale and a 129-character password are refused; `role`/`approvalStatus` are still refused, a valid sign-up creates a pending subscriber with a normalized phone, and the same email again gives 422 without a second row.
+
+## Browser end-to-end suite (`apps/server/test/e2e/sign-up.e2e.ts`, `workspace360_e2e_test`)
+
+`npm run test:e2e -w server` (Chrome from `CHROME_PATH` or the macOS default; ports 3000/3001 must be free). Starts the real API in process on the separate test database and `next dev`, then drives the real sign-up form in headless Chrome. 6 tests: Idle; client validation (4 field errors, 0 requests); server validation when browser checks are bypassed; Server Error (500) with values kept and "Try again"; Network Error (dropped connection and offline, no request while offline), values kept; Loading with 5 extra clicks + Enter → exactly 1 request, redirect, one pending subscriber with a hashed password; resending the same details → "already exists", still one account.
+
+Totals (2026-12-07): DB 62/62 (4 files), server 104/104 (5 files), browser E2E 6/6, web build OK.
 
 ## Planned
 

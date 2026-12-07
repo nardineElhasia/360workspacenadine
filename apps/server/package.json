@@ -12,7 +12,8 @@
     "env:generate": "varlock codegen",
     "simulate:access": "tsx src/scripts/access-simulator.ts",
     "start": "node dist/index.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
     "@360workspacenadine/auth": "*",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@360workspacenadine/config": "*",
     "@types/node": "^26.6.6",
+    "puppeteer-core": "^26.0.0",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

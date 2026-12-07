@@ -10,6 +10,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@360workspacenadine/auth": "*",
     "@360workspacenadine/ui": "*",
     "@swc/helpers": "^0.5.24",
     "@tanstack/react-form": "^1.33.5",

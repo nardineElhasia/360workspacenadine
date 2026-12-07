@@ -420,3 +420,67 @@ describe("approval workflow", () => {
 		expect(unknownField.status).toBe(400);
 	});
 });
+
+describe("sign-up validation (Zod before Better Auth)", () => {
+	const countUsers = async (email: string) =>
+		(await db.select().from(user).where(eq(user.email, email))).length;
+
+	it("refuses invalid fields with every reason and writes nothing", async () => {
+		const email = "bad-signup@example.test";
+		const response = await signUpRequest({
+			email,
+			name: "A",
+			password: "short",
+			phone: "123",
+		});
+		expect(response.status).toBe(400);
+		const body = (await response.json()) as {
+			code: string;
+			fields: Record<string, string>;
+		};
+		expect(body.code).toBe("VALIDATION_ERROR");
+		expect(Object.keys(body.fields).sort()).toEqual([
+			"name",
+			"password",
+			"phone",
+		]);
+		expect(await countUsers(email)).toBe(0);
+	});
+
+	it("refuses malformed types, a bad locale and an over-long password", async () => {
+		for (const patch of [
+			{ email: 42 },
+			{ name: ["x"] },
+			{ locale: "fr" },
+			{ password: "x".repeat(129) },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential requests keep counters simple.
+			const response = await signUpRequest(patch);
+			expect(response.status).toBe(400);
+		}
+	});
+
+	it("still refuses privileged fields and creates a pending subscriber when valid", async () => {
+		const escalation = await signUpRequest({
+			approvalStatus: "approved",
+			role: "admin",
+		});
+		expect(escalation.status).toBe(400);
+		const email = "valid-signup@example.test";
+		const response = await signUpRequest({
+			email,
+			name: "  Valid Person  ",
+			phone: "+218 91-555-0199",
+		});
+		expect(response.status).toBe(200);
+		const [created] = await db.select().from(user).where(eq(user.email, email));
+		expect(created).toMatchObject({
+			approvalStatus: "pending",
+			phone: "+218915550199",
+			role: "subscriber",
+		});
+		const again = await signUpRequest({ email, phone: "+218915550198" });
+		expect(again.status).toBe(422);
+		expect(await countUsers(email)).toBe(1);
+	});
+});

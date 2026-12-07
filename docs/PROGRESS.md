@@ -39,4 +39,5 @@ Last update: 2026-12-07
 - Closing time never auto-exits (approved): open visits are flagged for review; staff record the departure.
 - Guest anonymization runs in `dry_run` mode until the admin sets `retention.guestAnonymization` to `apply` (irreversible; never run on real data without approval).
 - Reception offline queue client (IndexedDB) is Phase 7; requirements in ARCHITECTURE.md.
+- Sign-up form hardened (all six states, in-form messages, retry, server Zod gate) with a browser E2E suite; living design in `docs/design.md`.
 - Course design doc (`docs/day-08/...`) is the submitted version; `docs/ARCHITECTURE.md` is the living one.
