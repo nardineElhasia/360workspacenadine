@@ -678,9 +678,17 @@ export async function listBookings(
 	}
 ) {
 	return await db
-		.select(bookingColumns)
+		.select({
+			...bookingColumns,
+			// Who the booking is for (member or guest), for the reception list.
+			personName: sql<
+				string | null
+			>`coalesce(${user.name}, ${guests.fullName})`,
+		})
 		.from(bookings)
 		.innerJoin(spaces, eq(spaces.id, bookings.spaceId))
+		.leftJoin(user, eq(user.id, bookings.userId))
+		.leftJoin(guests, eq(guests.id, bookings.guestId))
 		.where(
 			and(
 				lt(bookings.startsAt, filter.to),

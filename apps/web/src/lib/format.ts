@@ -27,10 +27,12 @@ export function useFormat() {
 	const timeZone = useTimeZone();
 	return useMemo(() => {
 		const tag = intlLocale(locale);
-		const money = new Intl.NumberFormat(tag, {
-			currency: "LYD",
-			style: "currency",
+		// Latin digits and a dot decimal in both languages: "500,000 د.ل." would read as half a million.
+		const money = new Intl.NumberFormat("en-US", {
+			maximumFractionDigits: 3,
+			minimumFractionDigits: 0,
 		});
+		const currency = locale === "ar" ? "د.ل" : "LYD";
 		const number = new Intl.NumberFormat(tag);
 		const date = new Intl.DateTimeFormat(tag, {
 			dateStyle: "medium",
@@ -65,7 +67,7 @@ export function useFormat() {
 					: `${hours ? `${hours} h ` : ""}${minutes} min`;
 			},
 			money: (dirhams: number | null | undefined) =>
-				money.format((dirhams ?? 0) / DIRHAMS_PER_DINAR),
+				`${money.format((dirhams ?? 0) / DIRHAMS_PER_DINAR)} ${currency}`,
 			number: (value: number | null | undefined) => number.format(value ?? 0),
 			time: fmt(time),
 			timeZone,

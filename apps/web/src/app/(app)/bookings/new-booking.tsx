@@ -1,0 +1,475 @@
+"use client";
+
+import { Button } from "@360workspacenadine/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@360workspacenadine/ui/components/dialog";
+import { cn } from "@360workspacenadine/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+
+import {
+	EmptyNotice,
+	Field,
+	NativeSelect,
+	QueryView,
+	Section,
+	TextInput,
+} from "@/components/app/ui";
+import { api, json, unwrap } from "@/lib/api";
+import { useFormat } from "@/lib/format";
+import { useLocalName, useText } from "@/lib/i18n";
+import { enumLabel, enumText } from "@/lib/messages/common";
+import { useApiMutation } from "@/lib/query";
+
+import { bookingsText } from "./text";
+
+export const BOOKING_KEYS = [
+	["bookings"],
+	["me", "attendance"],
+	["me", "subscriptions"],
+] as const;
+
+const fetchTypes = () => unwrap(api.spaces.types.$get({ query: {} }));
+const fetchAvailability = (date: string, spaceTypeId: string) => {
+	const args = { query: { date, spaceTypeId } };
+	return unwrap(api.spaces.availability.$get(args));
+};
+
+export type SpaceType = Awaited<ReturnType<typeof fetchTypes>>["items"][number];
+type Availability = Awaited<ReturnType<typeof fetchAvailability>>;
+type AvailableSpace = Availability["spaces"][number];
+
+interface Draft {
+	date?: string;
+	endsAt?: string;
+	label: string;
+	space: AvailableSpace;
+	startsAt?: string;
+}
+
+export function useSpaceTypes() {
+	return useQuery({ queryFn: fetchTypes, queryKey: ["spaces", "types"] });
+}
+
+/** Lengths allowed for a slot type starting at `slotIndex`, limited to consecutive free slots. */
+export function lengthOptions(
+	type: SpaceType,
+	slots: AvailableSpace["slots"],
+	slotIndex: number
+) {
+	const step = type.slotMinutes ?? 60;
+	const min = Math.max(step, type.minMinutes ?? step);
+	const max = type.maxMinutes ?? step * slots.length;
+	const options: number[] = [];
+	for (let count = 1; slotIndex + count <= slots.length; count += 1) {
+		const minutes = count * step;
+		if (minutes > max || (slots[slotIndex + count - 1]?.free ?? 0) <= 0) {
+			break;
+		}
+		if (minutes >= min) {
+			options.push(minutes);
+		}
+	}
+	return options;
+}
+
+export function NewBooking({ today }: { today: string }) {
+	const t = useText(bookingsText);
+	const localName = useLocalName();
+	const types = useSpaceTypes();
+	const [typeId, setTypeId] = useState("");
+	const [date, setDate] = useState(today);
+	const [draft, setDraft] = useState<Draft | null>(null);
+	const type =
+		types.data?.items.find((item) => item.id === typeId) ??
+		types.data?.items[0];
+
+	const availability = useQuery({
+		enabled: Boolean(type && date),
+		queryFn: () => fetchAvailability(date, type?.id ?? ""),
+		queryKey: ["bookings", "availability", type?.id, date],
+	});
+
+	const maxDate = useMemo(() => {
+		const days = type?.maxAdvanceDays ?? 14;
+		const limit = new Date(`${today}T12:00:00Z`);
+		limit.setUTCDate(limit.getUTCDate() + days);
+		return limit.toISOString().slice(0, 10);
+	}, [today, type?.maxAdvanceDays]);
+
+	return (
+		<Section title={t.newBooking}>
+			<QueryView
+				empty={t.noTypes}
+				isEmpty={(data) => data.items.length === 0}
+				query={types}
+			>
+				{({ items }) => (
+					<div className="space-y-4">
+						<div className="grid gap-3 sm:grid-cols-2">
+							<Field label={t.spaceType}>
+								{(id) => (
+									<NativeSelect
+										data-testid="space-type"
+										id={id}
+										onChange={(event) => setTypeId(event.target.value)}
+										value={type?.id ?? ""}
+									>
+										{items.map((item) => (
+											<option key={item.id} value={item.id}>
+												{localName(item)}
+											</option>
+										))}
+									</NativeSelect>
+								)}
+							</Field>
+							<TextInput
+								data-testid="booking-date"
+								label={t.date}
+								max={maxDate}
+								min={today}
+								onChange={(event) => setDate(event.target.value)}
+								type="date"
+								value={date}
+							/>
+						</div>
+						{type ? <TypeRules type={type} /> : null}
+						{type ? (
+							<QueryView query={availability} rows={4}>
+								{(data) => (
+									<SpaceList data={data} onPick={setDraft} type={type} />
+								)}
+							</QueryView>
+						) : null}
+						<ReviewDialog draft={draft} onClose={() => setDraft(null)} />
+					</div>
+				)}
+			</QueryView>
+		</Section>
+	);
+}
+
+function SpaceList({
+	data,
+	onPick,
+	type,
+}: {
+	data: Availability;
+	onPick: (draft: Draft) => void;
+	type: SpaceType;
+}) {
+	const t = useText(bookingsText);
+	const f = useFormat();
+	const localName = useLocalName();
+	if (data.spaces.length === 0) {
+		return <EmptyNotice>{t.noSpaces}</EmptyNotice>;
+	}
+	return (
+		<div className="space-y-3">
+			<p className="text-muted-foreground text-xs">
+				{t.hours(f.time(data.opensAt), f.time(data.closesAt))}
+			</p>
+			{data.spaces.map((space) =>
+				type.bookingMode === "daily" ? (
+					<DailySpace
+						key={space.id}
+						name={localName(space)}
+						onPick={() =>
+							onPick({
+								date: data.date,
+								label: f.date(data.opensAt),
+								space,
+							})
+						}
+						space={space}
+					/>
+				) : (
+					<SlotSpace
+						key={space.id}
+						name={localName(space)}
+						onPick={onPick}
+						space={space}
+						type={type}
+					/>
+				)
+			)}
+		</div>
+	);
+}
+
+function DailySpace({
+	name,
+	onPick,
+	space,
+}: {
+	name: string;
+	onPick: () => void;
+	space: AvailableSpace;
+}) {
+	const t = useText(bookingsText);
+	const now = Date.now();
+	const free = space.slots[0]?.free ?? 0;
+	// Self-service bookings cannot start in the past (server rule); same-day desk passes
+	// are sold at reception.
+	const closed =
+		!space.slots[0] || new Date(space.slots[0].startsAt).getTime() <= now;
+	return (
+		<div
+			className="flex flex-wrap items-center justify-between gap-2 border p-3 text-sm"
+			data-space={space.code}
+		>
+			<div>
+				<p className="font-medium">{name}</p>
+				<p className="text-muted-foreground text-xs">
+					{free > 0 ? t.free(free) : t.full}
+				</p>
+				{closed && space.slots[0] ? (
+					<p className="text-muted-foreground text-xs">{t.todayAtReception}</p>
+				) : null}
+			</div>
+			<Button disabled={free <= 0 || closed} onClick={onPick} size="sm">
+				{t.bookDay}
+			</Button>
+		</div>
+	);
+}
+
+function SlotSpace({
+	name,
+	onPick,
+	space,
+	type,
+}: {
+	name: string;
+	onPick: (draft: Draft) => void;
+	space: AvailableSpace;
+	type: SpaceType;
+}) {
+	const t = useText(bookingsText);
+	const f = useFormat();
+	const [startIndex, setStartIndex] = useState<number | null>(null);
+	const [minutes, setMinutes] = useState<number | null>(null);
+	const now = Date.now();
+	const options =
+		startIndex === null ? [] : lengthOptions(type, space.slots, startIndex);
+	const chosen = minutes && options.includes(minutes) ? minutes : options[0];
+	const start = startIndex === null ? undefined : space.slots[startIndex];
+	return (
+		<div className="space-y-2 border p-3 text-sm" data-space={space.code}>
+			<p className="font-medium">{name}</p>
+			<p className="text-muted-foreground text-xs">{t.pickStart}</p>
+			<div className="flex flex-wrap gap-1">
+				{space.slots.map((slot, index) => {
+					const past = new Date(slot.endsAt).getTime() <= now;
+					const disabled = slot.free <= 0 || past;
+					return (
+						<button
+							aria-pressed={startIndex === index}
+							className={cn(
+								"border px-2 py-1 text-xs tabular-nums disabled:opacity-40",
+								startIndex === index
+									? "border-primary bg-primary text-primary-foreground"
+									: "hover:bg-muted"
+							)}
+							data-start={slot.startsAt}
+							disabled={disabled}
+							key={slot.startsAt}
+							onClick={() => {
+								setStartIndex(index);
+								setMinutes(null);
+							}}
+							title={slot.free > 0 ? t.free(slot.free) : t.full}
+							type="button"
+						>
+							{f.time(slot.startsAt)}
+						</button>
+					);
+				})}
+			</div>
+			{start ? (
+				<div className="flex flex-wrap items-end gap-2">
+					<Field label={t.duration}>
+						{(id) => (
+							<NativeSelect
+								className="w-36"
+								id={id}
+								onChange={(event) => setMinutes(Number(event.target.value))}
+								value={chosen ?? ""}
+							>
+								{options.map((option) => (
+									<option key={option} value={option}>
+										{f.duration(option)}
+									</option>
+								))}
+							</NativeSelect>
+						)}
+					</Field>
+					<Button
+						disabled={!chosen}
+						onClick={() => {
+							if (!chosen) {
+								return;
+							}
+							const endsAt = new Date(
+								new Date(start.startsAt).getTime() + chosen * 60_000
+							).toISOString();
+							onPick({
+								endsAt,
+								label: `${f.dateTime(start.startsAt)} – ${f.time(endsAt)}`,
+								space,
+								startsAt: new Date(start.startsAt).toISOString(),
+							});
+						}}
+						size="sm"
+					>
+						{t.review}
+					</Button>
+					{options.length === 0 ? (
+						<p className="text-destructive text-xs">{t.slotUnavailable}</p>
+					) : null}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+/** Overtime terms the booking would freeze, explained before the member confirms. */
+export function OvertimeTerms({ spaceId }: { spaceId: string }) {
+	const t = useText(bookingsText);
+	const f = useFormat();
+	const terms = useQuery({
+		queryFn: () =>
+			unwrap(
+				api.spaces[":id"]["overtime-terms"].$get({ param: { id: spaceId } })
+			),
+		queryKey: ["spaces", spaceId, "overtime-terms"],
+	});
+	return (
+		<QueryView query={terms} rows={2}>
+			{({ explanation }) =>
+				explanation.billed ? (
+					<div className="space-y-1 text-xs" data-testid="overtime-terms">
+						<p>
+							{t.overtimeExplain(
+								f.money(explanation.pricePerUnitDirham),
+								explanation.unitMinutes,
+								explanation.freeMinutesAfterEnd
+							)}
+						</p>
+						<p>{t.overtimeRate(f.money(explanation.rateDirhamPerHour))}</p>
+						<p>
+							{t.overtimeCap(
+								f.money(explanation.capDirham),
+								explanation.capMinutes ? f.duration(explanation.capMinutes) : ""
+							)}
+						</p>
+						<p className="text-muted-foreground">{t.serverClock}</p>
+					</div>
+				) : (
+					<p
+						className="text-muted-foreground text-xs"
+						data-testid="overtime-terms"
+					>
+						{t.overtimeNone}
+					</p>
+				)
+			}
+		</QueryView>
+	);
+}
+
+function ReviewDialog({
+	draft,
+	onClose,
+}: {
+	draft: Draft | null;
+	onClose: () => void;
+}) {
+	const t = useText(bookingsText);
+	const localName = useLocalName();
+	const create = useApiMutation({
+		invalidate: BOOKING_KEYS,
+		mutationFn: (input: Draft) =>
+			unwrap(
+				api.bookings.$post(
+					{},
+					json(
+						input.date
+							? { date: input.date, spaceId: input.space.id }
+							: {
+									endsAt: input.endsAt,
+									spaceId: input.space.id,
+									startsAt: input.startsAt,
+								}
+					)
+				)
+			),
+		onSuccess: onClose,
+		successMessage: t.booked,
+	});
+	return (
+		<Dialog
+			onOpenChange={(open) => (open ? undefined : onClose())}
+			open={draft !== null}
+		>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>{t.reviewTitle}</DialogTitle>
+					<DialogDescription>
+						{draft ? `${localName(draft.space)} · ${draft.label}` : ""}
+					</DialogDescription>
+				</DialogHeader>
+				{draft ? (
+					<div className="space-y-2">
+						<h3 className="font-medium text-sm">{t.overtimeTerms}</h3>
+						<OvertimeTerms spaceId={draft.space.id} />
+					</div>
+				) : null}
+				<DialogFooter>
+					<Button
+						aria-busy={create.isPending}
+						data-testid="confirm-booking"
+						disabled={create.isPending || !draft}
+						onClick={() => (draft ? create.mutate(draft) : undefined)}
+					>
+						{t.confirm}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function TypeRules({ type }: { type: SpaceType }) {
+	const t = useText(bookingsText);
+	const e = useText(enumText);
+	const f = useFormat();
+	return (
+		<ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs">
+			<li>
+				{type.bookingMode === "daily"
+					? t.modeDaily
+					: t.modeSlot(type.slotMinutes ?? 60)}
+			</li>
+			{type.bookingMode === "slot" && (type.minMinutes || type.maxMinutes) ? (
+				<li>
+					{t.limits(
+						f.duration(type.minMinutes ?? type.slotMinutes ?? 0),
+						type.maxMinutes ? f.duration(type.maxMinutes) : "—"
+					)}
+				</li>
+			) : null}
+			<li>{t.advance(type.maxAdvanceDays)}</li>
+			{type.consumesCredit ? (
+				<li>{t.consumes(enumLabel(e, "credit", type.consumesCredit))}</li>
+			) : null}
+			<li>{t.deadline(f.duration(type.cancellationDeadlineMinutes ?? 0))}</li>
+		</ul>
+	);
+}

@@ -145,7 +145,7 @@ export function LanguageToggle() {
 			variant="outline"
 		>
 			<Languages aria-hidden />
-			<span>{t.language}</span>
+			<span className="hidden sm:inline">{t.language}</span>
 		</Button>
 	);
 }
@@ -198,7 +198,13 @@ function AccountMenu({ session }: { session: AppSession }) {
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				data-testid="account-menu"
-				render={<Button className="max-w-40" size="sm" variant="outline" />}
+				render={
+					<Button
+						className="max-w-24 sm:max-w-40"
+						size="sm"
+						variant="outline"
+					/>
+				}
 			>
 				<span className="truncate">{session.me.name}</span>
 			</DropdownMenuTrigger>
@@ -256,8 +262,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 							<NavLinks onNavigate={closeMenu} session={session} />
 						</SheetContent>
 					</Sheet>
-					<span className="font-semibold md:hidden">{t.appName}</span>
-					<div className="ms-auto flex items-center gap-2">
+					<span className="truncate font-semibold md:hidden">{t.appName}</span>
+					<div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
 						{online ? null : (
 							<span
 								className="flex items-center gap-1 text-amber-600 text-xs"

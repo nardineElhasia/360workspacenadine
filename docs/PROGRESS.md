@@ -14,7 +14,7 @@ Last update: 2026-12-07
 | 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
 | 6 Attendance, access control and overtime billing | ✅ Done | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 41 diagrams |
 | 6 closure (quality gate) | ✅ Done | 9 approved decisions: guest tariffs with history, mandatory overtime cap, per-staff discount ceilings, unpaid-charges policy, closing review of open visits, guest anonymization; 31 → 34 tables, migration `phase6_closure`; DB 62, server 101 tests |
-| 7 Interface and design system | ⏸ Not started — waits for the owner's approval of the design plan | Colours, fonts, identity and screens are not chosen until approved |
+| 7 Interface (functional MVP) | ✅ Functional screens done | 28 screens (member 8, reception 7, admin 13) plus sign-in/sign-up wired to the real API: Arabic/English, RTL/LTR, light/dark, phone/tablet/desktop, loading/empty/error/offline states, role and grant gating; 6 read endpoints; DB 62, server 115, browser E2E 14. **Visual identity, logo, final design and motion are deferred** (owner instruction, T57) |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
@@ -34,10 +34,10 @@ Last update: 2026-12-07
 
 - `@emnapi/runtime` extraneous in node_modules (harmless; `npm prune` clears it).
 - API rate limiter is in-memory (single server process); move to a shared store if the server is ever scaled out.
-- UI strings are English only until Phase 7 (Arabic/English i18n).
 - Real doors/turnstiles/scanners not tested (simulator only); `door-confirmed` exists for verified hardware.
 - Closing time never auto-exits (approved): open visits are flagged for review; staff record the departure.
 - Guest anonymization runs in `dry_run` mode until the admin sets `retention.guestAnonymization` to `apply` (irreversible; never run on real data without approval).
-- Reception offline queue client (IndexedDB) is Phase 7; requirements in ARCHITECTURE.md.
+- Reception offline queue client (IndexedDB) implemented on `/reception/offline`; not yet exercised end to end in a browser with a real device key.
+- Demo accounts: `npm run dev:accounts -w server` (development only).
 - Sign-up form hardened (all six states, in-form messages, retry, server Zod gate) with a browser E2E suite; living design in `docs/design.md`.
 - Course design doc (`docs/day-08/...`) is the submitted version; `docs/ARCHITECTURE.md` is the living one.

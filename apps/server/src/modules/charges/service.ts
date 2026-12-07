@@ -48,6 +48,10 @@ const chargeColumns = {
 	kind: charges.kind,
 	overtimeSessionId: charges.overtimeSessionId,
 	paidDirham: paid,
+	/** Member or guest the charge belongs to (for the reception and admin lists). */
+	personName: sql<
+		string | null
+	>`coalesce((select u.name from "user" u where u.id = "charges"."user_id"), (select g.full_name from guests g where g.id = "charges"."guest_id"))`,
 	requiresReview: charges.requiresReview,
 	userId: charges.userId,
 };

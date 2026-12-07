@@ -1,9 +1,10 @@
 import type { Database } from "@360workspacenadine/db";
+import { user } from "@360workspacenadine/db/schema/auth";
 import {
 	debtExemptions,
 	staffDiscountLimits,
 } from "@360workspacenadine/db/schema/billing";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -146,7 +147,12 @@ export const adminPolicyRoutes = new Hono<AppEnv>()
 		"/debt-exemptions",
 		requirePermission({ subscription: ["manage"] }),
 		async (c) =>
-			c.json({ items: await c.var.deps.db.select().from(debtExemptions) })
+			c.json({
+				items: await c.var.deps.db
+					.select({ ...getTableColumns(debtExemptions), userName: user.name })
+					.from(debtExemptions)
+					.leftJoin(user, eq(user.id, debtExemptions.userId)),
+			})
 	)
 	.get(
 		"/users/:id/standing",
