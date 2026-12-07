@@ -9,9 +9,15 @@ erDiagram
   }
   account {
   }
+  attendance_corrections {
+  }
   audit_logs {
   }
   bookings {
+  }
+  charge_adjustments {
+  }
+  charges {
   }
   credit_ledger {
   }
@@ -24,6 +30,12 @@ erDiagram
   locations {
   }
   notifications {
+  }
+  offline_operations {
+  }
+  overtime_policies {
+  }
+  overtime_sessions {
   }
   payments {
   }
@@ -61,12 +73,21 @@ erDiagram
   visits |o--o{ access_events : ""
   locations ||--o{ access_points : ""
   user ||--o{ account : ""
+  user ||--o{ attendance_corrections : ""
+  bookings |o--o{ attendance_corrections : ""
+  visits |o--o{ attendance_corrections : ""
   user |o--o{ audit_logs : ""
   user |o--o{ bookings : ""
   guests |o--o{ bookings : ""
   bookings |o--o| bookings : ""
   spaces ||--o{ bookings : ""
   subscriptions |o--o{ bookings : ""
+  user ||--o{ charge_adjustments : ""
+  charges ||--o{ charge_adjustments : ""
+  user |o--o{ charges : ""
+  bookings |o--o{ charges : ""
+  guests |o--o{ charges : ""
+  overtime_sessions |o--o| charges : ""
   user |o--o{ credit_ledger : ""
   bookings |o--o{ credit_ledger : ""
   subscriptions ||--o{ credit_ledger : ""
@@ -76,7 +97,18 @@ erDiagram
   guests |o--o{ guests : ""
   locations |o--o{ locations : ""
   user ||--o{ notifications : ""
+  devices ||--o{ offline_operations : ""
+  guests |o--o{ offline_operations : ""
+  user ||--o{ offline_operations : ""
+  visits |o--o{ offline_operations : ""
+  user |o--o{ overtime_policies : ""
+  plans |o--o{ overtime_policies : ""
+  space_types |o--o{ overtime_policies : ""
+  bookings ||--o{ overtime_sessions : ""
+  user |o--o{ overtime_sessions : ""
+  guests |o--o{ overtime_sessions : ""
   bookings |o--o{ payments : ""
+  charges |o--o{ payments : ""
   user ||--o{ payments : ""
   subscriptions |o--o{ payments : ""
   plans ||--o{ plan_credits : ""

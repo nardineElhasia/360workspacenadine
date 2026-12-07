@@ -7,7 +7,7 @@ PostgreSQL 18 (local: Postgres.app) · Drizzle ORM 1.0-rc · migrations in `pack
 | `workspace360_dev` | Development (`DATABASE_URL` in `apps/server/.env`) |
 | `workspace360_test` | DB integrity tests; reset by the suite on every run |
 | `workspace360_api_test` | API integration tests; reset by the suite on every run |
-| `workspace360_hardening_test` · `workspace360_jobs_test` · `workspace360_migration_test` · `workspace360_subscriptions_test` | Hardening, job-queue and upgrade suites; reset on every run |
+| `workspace360_hardening_test` · `workspace360_jobs_test` · `workspace360_migration_test` · `workspace360_subscriptions_test` · `workspace360_bookings_test` · `workspace360_attendance_test` · `workspace360_overtime_test` | Hardening, job-queue and upgrade suites; reset on every run |
 
 Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `npm run db:seed` (idempotent) · `npm test`.
 
@@ -17,7 +17,7 @@ Commands: `npm run db:generate -- --name=<change>` · `npm run db:migrate` · `n
 - Money is integer **dirhams** (1 LYD = 1000 dirhams): no floating point.
 - Bilingual labels: `name_ar` / `name_en`. Notification text is rendered from `type` + `data`.
 - History is preserved: foreign keys to users, spaces, plans and subscriptions are `RESTRICT`; deactivate instead of delete. Sessions, accounts, QR tokens and notifications cascade with their user.
-- `credit_ledger` and `audit_logs` are append-only (triggers reject UPDATE/DELETE).
+- `credit_ledger`, `audit_logs`, `charge_adjustments` and `attendance_corrections` are append-only (triggers reject UPDATE/DELETE); `charges`, `overtime_sessions` and `offline_operations` cannot be deleted.
 
 ## ERD
 
@@ -55,11 +55,15 @@ Tables (25): `user`, `session`, `account`, `verification` (Better Auth) · `plan
 | Locations | site at the root, floors/zones below (`locations_parent_check`) |
 | Jobs | `dedupe_key` unique; running ⇔ lease (`jobs_lease_check`); claimed with `FOR UPDATE SKIP LOCKED` |
 | Notifications | `dedupe_key` unique (a reminder is sent once) |
+| Overtime | `bookings.overtime_terms` immutable; `original_ends_at` set once; checked-in bookings may only be extended; `overtime_sessions` one per booking, terms frozen, `running → closed/review` once (`overtime_sessions_guard`), no delete |
+| Charges | amount and owner immutable (`charges_guard`), no delete; one charge per overtime session (unique); `charge_balance(id)`; payments bounded (`payments_charge_bound`), review charges unpaid until approved (`payments_charge_review`); adjustments append-only, signed (`kind_sign_check`), never below paid (`charge_adjustments_bound`), idempotency key unique |
+| Attendance corrections | append-only; reason ≥ 3 chars; visit and booking presence times change only with a correction row in the same transaction (`attendance_correction_required`, `visits_immutable`); check-out ≥ check-in |
+| Offline operations | client uuid PK (idempotent); `review` needs a reason; only a review decision may be written, once (`offline_operations_immutable`); no delete |
 | Staff financial permissions | PK `(user_id, permission)`; trigger `staff_permissions_guard` (grantee receptionist, grantor admin); `user_role_change_drops_staff_permissions` |
 
 Lock order (avoids deadlocks): user → subscription → space → booking rows; transient errors (40001/40P01) are retried by `withTransaction`.
 
-Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)) → `staff_financial_permissions` (additive).
+Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_invalid_period` → `audit_integrity` → `booking_overlap_per_space_type` (2026-12-06 audit) → `architecture_hardening` (2026-12-07, see [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md)) → `staff_financial_permissions` (additive) → `staff_permission_enum` (rename `financial_permission` → `staff_permission`, 7 new values) → `attendance_overtime_billing` (6 tables, booking/payment/notification columns, triggers; additive). Dev was backed up (`pg_dump -Fc`) before Phase 6 migrations; 31 tables, 9 migrations, no drift.
 
 `architecture_hardening` is additive except one deliberate step: unbound QR tokens (≤ 30 s credentials with no device) are deleted before `subscriber_device_id` becomes NOT NULL. It is tested by `migration.test.ts` (upgrade from the 5-migration schema with data, and from an empty database).
 

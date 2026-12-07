@@ -1,0 +1,18 @@
+---
+title: "Payments and charges (amount due kept apart from amount paid)"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
+    OT["Overtime session closed"]:::done --> CH
+    GP["Guest booking<br/>day pass / room fee<br/>(admin-set price)"]:::done --> CH
+    CH[("charges<br/>amount fixed, one per session")]:::store
+    ADJ[("charge_adjustments<br/>append-only, idempotency key")]:::store
+    PAY[("payments<br/>payment / refund")]:::store
+    CH --> ADJ
+    CH --> PAY
+    SUB["Subscriptions"]:::done --> PAY
+    ADJ -->|discount: charge.discount<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
+    PAY -->|full: payment.record<br/>partial: payment.installment<br/>refund: payment.refund| PAID["paid = payments - refunds"]:::done
+    DUE --- RULES["Triggers: paid never above due,<br/>refund never above paid,<br/>review charges need charge.approve"]:::done
+    PAID --- RULES

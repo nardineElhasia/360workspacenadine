@@ -1,0 +1,14 @@
+---
+title: "Attendance: building presence vs space use"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
+    E["Entry<br/>QR / manual / offline"]:::done --> V[("visit open<br/>one per person")]
+    V --> CI["Space check-in<br/>booking checked_in"]:::done
+    CI --> USE["Using the space<br/>occupancy per space, zone, floor, site"]:::done
+    USE --> CO["Space check-out / vacate"]:::done
+    CO --> V
+    V --> X["Exit<br/>QR / manual / offline"]:::done
+    X --> LEAVE["closes the visit and every<br/>checked-in booking at the exit time"]:::done
+    DOOR["Door / turnstile opening"]:::hw -.->|separate confirmation,<br/>never from a simulator| E

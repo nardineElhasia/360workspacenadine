@@ -21,6 +21,12 @@ erDiagram
     uuid space_type_id FK
     uuid guest_id FK "null"
     uuid rescheduled_from_id UK, FK "null"
+    timestamptz checked_in_at "null"
+    timestamptz checked_out_at "null"
+    timestamptz original_ends_at "null"
+    jsonb overtime_terms "null"
+  }
+  attendance_corrections {
   }
   user {
   }
@@ -30,17 +36,24 @@ erDiagram
   }
   subscriptions {
   }
+  charges {
+  }
   credit_ledger {
+  }
+  overtime_sessions {
   }
   payments {
   }
   visits {
   }
+  bookings |o--o{ attendance_corrections : "booking_id"
   user |o--o{ bookings : "cancelled_by / created_by / user_id"
   guests |o--o{ bookings : "guest_id"
   bookings |o--o| bookings : "rescheduled_from_id"
   spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
+  bookings |o--o{ charges : "booking_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
+  bookings ||--o{ overtime_sessions : "booking_id"
   bookings |o--o{ payments : "booking_id"
   bookings |o--o{ visits : "booking_id, guest_id / booking_id, user_id"

@@ -13,11 +13,12 @@ flowchart LR
         S("Subscriber"):::actor
         S1("Register, sign in, see approval"):::done
         S2("Edit own profile and language"):::done
-        S3("Enroll this phone"):::planned
+        S3("Enroll this phone (WebCrypto key)"):::partial
         S4("Book, reschedule, cancel"):::partial
-        S5("Show device-bound QR (30 s)"):::planned
-        S6("Credits, subscription, notices"):::planned
-        S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S6
+        S5("Show device-bound QR (30 s)"):::partial
+        S7("Check in/out of a space, extend, live overtime counter"):::partial
+        S6("Credits, subscription, charges, notifications"):::partial
+        S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S7 ~~~ S6
     end
 
     subgraph RECS["Receptionist"]
@@ -26,32 +27,34 @@ flowchart LR
         R1("List and search users"):::done
         R2("Register walk-in guest"):::partial
         R3("Book for guest or member, day pass"):::partial
-        R4("Manual entry and exit"):::planned
+        R4("Manual entry and exit, vacate a space"):::partial
+        R8("Attendance corrections, offline sync review (only if granted)"):::partial
         R5("Record meeting or printing usage"):::partial
         R7("Payments, installments, refunds, finance report (only if granted)"):::partial
-        R6("Live occupancy per zone"):::planned
-        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R7 ~~~ R6
+        R6("Live occupancy per space, zone, floor; running overtime"):::partial
+        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R8 ~~~ R5 ~~~ R7 ~~~ R6
     end
 
     subgraph ADMS["Administrator"]
         direction TB
         A("Administrator"):::actor
         A1("Approve or reject registrations"):::done
-        A2("Approve, revoke, replace devices"):::planned
+        A2("Approve, revoke, replace devices; scanners, doors, keys"):::partial
         A3("Plans, rollover, policies, settings"):::partial
         A4("Subscriptions, payments, refunds"):::partial
-        A7("Grant or revoke receptionist financial permissions"):::partial
+        A7("Grant or revoke receptionist financial and attendance permissions"):::partial
+        A8("Overtime tariffs, guest prices, charge review and waivers"):::partial
         A5("Locations, access points, spaces"):::partial
-        A6("Reports, audit log"):::planned
-        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A5 ~~~ A6
+        A6("Finance and overtime reports; audit log viewer"):::partial
+        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A8 ~~~ A5 ~~~ A6
     end
 
     subgraph SYS["System and devices"]
         direction TB
         J("Job worker"):::actor
-        J1("Expiry, reminders, no-shows, rollover"):::done
+        J1("Expiry, reminders, no-shows, rollover, overtime notice/start/watch"):::done
         D("Access controller"):::actor
-        D1("Scan QR at entry or exit point"):::planned
+        D1("Scan QR at entry or exit point (simulator tested)"):::partial
         D2("Confirm door opened"):::hw
         J ~~~ J1 ~~~ D ~~~ D1 ~~~ D2
     end

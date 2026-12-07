@@ -1,6 +1,6 @@
 # API
 
-Base: `/api/v1` (Hono, `apps/server`). Auth: Better Auth at `/api/auth/*` (session cookie). Devices: `Authorization: Device <key>`.
+Base: `/api/v1` (Hono, `apps/server`). Auth: Better Auth at `/api/auth/*` (session cookie). Devices: `X-Device-Key: <key>` (shown once at creation/rotation).
 
 Status: **Phase 3 endpoints implemented** (health, me, user approval); the rest is the planned contract. An OpenAPI document will be generated from the Zod schemas.
 
@@ -65,7 +65,39 @@ Malformed or unknown ids → 404. Jobs (`sweep.subscriptions`): monthly credit c
 
 Errors: `BOOKING_RULE` 400, `BOOKING_CAPACITY` / `BOOKING_OVERLAP` / `BOOKING_LIMIT` / `NO_ACTIVE_SUBSCRIPTION` / `CANCELLATION_DEADLINE` / `INSUFFICIENT_CREDIT` 409. Any other DB check violation → 409 (never 500).
 
-## Planned endpoints
+## Implemented (Phase 6: attendance, access control, overtime, charges)
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET/POST /me/devices` · `POST /me/devices/:id/revoke` | approved | Enroll a P-256 public JWK (pending until approved), list, revoke own |
+| `POST /access/qr` | approved + session | `{deviceId, timestamp, signature}` (ECDSA over `360qr:<deviceId>:<timestamp>`, ±60 s) → `{token, expiresAt, serverTime, ttlSeconds}` |
+| `POST /access/scan` | device key | `{token, direction?}` (direction from the point; required at bidirectional points) → `{result, reason?, eventId, visitId?}`. Deny reasons: `invalid_token`, `token_used`, `token_expired`, `device_revoked`, `account_not_allowed`, `subscription_inactive`, `unpaid_charges`, `no_booking_today`, `reentry_not_allowed`, `already_inside`, `no_open_visit` |
+| `POST /access/heartbeat` · `/access/events/:id/door-confirmed` | device key | Door confirmation refused for simulators (409) |
+| `POST /reception/entry` · `/reception/exit` | `attendance:check-in` / `check-out` | `{userId | guestId, accessPointId?}`; audited; exit never refused for membership/money |
+| `GET /spaces/:id/overtime-terms` | approved | Tariff a booking would freeze now; staff may pass `?userId=` |
+| `POST /bookings/:id/check-in` · `/check-out` · `/extend {minutes}` | owner | Check-in from start − `booking.checkInEarlyMinutes`, requires an open visit; extension: in use, tariff present, slot-aligned, ≤ max extension and closing, capacity (409 `BOOKING_CAPACITY`) |
+| `POST /reception/bookings/:id/check-in` · `/check-out` · `/vacate` · `/extend` | `attendance:*` / `booking:create-any` | Vacate closes overtime with reason `staff` and notifies |
+| `GET /me/attendance` | approved | Live counter: `visit`, `bookings[] {startsAt, endsAt, originalEndsAt, secondsLeft, overtimeTerms, overtime {status, scheduledEndAt, billingStartsAt, elapsedMinutes, billableMinutes, estimatedAmountDirham, rateDirhamPerHour, unitMinutes, autoChargeCapDirham, unauthorizedSince}}`, `serverTime`, `timeZone` |
+| `GET /me/charges` · `/me/charges/:id` | approved | Own receivables: `amountDirham`, `dueDirham`, `paidDirham`, adjustments, payments |
+| `GET /me/notifications?unread=&before=` · `POST /me/notifications/:id/read` | approved | Fetch marks `delivered_at` |
+| `GET /reception/occupancy` | `attendance:read` | People inside, per-space and per-location (zone/floor/site) rollup, running overtime (amounts only with `payment.read`) |
+| `POST /reception/attendance/corrections` | `attendance.correct_entry` / `correct_exit` | `{target: visit|booking, targetId, field, value, reason}` → `{correction, financialPending}` |
+| `GET /reception/attendance/corrections?bookingId=&visitId=` | `attendance:read` | History (old/new/reason/actor) |
+| `GET /reception/attendance/corrections/pending-financial` · `POST …/:id/apply-financial` | `charge.adjust` | Applies the overtime delta as a charge correction once |
+| `POST /reception/offline/sync` | device key (reception scanner) + `attendance:check-in`,`check-out` | `{operations: [{id, kind, userId|guestId, occurredAt}]}` (≤ 100) → per op `{status: applied|review, reviewReason, duplicate}` + `serverTime` |
+| `GET /reception/offline?status=` · `POST /reception/offline/:id/resolve {action: apply|reject, resolution}` | `attendance.review` | Once only |
+| `GET /admin/charges?state=open|settled|review&userId=&guestId=` · `/:id` | `payment.read` | |
+| `POST /admin/charges/:id/payments` · `/refunds` | `payment.record` (settles) / `payment.installment` (partial) / `payment.refund` | `{amountDirham, method, reference?, note?}`; notifies `payment_received` |
+| `POST /admin/charges/:id/adjustments` | discount `charge.discount`, waiver `charge.waive`, correction `charge.adjust` | `{kind, amountDirham, reason, idempotencyKey?}` |
+| `POST /admin/charges/:id/approve` | `charge.approve` | Review charges only |
+| `GET/POST /admin/overtime/policies` · `PATCH /admin/overtime/policies/:id` | `settings:manage` | Tariffs |
+| `GET /admin/overtime/report?from=&to=` | `report.finance` | Sessions, minutes, billed, due, paid, in review, unauthorized |
+| `GET/PATCH /admin/settings` | `settings:manage` | Whitelisted keys (guests.policy, overtime.enabled, charges.*, offline.*, booking.*, qr.ttlSeconds, access.maxSubscriberDevices); audited |
+| `/admin/devices/subscriber-devices[/:id/approve|revoke]` · `/access-devices[/:id, /:id/rotate-key, /:id/revoke]` · `/locations` · `/access-points` | `device:manage` | Phone approval/replacement (`replacesId`), scanners/doors/turnstiles/simulators, keys, zones |
+
+Guest bookings (`POST /reception/bookings` with `guestId`) now create a charge at the admin's price (`guests.policy`; 409 if unset) with optional `discountDirham` and `payment`.
+
+## Planned endpoints (later phases)
 
 | Area | Endpoints | Permission |
 |---|---|---|

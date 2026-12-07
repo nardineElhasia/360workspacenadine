@@ -1,0 +1,21 @@
+---
+title: "Overtime session states (overtime_sessions_guard)"
+---
+stateDiagram-v2
+    [*] --> running: booking still checked_in at its original end (job, once per booking)
+    running --> running: unauthorized_since set when the space is needed (job)
+    running --> closed: exit / check-out / staff vacate / approved offline exit
+    running --> review: estimate reaches the auto-charge cap (job)
+    closed --> [*]
+    review --> [*]
+    note right of running
+        Figures are computed from server time:
+        billable = ceil((now - billing_starts_at) / unit) x unit
+        amount   = round(billable x rate / 60)
+        No per-second rows are stored.
+    end note
+    note right of review
+        One charge per session (unique). A review charge
+        accepts payment only after charge.approve.
+        Later changes: compensating adjustments only.
+    end note

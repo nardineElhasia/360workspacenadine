@@ -83,4 +83,7 @@ Build budget 5,000 LYD and running budget 200 LYD/month (infrastructure; develop
 - Opening hours 08:00–22:00 Africa/Tripoli (setting `openingHours`).
 - Meeting rooms are booked as a whole (capacity 1), 30-minute slots, 30–240 minutes.
 - Walk-ins are guest records (no account, no password), paid per day pass; they can later self-register as subscribers (architecture hardening, 2026-12-07).
+- Overtime (Phase 6): billed only with an active tariff (`overtime_policies`) frozen into the booking when it is made and shown before confirming (`GET /spaces/:id/overtime-terms`). Defaults when the admin creates a tariff: notice 15 min, unit 1 min, no grace, half-up rounding; no tariff is seeded, so nothing is billed until the admin sets a rate.
+- Guest prices (day pass, hourly room fee) are **not** assumed: `guests.policy` prices are null until the administrator sets them; guest bookings are refused until then. Receptionist discounts are capped by `charges.maxStaffDiscountPercent` (seeded 0 = no discounts until the admin raises it).
+- Exit is never refused; unpaid charges block entry only if the admin enables `charges.blockEntryWhenUnpaid` (default off).
 - Scheduled jobs run in UTC; "daily" jobs run at local Africa/Tripoli times (03:00 cleanup, 09:00 renewal reminders).

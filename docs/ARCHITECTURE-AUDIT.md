@@ -61,17 +61,17 @@ Remaining (none Critical or High at the DB level): APIs for subscriptions, booki
 
 ## Requirements traceability
 
-Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) · ☐ planned · 🟧 hardware-dependent.
+Status: ✅ implemented and tested · 🟦 partial (server tested, UI/report planned) · ☐ planned · 🟧 hardware-dependent.
 
 | Requirement | Entities | Rules (DB) | Endpoints | UI | Tests | Status |
 |---|---|---|---|---|---|---|
 | D1 Flexible schedules | `space_types`, `system_settings` | slot/min/max checks | `/spaces/*`, `/admin/spaces/*`, `/bookings` | Admin space types (Ph 7) | integrity, bookings | ✅ API · UI Ph 7 |
 | D2 Admin packages, rollover | `plans`, `plan_credits`, `subscriptions.plan_snapshot` | rollover check, immutable terms, no overlap | `/plans`, `/admin/plans`, `/admin/subscriptions/*` | Admin plans (Ph 7) | hardening, jobs, subscriptions | ✅ API · UI Ph 7 |
-| D3 QR + manual entry/exit | `subscriber_devices`, `qr_tokens`, `access_points`, `access_events`, `visits` | device limit, replay/expiry, append-only, one open visit | access, devices (Ph 6) | My QR, reception, simulator | integrity, hardening | 🟦 / 🟧 door |
+| D3 QR + manual entry/exit | `subscriber_devices`, `qr_tokens`, `access_points`, `access_events`, `visits`, `devices` | device limit, replay/expiry, append-only, one open visit | `/me/devices`, `/access/*`, `/reception/entry|exit`, `/admin/devices/*` | My QR, reception (Ph 7) | integrity, hardening, attendance | ✅ API · 🟧 real door |
 | D4 Minimal personal data | `user`, `guests` | phone unique, guest phone unique (live) | users | Sign-up, profile | auth | ✅ |
 | D5 Cancellation deadline | `space_types` (deadline, late restore) | reversal bounded, once | `/bookings/:id/cancel`, `/reception/bookings/:id/cancel` | Booking list (Ph 7) | hardening, bookings | ✅ API · UI Ph 7 |
 | D6 Booking limits | `plans.max_active_bookings`, `max_advance_days` (snapshot) | service, under user + subscription locks | `/bookings` | — | bookings | ✅ API |
-| D7 Walk-ins | `guests`, `bookings.guest_id`, `payments.booking_id` | one owner, guest overlap, one payment target | `/reception/guests`, `/reception/bookings` | Reception (Ph 7) | hardening, bookings | ✅ API · UI Ph 7 |
+| D7 Walk-ins | `guests`, `bookings.guest_id`, `charges`, `system_settings.guests.policy` | one owner, guest overlap, charge balance | `/reception/guests`, `/reception/bookings` | Reception (Ph 7) | hardening, bookings, attendance | ✅ API · price set by admin · UI Ph 7 |
 | D8 Registration + approval | `user`, `notifications`, `audit_logs` | role/approval checks, hooks | `/admin/users/*`, Better Auth | Sign-up, approvals | auth (23) | ✅ |
 | D9 Arabic/English | `user.locale`, `*_ar/*_en` | locale check | all | All screens | — | 🟦 UI Ph 7 |
 | D10 Light/dark | — | — | — | Theme toggle | — | 🟦 Ph 7 |
@@ -79,5 +79,10 @@ Status: ✅ implemented and tested · 🟦 partial (DB tested, API/UI planned) �
 | Credits never negative | `credit_ledger` | balance guard, sign, idempotency | `/admin/subscriptions/:id/usage`, `/adjustments` | Credits (Ph 7) | integrity, hardening, subscriptions | ✅ API · UI Ph 7 |
 | Expiry alerts, renewals, no-shows | `jobs`, `notifications` | dedupe keys, lease | worker (internal) | In-app | jobs (12) | ✅ jobs · UI Ph 8 |
 | Receptionist financial permissions | `staff_permissions`, `audit_logs` | grantee/grantor trigger, role-change drop | `/admin/staff/:id/permissions/*`, payments, refunds, `/admin/reports/finance` | Admin staff screen (Ph 7) | subscriptions (5 permission tests) | ✅ API · UI Ph 7 |
-| Reports and audit | `audit_logs`, `payments`, `visits`, `access_events` | append-only | reports (Ph 8) | Admin | — | ☐ |
-| Locations and zones | `locations`, `access_points`, `spaces.location_id` | parent check | locations (Ph 5/6) | Admin | hardening | 🟦 |
+| Reports and audit | `audit_logs`, `payments`, `charges`, `overtime_sessions` | append-only | `/admin/reports/finance`, `/admin/overtime/report` | Admin (Ph 7/8) | subscriptions, attendance | 🟦 (audit viewer Ph 8) |
+| Locations and zones | `locations`, `access_points`, `spaces.location_id` | parent check | `/admin/devices/locations`, `/access-points`, `/reception/occupancy` | Admin (Ph 7) | hardening, attendance | ✅ API · UI Ph 7 |
+| Building vs space presence | `visits`, `bookings.checked_in_at/checked_out_at` | one open visit, transition guard, correction-only edits | `/bookings/:id/check-in|check-out`, `/reception/bookings/:id/*` | Subscriber, reception (Ph 7) | attendance | ✅ API |
+| Smart overtime billing | `overtime_policies`, `overtime_sessions`, `bookings.overtime_terms`, `charges` | frozen terms, one session and one charge per booking, review at cap | `/spaces/:id/overtime-terms`, `/bookings/:id/extend`, `/me/attendance`, `/admin/overtime/*`, jobs | Live counter (Ph 7) | attendance (11), overtime (DB) | ✅ API · UI Ph 7 |
+| Charges, discounts, waivers | `charges`, `charge_adjustments`, `payments.charge_id` | paid ≤ due, append-only adjustments, review approval | `/admin/charges/*`, `/me/charges` | Reception, admin (Ph 7) | attendance, overtime (DB) | ✅ API |
+| Attendance corrections | `attendance_corrections`, `staff_permissions` | same-transaction correction, reason, append-only | `/reception/attendance/corrections*` | Reception, admin (Ph 7) | attendance (2), overtime (DB) | ✅ API |
+| Offline reception queue | `offline_operations`, `devices` | idempotent id, review once | `/reception/offline/*` | Reception device (Ph 7) | attendance (4) | ✅ API · client queue Ph 7 |

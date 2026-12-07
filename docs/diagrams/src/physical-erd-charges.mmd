@@ -1,0 +1,47 @@
+---
+title: "Physical ERD: Charges and adjustments (generated from PostgreSQL)"
+---
+erDiagram
+
+  charges {
+    int4 amount_dirham
+    timestamptz approved_at "null"
+    text approved_by FK "null"
+    uuid booking_id FK "null"
+    timestamptz created_at
+    text created_by FK "null"
+    text description
+    uuid guest_id FK "null"
+    uuid id PK
+    charge_kind kind
+    uuid overtime_session_id UK, FK "null"
+    bool requires_review
+    text user_id FK "null"
+  }
+  charge_adjustments {
+    text actor_id FK
+    uuid charge_id FK
+    timestamptz created_at
+    int4 delta_dirham
+    int8 id PK
+    text idempotency_key UK "null"
+    charge_adjustment_kind kind
+    text reason
+  }
+  user {
+  }
+  bookings {
+  }
+  guests {
+  }
+  overtime_sessions {
+  }
+  payments {
+  }
+  user ||--o{ charge_adjustments : "actor_id"
+  charges ||--o{ charge_adjustments : "charge_id"
+  user |o--o{ charges : "approved_by / created_by / user_id"
+  bookings |o--o{ charges : "booking_id"
+  guests |o--o{ charges : "guest_id"
+  overtime_sessions |o--o| charges : "overtime_session_id"
+  charges |o--o{ payments : "charge_id"

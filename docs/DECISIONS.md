@@ -41,3 +41,14 @@
 | T39 | 2026-12-07 | Reception may book the current slot (ends in future); subscribers only future starts | Walk-ins arrive mid-slot |
 | T36 | 2026-12-07 | Receptionist financial permissions as per-user grants (`staff_permissions`), admins implicit; reuse role guard for admin-only management | Product owner request; immediate effect without session refresh; minimal schema |
 | T35 | 2026-12-07 | Desk usage accepts a client `requestId` (ledger idempotency key) | A retried request never charges twice |
+| T40 | 2026-12-07 | Overtime tariff resolved by priority then specificity and frozen into the booking (`overtime_terms` JSON, immutable); no tariff seeded | The customer sees and accepts the exact terms before booking; later tariff edits never change past bookings; nothing is billed until the admin sets a rate |
+| T41 | 2026-12-07 | Extension = extend the booking through the capacity trigger; billed from the original end at the frozen overtime rate | One capacity engine; overstay without capacity is detectable (`unauthorized_since`) |
+| T42 | 2026-12-07 | Overtime computed from stored instants and server time (`billable = ceil(ms / unit) × unit`), not per-second rows | Restarts, closed browsers and client clocks cannot change the amount |
+| T43 | 2026-12-07 | Receivables in `charges` + append-only `charge_adjustments`; payments may target a charge; one charge per overtime session (created even at 0) | Amount due separate from amount paid; corrections compensate, never rewrite |
+| T44 | 2026-12-07 | Guest prices in setting `guests.policy`, null until set by the admin; replaces T38 (reception-entered amount) | "Do not fix the day pass at 50 LYD without approval" |
+| T45 | 2026-12-07 | Staff permissions enum renamed `staff_permission` with attendance and charge permissions; admins implicit | One grant mechanism for financial and attendance rights |
+| T46 | 2026-12-07 | Presence-time corrections only through `attendance_corrections` written in the same transaction (trigger check `created_at = now()`) | Database-level guarantee that every change has a reason and old value |
+| T47 | 2026-12-07 | Offline operations keyed by client uuid; clean ones applied at `occurred_at`, doubtful ones to review | Idempotent re-send after device/server restarts; exit time stops billing at the real time |
+| T48 | 2026-12-07 | Device API key header `X-Device-Key` (SHA-256 stored), offline uploads need device key + staff session | Distinguishes the approved terminal from the person operating it |
+| T49 | 2026-12-07 | Daily bookings become `no_show` only after the day ends; slot bookings after start + grace | A desk day pass may be used any time that day |
+| T50 | 2026-12-07 | In-app notifications: created (row, dedupe) → delivered (`delivered_at` on first fetch) → read; no external channel | No paid SMS/e-mail service without approval |

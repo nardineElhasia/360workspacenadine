@@ -1,0 +1,15 @@
+---
+title: "Physical access topology (hardware not yet verified)"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
+    classDef sim fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    SITE["Site"] --> FLOOR["Floor"] --> ZONE["Zone"]
+    ZONE --> AP["Access point<br/>entry / exit / bidirectional"]:::done
+    AP --> RS["Reception scanner<br/>device key, offline queue"]:::done
+    AP --> DOOR["Door controller"]:::hw
+    AP --> TS["Turnstile"]:::hw
+    AP --> SIM["Simulator<br/>labelled, cannot confirm doors"]:::sim
+    RS & DOOR & TS & SIM -->|"X-Device-Key (SHA-256 stored),<br/>heartbeat, rotate, revoke"| API["/api/v1/access"]:::done
+    API -->|"decision: granted / denied<br/>(separate from door confirmation)"| AP

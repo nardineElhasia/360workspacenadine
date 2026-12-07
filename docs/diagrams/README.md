@@ -12,10 +12,10 @@ ER notation is crow's foot: `||` exactly one, `|o` zero or one, `o{` zero or man
 `mmdc -p puppeteer.json -b white -i src/<id>.mmd -o svg/<id>.svg` where `puppeteer.json` sets `executablePath` to Chrome; then `node docs/diagrams/build.mjs`.
 Mermaid CLI is not a project dependency (it bundles a headless browser). The viewer embeds every SVG, so `index.html` works on its own (file://, offline, no CDN).
 
-- **Architecture:** [System architecture](#system-architecture) · [Deployment architecture](#deployment) · [Data flow diagram](#data-flow)
-- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs, staff permissions](#physical-erd-system)
-- **Behaviour:** [Use case diagram](#use-cases) · [Sequence: authentication and approval](#seq-auth-approval) · [Sequence: device enrollment and revocation](#seq-device-enrollment) · [Sequence: booking](#seq-booking) · [Booking concurrency](#booking-concurrency) · [Sequence: cancellation and credit restoration](#seq-cancellation) · [Sequence: walk-in guest](#seq-guest-walk-in) · [Sequence: subscription, renewal and rollover](#seq-subscription-renewal) · [Sequence: entry and exit](#seq-entry-exit) · [Sequence: scheduled jobs](#seq-scheduled-jobs)
-- **States:** [State: booking](#state-booking) · [State: subscription](#state-subscription) · [State: visit](#state-visit) · [State: subscriber device](#state-subscriber-device) · [State: job](#state-job)
+- **Architecture:** [System architecture](#system-architecture) · [Deployment architecture](#deployment) · [Data flow diagram](#data-flow) · [Physical access topology](#physical-access)
+- **Data model:** [Conceptual ERD](#conceptual-erd) · [Logical ERD](#logical-erd) · [Physical ERD: overview](#physical-erd-overview) · [Physical ERD: authentication](#physical-erd-auth) · [Physical ERD: catalog](#physical-erd-catalog) · [Physical ERD: locations and access points](#physical-erd-locations) · [Physical ERD: subscriptions and credits](#physical-erd-billing) · [Physical ERD: bookings](#physical-erd-bookings) · [Physical ERD: guests](#physical-erd-guests) · [Physical ERD: access control](#physical-erd-access) · [Physical ERD: notifications, audit, settings, jobs, staff permissions](#physical-erd-system) · [Physical ERD: charges and adjustments](#physical-erd-charges) · [Physical ERD: overtime tariffs and sessions](#physical-erd-overtime) · [Physical ERD: attendance corrections and offline queue](#physical-erd-attendance)
+- **Behaviour:** [Use case diagram](#use-cases) · [Sequence: authentication and approval](#seq-auth-approval) · [Sequence: device enrollment and revocation](#seq-device-enrollment) · [Sequence: booking](#seq-booking) · [Booking concurrency](#booking-concurrency) · [Sequence: cancellation and credit restoration](#seq-cancellation) · [Sequence: walk-in guest](#seq-guest-walk-in) · [Sequence: subscription, renewal and rollover](#seq-subscription-renewal) · [Sequence: entry and exit](#seq-entry-exit) · [Attendance: building vs space](#attendance-flow) · [Sequence: dynamic QR](#seq-qr) · [Overtime billing flow](#overtime-flow) · [Sequence: smart overtime billing](#seq-overtime) · [Sequence: offline sync](#seq-offline-sync) · [Payments and charges](#payments-charges) · [Staff permissions](#staff-permissions) · [Sequence: scheduled jobs](#seq-scheduled-jobs)
+- **States:** [State: booking](#state-booking) · [State: subscription](#state-subscription) · [State: visit](#state-visit) · [State: overtime session](#state-overtime) · [State: subscriber device](#state-subscriber-device) · [State: job](#state-job)
 
 <a id="system-architecture"></a>
 
@@ -23,7 +23,7 @@ Mermaid CLI is not a project dependency (it bundles a headless browser). The vie
 
 > مكوّنات النظام: الواجهة، الخادم، قاعدة البيانات، العامل الخلفي، والأجهزة. الأخضر منفّذ والرمادي مخطط.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/system-architecture.mmd](src/system-architecture.mmd) · SVG: [svg/system-architecture.svg](svg/system-architecture.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/system-architecture.mmd](src/system-architecture.mmd) · SVG: [svg/system-architecture.svg](svg/system-architecture.svg)
 
 ```mermaid
 ---
@@ -42,7 +42,8 @@ flowchart LR
         REC["Receptionist"]:::person
         ADM["Administrator"]:::person
     end
-    HW["Door / turnstile controllers<br/>hardware-dependent"]:::hw
+    HW["Door / turnstile controllers<br/>hardware-dependent, not verified"]:::hw
+    RD["Reception device<br/>offline queue (op id)"]:::partial
     SIM["Access simulator<br/>labelled, no real door"]:::planned
 
     subgraph WEB["apps/web : Next.js"]
@@ -54,21 +55,23 @@ flowchart LR
         MW["Middleware: headers, CORS,<br/>body limit, rate limit, session,<br/>permission guard"]:::done
         BA["Better Auth /api/auth<br/>admin plugin, roles"]:::done
         USERS["users + health"]:::done
-        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps"]:::done
-        SUBS["subscriptions, payments,<br/>credits, renewals"]:::planned
-        BOOK["spaces, bookings,<br/>guests, cancellations"]:::planned
-        ACC["access: devices, QR,<br/>entry / exit, occupancy"]:::planned
-        REP["notifications API,<br/>reports, settings"]:::planned
+        JOBS["Job worker (in-process)<br/>DB queue, idempotent sweeps,<br/>overtime notice / start / watch"]:::done
+        SUBS["plans, subscriptions, payments,<br/>credits, renewals, staff permissions"]:::done
+        BOOK["spaces, bookings, guests,<br/>check-in/out, extension"]:::done
+        ACC["access: devices, signed QR,<br/>entry / exit, occupancy, offline sync"]:::done
+        OT["overtime tariffs, sessions,<br/>charges, corrections"]:::done
+        REP["notifications, settings,<br/>finance + overtime reports"]:::done
     end
 
-    PG[("PostgreSQL 18<br/>24 tables, triggers,<br/>exclusion constraints")]:::store
+    PG[("PostgreSQL 18<br/>31 tables, triggers,<br/>exclusion constraints")]:::store
 
     SUB & REC & ADM -->|HTTPS| WEB
     WEB -->|JSON + session cookie| MW
     SIM -.->|device API key| MW
+    RD -.->|device key + staff session| MW
     HW -.->|device API key| MW
-    MW --> BA & USERS & SUBS & BOOK & ACC & REP
-    BA & USERS & SUBS & BOOK & ACC & REP -->|Drizzle transactions| PG
+    MW --> BA & USERS & SUBS & BOOK & ACC & OT & REP
+    BA & USERS & SUBS & BOOK & ACC & OT & REP -->|Drizzle transactions| PG
     JOBS -->|claim SKIP LOCKED| PG
 ```
 
@@ -116,7 +119,7 @@ flowchart TB
 
 > كيف تنتقل البيانات بين المستخدمين والعمليات والجداول.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/data-flow.mmd](src/data-flow.mmd) · SVG: [svg/data-flow.svg](svg/data-flow.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/data-flow.mmd](src/data-flow.mmd) · SVG: [svg/data-flow.svg](svg/data-flow.svg)
 
 ```mermaid
 ---
@@ -135,10 +138,12 @@ flowchart LR
     DEV["Access controller"]:::hw
 
     P1(("1 Identity<br/>and approval")):::done
-    P2(("2 Devices<br/>enrollment")):::planned
-    P3(("3 Subscriptions<br/>and credits")):::planned
-    P4(("4 Bookings<br/>and guests")):::planned
-    P5(("5 Entry and<br/>exit")):::planned
+    P2(("2 Devices<br/>enrollment")):::done
+    P3(("3 Subscriptions<br/>and credits")):::done
+    P4(("4 Bookings<br/>and guests")):::done
+    P5(("5 Entry and<br/>exit")):::done
+    P7(("7 Overtime<br/>and charges")):::done
+    P8(("8 Corrections and<br/>offline sync")):::done
     P6(("6 Scheduled<br/>jobs")):::done
 
     D1[("D1 user, session")]:::store
@@ -146,7 +151,9 @@ flowchart LR
     D3[("D3 plans, subscriptions, payments, credit_ledger")]:::store
     D4[("D4 spaces, bookings, guests")]:::store
     D5[("D5 locations, access_points, access_events, visits")]:::store
-    D6[("D6 jobs, notifications, audit_logs, settings")]:::store
+    D6[("D6 jobs, notifications, audit_logs, settings, staff_permissions")]:::store
+    D7[("D7 overtime_policies, overtime_sessions, charges, charge_adjustments")]:::store
+    D8[("D8 attendance_corrections, offline_operations")]:::store
 
     SUB -->|name, phone, email| P1
     ADM -->|approve or reject| P1
@@ -168,6 +175,44 @@ flowchart LR
     D3 & D4 & D5 --> P6
     P6 <--> D6
     P6 -->|in-app notices| SUB
+    ADM -->|tariffs, guest prices| P7
+    P4 -->|terms snapshot| D7
+    P5 -->|exit time| P7
+    P6 -->|notice, start, watch, cap| P7
+    P7 <--> D7
+    REC -->|payments, discounts| P7
+    P7 -->|payments| D3
+    REC -->|correction + reason| P8
+    REC -->|offline queue| P8
+    P8 <--> D8
+    P8 --> P5
+    P8 -->|financial delta| P7
+```
+
+<a id="physical-access"></a>
+
+### Physical access topology
+
+> المواقع ونقاط الدخول والأجهزة؛ الماسح والمحاكي مختبران، والأبواب والبوابات الحقيقية لم تُختبر بعد.
+
+Status: Hardware-dependent (simulator only until real devices are verified) · Source: [src/physical-access.mmd](src/physical-access.mmd) · SVG: [svg/physical-access.svg](svg/physical-access.svg)
+
+```mermaid
+---
+title: "Physical access topology (hardware not yet verified)"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
+    classDef sim fill:#f4f4f4,stroke:#888,stroke-dasharray:5 4,color:#333
+    SITE["Site"] --> FLOOR["Floor"] --> ZONE["Zone"]
+    ZONE --> AP["Access point<br/>entry / exit / bidirectional"]:::done
+    AP --> RS["Reception scanner<br/>device key, offline queue"]:::done
+    AP --> DOOR["Door controller"]:::hw
+    AP --> TS["Turnstile"]:::hw
+    AP --> SIM["Simulator<br/>labelled, cannot confirm doors"]:::sim
+    RS & DOOR & TS & SIM -->|"X-Device-Key (SHA-256 stored),<br/>heartbeat, rotate, revoke"| API["/api/v1/access"]:::done
+    API -->|"decision: granted / denied<br/>(separate from door confirmation)"| AP
 ```
 
 <a id="conceptual-erd"></a>
@@ -199,7 +244,15 @@ erDiagram
     GUEST |o--o{ BOOKING : "makes"
     SPACE ||--o{ BOOKING : "is reserved by"
     BOOKING |o--o{ CREDIT_MOVEMENT : "consumes or restores"
-    BOOKING |o--o{ PAYMENT : "day pass paid by"
+    BOOKING |o--o{ CHARGE : "guest fee"
+    BOOKING |o--o| OVERTIME : "may run over"
+    OVERTIME_TARIFF ||--o{ BOOKING : "frozen into"
+    OVERTIME |o--o| CHARGE : "billed as"
+    CHARGE ||--o{ PAYMENT : "is paid by"
+    CHARGE ||--o{ ADJUSTMENT : "discounted, waived or corrected by"
+    VISIT ||--o{ CORRECTION : "corrected by"
+    BOOKING ||--o{ CORRECTION : "corrected by"
+    RECEPTION_DEVICE ||--o{ OFFLINE_OPERATION : "queues"
     ACCESS_POINT ||--o{ ACCESS_EVENT : "records"
     PERSON |o--o{ VISIT : "enters"
     GUEST |o--o{ VISIT : "enters"
@@ -263,9 +316,59 @@ erDiagram
     }
     PAYMENT {
         uuid id PK
-        uuid subscription_id FK "XOR booking"
-        uuid booking_id FK "guest day pass"
+        uuid subscription_id FK "exactly one target"
+        uuid booking_id FK "legacy guest day pass"
+        uuid charge_id FK "receivable"
+        string kind "payment, refund"
         int amount_dirham
+    }
+    CHARGE {
+        uuid id PK
+        string kind "overtime, day_pass, room_fee"
+        int amount_dirham "immutable"
+        uuid overtime_session_id FK, UK "one per session"
+        bool requires_review
+        datetime approved_at
+    }
+    CHARGE_ADJUSTMENT {
+        bigint id PK
+        uuid charge_id FK
+        string kind "discount, waiver, correction"
+        int delta_dirham "append-only"
+        string idempotency_key UK
+    }
+    OVERTIME_POLICY {
+        uuid id PK
+        uuid plan_id FK "optional"
+        uuid space_type_id FK "optional"
+        int rate_dirham_per_hour
+        int unit_minutes "1, 5, 15, 30"
+        int priority
+    }
+    OVERTIME_SESSION {
+        uuid id PK
+        uuid booking_id FK, UK
+        json terms "frozen"
+        datetime billing_starts_at
+        string status "running, closed, review"
+        int amount_dirham
+    }
+    ATTENDANCE_CORRECTION {
+        bigint id PK
+        uuid visit_id FK "XOR booking"
+        uuid booking_id FK
+        string field
+        datetime old_value
+        datetime new_value
+        string reason
+    }
+    OFFLINE_OPERATION {
+        uuid id PK "client op id"
+        uuid device_id FK
+        string kind "entry, exit"
+        datetime occurred_at
+        datetime received_at
+        string status "applied, review, rejected"
     }
     CREDIT_LEDGER {
         bigint id PK
@@ -305,6 +408,10 @@ erDiagram
         uuid subscription_id FK "user's own"
         uuid rescheduled_from_id FK, UK
         string status
+        json overtime_terms "frozen at booking"
+        datetime original_ends_at "set once"
+        datetime checked_in_at
+        datetime checked_out_at
     }
     VISIT {
         uuid id PK
@@ -348,13 +455,22 @@ erDiagram
     ACCESS_POINT ||--o{ ACCESS_EVENT : records
     VISIT |o--o{ ACCESS_EVENT : traced_by
     QR_TOKEN |o--o| ACCESS_EVENT : redeemed_in
+    BOOKING |o--o| OVERTIME_SESSION : overtime
+    OVERTIME_SESSION |o--o| CHARGE : billed_as
+    BOOKING |o--o{ CHARGE : guest_fees
+    CHARGE ||--o{ CHARGE_ADJUSTMENT : adjusted_by
+    CHARGE |o--o{ PAYMENT : paid_by
+    PLAN |o--o{ OVERTIME_POLICY : tariff
+    BOOKING |o--o{ ATTENDANCE_CORRECTION : corrected_by
+    VISIT |o--o{ ATTENDANCE_CORRECTION : corrected_by
+    OFFLINE_OPERATION |o--o| VISIT : applied_to
 ```
 
 <a id="physical-erd-overview"></a>
 
 ### Physical ERD: overview
 
-> كل الجداول الفعلية (25) وعلاقاتها، مولّدة آلياً من PostgreSQL.
+> كل الجداول الفعلية (31) وعلاقاتها، مولّدة آلياً من PostgreSQL.
 
 Status: Implemented and verified by automated tests · Source: [src/physical-erd-overview.mmd](src/physical-erd-overview.mmd) · SVG: [svg/physical-erd-overview.svg](svg/physical-erd-overview.svg)
 
@@ -370,9 +486,15 @@ erDiagram
   }
   account {
   }
+  attendance_corrections {
+  }
   audit_logs {
   }
   bookings {
+  }
+  charge_adjustments {
+  }
+  charges {
   }
   credit_ledger {
   }
@@ -385,6 +507,12 @@ erDiagram
   locations {
   }
   notifications {
+  }
+  offline_operations {
+  }
+  overtime_policies {
+  }
+  overtime_sessions {
   }
   payments {
   }
@@ -422,12 +550,21 @@ erDiagram
   visits |o--o{ access_events : ""
   locations ||--o{ access_points : ""
   user ||--o{ account : ""
+  user ||--o{ attendance_corrections : ""
+  bookings |o--o{ attendance_corrections : ""
+  visits |o--o{ attendance_corrections : ""
   user |o--o{ audit_logs : ""
   user |o--o{ bookings : ""
   guests |o--o{ bookings : ""
   bookings |o--o| bookings : ""
   spaces ||--o{ bookings : ""
   subscriptions |o--o{ bookings : ""
+  user ||--o{ charge_adjustments : ""
+  charges ||--o{ charge_adjustments : ""
+  user |o--o{ charges : ""
+  bookings |o--o{ charges : ""
+  guests |o--o{ charges : ""
+  overtime_sessions |o--o| charges : ""
   user |o--o{ credit_ledger : ""
   bookings |o--o{ credit_ledger : ""
   subscriptions ||--o{ credit_ledger : ""
@@ -437,7 +574,18 @@ erDiagram
   guests |o--o{ guests : ""
   locations |o--o{ locations : ""
   user ||--o{ notifications : ""
+  devices ||--o{ offline_operations : ""
+  guests |o--o{ offline_operations : ""
+  user ||--o{ offline_operations : ""
+  visits |o--o{ offline_operations : ""
+  user |o--o{ overtime_policies : ""
+  plans |o--o{ overtime_policies : ""
+  space_types |o--o{ overtime_policies : ""
+  bookings ||--o{ overtime_sessions : ""
+  user |o--o{ overtime_sessions : ""
+  guests |o--o{ overtime_sessions : ""
   bookings |o--o{ payments : ""
+  charges |o--o{ payments : ""
   user ||--o{ payments : ""
   subscriptions |o--o{ payments : ""
   plans ||--o{ plan_credits : ""
@@ -528,9 +676,15 @@ erDiagram
   }
   access_events {
   }
+  attendance_corrections {
+  }
   audit_logs {
   }
   bookings {
+  }
+  charge_adjustments {
+  }
+  charges {
   }
   credit_ledger {
   }
@@ -539,6 +693,12 @@ erDiagram
   guests {
   }
   notifications {
+  }
+  offline_operations {
+  }
+  overtime_policies {
+  }
+  overtime_sessions {
   }
   payments {
   }
@@ -556,12 +716,18 @@ erDiagram
   }
   user |o--o{ access_events : "actor_id / user_id"
   user ||--o{ account : "user_id"
+  user ||--o{ attendance_corrections : "actor_id"
   user |o--o{ audit_logs : "actor_id"
   user |o--o{ bookings : "cancelled_by / created_by / user_id"
+  user ||--o{ charge_adjustments : "actor_id"
+  user |o--o{ charges : "approved_by / created_by / user_id"
   user |o--o{ credit_ledger : "actor_id"
   user |o--o{ devices : "created_by"
   user |o--o{ guests : "created_by"
   user ||--o{ notifications : "user_id"
+  user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
+  user |o--o{ overtime_policies : "created_by"
+  user |o--o{ overtime_sessions : "ended_by / user_id"
   user ||--o{ payments : "received_by"
   session |o--o{ qr_tokens : "session_id"
   user ||--o{ qr_tokens : "user_id"
@@ -647,11 +813,15 @@ erDiagram
   }
   bookings {
   }
+  overtime_policies {
+  }
   locations {
   }
   subscriptions {
   }
   spaces ||--o{ bookings : "space_id, space_type_id"
+  plans |o--o{ overtime_policies : "plan_id"
+  space_types |o--o{ overtime_policies : "space_type_id"
   plans ||--o{ plan_credits : "plan_id"
   locations |o--o{ spaces : "location_id"
   space_types ||--o{ spaces : "space_type_id"
@@ -755,6 +925,7 @@ erDiagram
     text reference "null"
     uuid subscription_id FK "null"
     uuid booking_id FK "null"
+    uuid charge_id FK "null"
   }
   credit_ledger {
     text actor_id FK "null"
@@ -773,6 +944,8 @@ erDiagram
   }
   user {
   }
+  charges {
+  }
   plans {
   }
   subscriptions |o--o{ bookings : "subscription_id, user_id"
@@ -780,6 +953,7 @@ erDiagram
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
   subscriptions ||--o{ credit_ledger : "subscription_id"
   bookings |o--o{ payments : "booking_id"
+  charges |o--o{ payments : "charge_id"
   user ||--o{ payments : "received_by"
   subscriptions |o--o{ payments : "subscription_id"
   user ||--o{ subscriptions : "created_by / user_id"
@@ -819,6 +993,12 @@ erDiagram
     uuid space_type_id FK
     uuid guest_id FK "null"
     uuid rescheduled_from_id UK, FK "null"
+    timestamptz checked_in_at "null"
+    timestamptz checked_out_at "null"
+    timestamptz original_ends_at "null"
+    jsonb overtime_terms "null"
+  }
+  attendance_corrections {
   }
   user {
   }
@@ -828,18 +1008,25 @@ erDiagram
   }
   subscriptions {
   }
+  charges {
+  }
   credit_ledger {
+  }
+  overtime_sessions {
   }
   payments {
   }
   visits {
   }
+  bookings |o--o{ attendance_corrections : "booking_id"
   user |o--o{ bookings : "cancelled_by / created_by / user_id"
   guests |o--o{ bookings : "guest_id"
   bookings |o--o| bookings : "rescheduled_from_id"
   spaces ||--o{ bookings : "space_id, space_type_id"
   subscriptions |o--o{ bookings : "subscription_id, user_id"
+  bookings |o--o{ charges : "booking_id"
   bookings |o--o{ credit_ledger : "booking_id, subscription_id"
+  bookings ||--o{ overtime_sessions : "booking_id"
   bookings |o--o{ payments : "booking_id"
   bookings |o--o{ visits : "booking_id, guest_id / booking_id, user_id"
 ```
@@ -874,14 +1061,23 @@ erDiagram
   }
   bookings {
   }
+  charges {
+  }
   user {
+  }
+  offline_operations {
+  }
+  overtime_sessions {
   }
   visits {
   }
   guests |o--o{ access_events : "guest_id"
   guests |o--o{ bookings : "guest_id"
+  guests |o--o{ charges : "guest_id"
   user |o--o{ guests : "created_by"
   guests |o--o{ guests : "merged_into_id"
+  guests |o--o{ offline_operations : "guest_id"
+  guests |o--o{ overtime_sessions : "guest_id"
   guests |o--o{ visits : "guest_id"
 ```
 
@@ -975,6 +1171,10 @@ erDiagram
   }
   guests {
   }
+  attendance_corrections {
+  }
+  offline_operations {
+  }
   session {
   }
   bookings {
@@ -987,8 +1187,11 @@ erDiagram
   guests |o--o{ access_events : "guest_id"
   qr_tokens |o--o{ access_events : "qr_token_id"
   visits |o--o{ access_events : "visit_id"
+  visits |o--o{ attendance_corrections : "visit_id"
   access_points |o--o{ devices : "access_point_id"
   user |o--o{ devices : "created_by"
+  devices ||--o{ offline_operations : "device_id"
+  visits |o--o{ offline_operations : "visit_id"
   devices |o--o{ qr_tokens : "redeemed_device_id"
   session |o--o{ qr_tokens : "session_id"
   subscriber_devices ||--o{ qr_tokens : "user_id, subscriber_device_id"
@@ -1024,6 +1227,7 @@ erDiagram
     notification_type type
     text user_id FK
     text dedupe_key UK "null"
+    timestamptz delivered_at "null"
   }
   audit_logs {
     text action
@@ -1060,7 +1264,7 @@ erDiagram
   staff_permissions {
     timestamptz granted_at
     text granted_by FK
-    financial_permission permission PK
+    staff_permission permission PK
     text user_id PK, FK
   }
   user {
@@ -1071,13 +1275,202 @@ erDiagram
   user |o--o{ system_settings : "updated_by"
 ```
 
+<a id="physical-erd-charges"></a>
+
+### Physical ERD: charges and adjustments
+
+> المستحقات (وقت إضافي، تذكرة يوم، رسوم قاعة) وتعديلاتها غير القابلة للحذف؛ المستحق منفصل عن المدفوع.
+
+Status: Implemented and verified by automated tests · Source: [src/physical-erd-charges.mmd](src/physical-erd-charges.mmd) · SVG: [svg/physical-erd-charges.svg](svg/physical-erd-charges.svg)
+
+```mermaid
+---
+title: "Physical ERD: Charges and adjustments (generated from PostgreSQL)"
+---
+erDiagram
+
+  charges {
+    int4 amount_dirham
+    timestamptz approved_at "null"
+    text approved_by FK "null"
+    uuid booking_id FK "null"
+    timestamptz created_at
+    text created_by FK "null"
+    text description
+    uuid guest_id FK "null"
+    uuid id PK
+    charge_kind kind
+    uuid overtime_session_id UK, FK "null"
+    bool requires_review
+    text user_id FK "null"
+  }
+  charge_adjustments {
+    text actor_id FK
+    uuid charge_id FK
+    timestamptz created_at
+    int4 delta_dirham
+    int8 id PK
+    text idempotency_key UK "null"
+    charge_adjustment_kind kind
+    text reason
+  }
+  user {
+  }
+  bookings {
+  }
+  guests {
+  }
+  overtime_sessions {
+  }
+  payments {
+  }
+  user ||--o{ charge_adjustments : "actor_id"
+  charges ||--o{ charge_adjustments : "charge_id"
+  user |o--o{ charges : "approved_by / created_by / user_id"
+  bookings |o--o{ charges : "booking_id"
+  guests |o--o{ charges : "guest_id"
+  overtime_sessions |o--o| charges : "overtime_session_id"
+  charges |o--o{ payments : "charge_id"
+```
+
+<a id="physical-erd-overtime"></a>
+
+### Physical ERD: overtime tariffs and sessions
+
+> تعرفة الوقت الإضافي حسب الباقة ونوع المساحة، وجلسة واحدة لكل حجز بشروط مجمّدة.
+
+Status: Implemented and verified by automated tests · Source: [src/physical-erd-overtime.mmd](src/physical-erd-overtime.mmd) · SVG: [svg/physical-erd-overtime.svg](svg/physical-erd-overtime.svg)
+
+```mermaid
+---
+title: "Physical ERD: Overtime tariffs and sessions (generated from PostgreSQL)"
+---
+erDiagram
+
+  overtime_policies {
+    int4 auto_charge_cap_dirham "null"
+    text created_by FK "null"
+    int4 grace_minutes
+    uuid id PK
+    bool is_active
+    int4 max_extension_minutes "null"
+    text name
+    int4 notice_minutes
+    uuid plan_id FK "null"
+    int4 priority
+    int4 rate_dirham_per_hour
+    billing_rounding rounding
+    uuid space_type_id FK "null"
+    int4 unit_minutes
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  overtime_sessions {
+    int4 amount_dirham "null"
+    int4 billable_minutes "null"
+    timestamptz billing_starts_at
+    uuid booking_id FK
+    timestamptz ended_at "null"
+    text ended_by FK "null"
+    overtime_end_reason end_reason "null"
+    uuid guest_id FK "null"
+    uuid id PK
+    timestamptz scheduled_end_at
+    timestamptz started_at
+    overtime_status status
+    jsonb terms
+    timestamptz unauthorized_since "null"
+    text user_id FK "null"
+  }
+  charges {
+  }
+  user {
+  }
+  plans {
+  }
+  space_types {
+  }
+  bookings {
+  }
+  guests {
+  }
+  overtime_sessions |o--o| charges : "overtime_session_id"
+  user |o--o{ overtime_policies : "created_by"
+  plans |o--o{ overtime_policies : "plan_id"
+  space_types |o--o{ overtime_policies : "space_type_id"
+  bookings ||--o{ overtime_sessions : "booking_id"
+  user |o--o{ overtime_sessions : "ended_by / user_id"
+  guests |o--o{ overtime_sessions : "guest_id"
+```
+
+<a id="physical-erd-attendance"></a>
+
+### Physical ERD: attendance corrections and offline queue
+
+> تصحيحات الحضور (القيمة القديمة والجديدة والسبب) وعمليات الاستقبال دون اتصال.
+
+Status: Implemented and verified by automated tests · Source: [src/physical-erd-attendance.mmd](src/physical-erd-attendance.mmd) · SVG: [svg/physical-erd-attendance.svg](svg/physical-erd-attendance.svg)
+
+```mermaid
+---
+title: "Physical ERD: Attendance corrections and offline queue (generated from PostgreSQL)"
+---
+erDiagram
+
+  attendance_corrections {
+    text actor_id FK
+    uuid booking_id FK "null"
+    timestamptz created_at
+    text field
+    int4 financial_delta_dirham "null"
+    int8 id PK
+    timestamptz new_value
+    timestamptz old_value "null"
+    text reason
+    uuid visit_id FK "null"
+  }
+  offline_operations {
+    uuid device_id FK
+    uuid guest_id FK "null"
+    uuid id PK
+    offline_operation_kind kind
+    timestamptz occurred_at
+    timestamptz received_at
+    text resolution "null"
+    timestamptz resolved_at "null"
+    text resolved_by FK "null"
+    text review_reason "null"
+    text staff_id FK
+    offline_operation_status status
+    text user_id FK "null"
+    uuid visit_id FK "null"
+  }
+  user {
+  }
+  bookings {
+  }
+  visits {
+  }
+  devices {
+  }
+  guests {
+  }
+  user ||--o{ attendance_corrections : "actor_id"
+  bookings |o--o{ attendance_corrections : "booking_id"
+  visits |o--o{ attendance_corrections : "visit_id"
+  devices ||--o{ offline_operations : "device_id"
+  guests |o--o{ offline_operations : "guest_id"
+  user ||--o{ offline_operations : "resolved_by / staff_id / user_id"
+  visits |o--o{ offline_operations : "visit_id"
+```
+
 <a id="use-cases"></a>
 
 ### Use case diagram
 
 > ما يستطيع كل دور فعله، مع تمييز المنفّذ والمخطط والمعتمد على العتاد.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/use-cases.mmd](src/use-cases.mmd) · SVG: [svg/use-cases.svg](svg/use-cases.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/use-cases.mmd](src/use-cases.mmd) · SVG: [svg/use-cases.svg](svg/use-cases.svg)
 
 ```mermaid
 ---
@@ -1095,11 +1488,12 @@ flowchart LR
         S("Subscriber"):::actor
         S1("Register, sign in, see approval"):::done
         S2("Edit own profile and language"):::done
-        S3("Enroll this phone"):::planned
+        S3("Enroll this phone (WebCrypto key)"):::partial
         S4("Book, reschedule, cancel"):::partial
-        S5("Show device-bound QR (30 s)"):::planned
-        S6("Credits, subscription, notices"):::planned
-        S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S6
+        S5("Show device-bound QR (30 s)"):::partial
+        S7("Check in/out of a space, extend, live overtime counter"):::partial
+        S6("Credits, subscription, charges, notifications"):::partial
+        S ~~~ S1 ~~~ S2 ~~~ S3 ~~~ S4 ~~~ S5 ~~~ S7 ~~~ S6
     end
 
     subgraph RECS["Receptionist"]
@@ -1108,32 +1502,34 @@ flowchart LR
         R1("List and search users"):::done
         R2("Register walk-in guest"):::partial
         R3("Book for guest or member, day pass"):::partial
-        R4("Manual entry and exit"):::planned
+        R4("Manual entry and exit, vacate a space"):::partial
+        R8("Attendance corrections, offline sync review (only if granted)"):::partial
         R5("Record meeting or printing usage"):::partial
         R7("Payments, installments, refunds, finance report (only if granted)"):::partial
-        R6("Live occupancy per zone"):::planned
-        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R5 ~~~ R7 ~~~ R6
+        R6("Live occupancy per space, zone, floor; running overtime"):::partial
+        R ~~~ R1 ~~~ R2 ~~~ R3 ~~~ R4 ~~~ R8 ~~~ R5 ~~~ R7 ~~~ R6
     end
 
     subgraph ADMS["Administrator"]
         direction TB
         A("Administrator"):::actor
         A1("Approve or reject registrations"):::done
-        A2("Approve, revoke, replace devices"):::planned
+        A2("Approve, revoke, replace devices; scanners, doors, keys"):::partial
         A3("Plans, rollover, policies, settings"):::partial
         A4("Subscriptions, payments, refunds"):::partial
-        A7("Grant or revoke receptionist financial permissions"):::partial
+        A7("Grant or revoke receptionist financial and attendance permissions"):::partial
+        A8("Overtime tariffs, guest prices, charge review and waivers"):::partial
         A5("Locations, access points, spaces"):::partial
-        A6("Reports, audit log"):::planned
-        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A5 ~~~ A6
+        A6("Finance and overtime reports; audit log viewer"):::partial
+        A ~~~ A1 ~~~ A2 ~~~ A3 ~~~ A4 ~~~ A7 ~~~ A8 ~~~ A5 ~~~ A6
     end
 
     subgraph SYS["System and devices"]
         direction TB
         J("Job worker"):::actor
-        J1("Expiry, reminders, no-shows, rollover"):::done
+        J1("Expiry, reminders, no-shows, rollover, overtime notice/start/watch"):::done
         D("Access controller"):::actor
-        D1("Scan QR at entry or exit point"):::planned
+        D1("Scan QR at entry or exit point (simulator tested)"):::partial
         D2("Confirm door opened"):::hw
         J ~~~ J1 ~~~ D ~~~ D1 ~~~ D2
     end
@@ -1193,11 +1589,11 @@ sequenceDiagram
 
 > تسجيل هاتف المشترك بمفتاح تشفير، والموافقة عليه، وإلغاؤه أو استبداله.
 
-Status: Planned (not implemented) · Source: [src/seq-device-enrollment.mmd](src/seq-device-enrollment.mmd) · SVG: [svg/seq-device-enrollment.svg](svg/seq-device-enrollment.svg)
+Status: Implemented and verified by automated tests · Source: [src/seq-device-enrollment.mmd](src/seq-device-enrollment.mmd) · SVG: [svg/seq-device-enrollment.svg](svg/seq-device-enrollment.svg)
 
 ```mermaid
 ---
-title: "Subscriber device enrollment, revocation and replacement (DB rules implemented, API planned)"
+title: "Subscriber device enrollment, revocation and replacement (DB rules and API implemented)"
 ---
 sequenceDiagram
     autonumber
@@ -1230,9 +1626,9 @@ sequenceDiagram
 
 ### Sequence: booking
 
-> إنشاء حجز: قواعد قاعدة البيانات منفّذة ومختبرة، وواجهة الحجز في المرحلة 5.
+> إنشاء حجز مع تجميد تعرفة الوقت الإضافي؛ الخادم منفّذ ومختبر والواجهة في المرحلة 7.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/seq-booking.mmd](src/seq-booking.mmd) · SVG: [svg/seq-booking.svg](svg/seq-booking.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/seq-booking.mmd](src/seq-booking.mmd) · SVG: [svg/seq-booking.svg](svg/seq-booking.svg)
 
 ```mermaid
 ---
@@ -1309,7 +1705,7 @@ sequenceDiagram
 
 > الإلغاء قبل الموعد يعيد الرصيد مرة واحدة فقط، بقيود في قاعدة البيانات.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/seq-cancellation.mmd](src/seq-cancellation.mmd) · SVG: [svg/seq-cancellation.svg](svg/seq-cancellation.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/seq-cancellation.mmd](src/seq-cancellation.mmd) · SVG: [svg/seq-cancellation.svg](svg/seq-cancellation.svg)
 
 ```mermaid
 ---
@@ -1341,9 +1737,9 @@ sequenceDiagram
 
 ### Sequence: walk-in guest
 
-> الاستقبال يسجّل زائراً ويحجز له ويستلم ثمن تذكرة اليوم.
+> الاستقبال يسجّل زائراً ويحجز له؛ السعر يحدده المدير، ويُنشأ مستحق ويُدفع كلياً أو جزئياً.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/seq-guest-walk-in.mmd](src/seq-guest-walk-in.mmd) · SVG: [svg/seq-guest-walk-in.svg](svg/seq-guest-walk-in.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/seq-guest-walk-in.mmd](src/seq-guest-walk-in.mmd) · SVG: [svg/seq-guest-walk-in.svg](svg/seq-guest-walk-in.svg)
 
 ```mermaid
 ---
@@ -1368,12 +1764,16 @@ sequenceDiagram
     R->>API: POST /reception/bookings (guest_id, space, period)
     API->>DB: BEGIN, INSERT booking (guest owner, no subscription)
     Note over DB: Exactly one owner, capacity trigger, per-type overlap for the guest
-    API->>DB: INSERT payment (booking_id, day pass price, method), audit, COMMIT
+    API->>DB: INSERT charge at the administrator's price (refused if unset)
+    opt discount (charge.discount, staff limit) / payment (payment.record or installment)
+        API->>DB: INSERT charge_adjustment / payment against the charge
+    end
+    API->>DB: audit, COMMIT
     R->>API: POST /reception/entry (guest_id)
     API->>DB: Visit + access_event (manual, actor = receptionist)
     G->>R: Leaves
     R->>API: POST /reception/exit (guest_id)
-    API->>DB: Close visit
+    API->>DB: Close visit, complete space use, close overtime at exit time
     Note over DB: Duplicates are merged with merged_into_id. Personal fields are anonymized after the retention period.
 ```
 
@@ -1383,7 +1783,7 @@ sequenceDiagram
 
 > الشراء والتجديد وترحيل الرصيد حسب الشروط المحفوظة وقت الشراء.
 
-Status: Partly implemented (database rules tested; API or UI planned) · Source: [src/seq-subscription-renewal.mmd](src/seq-subscription-renewal.mmd) · SVG: [svg/seq-subscription-renewal.svg](svg/seq-subscription-renewal.svg)
+Status: Partly implemented (server and database tested; UI planned for Phase 7) · Source: [src/seq-subscription-renewal.mmd](src/seq-subscription-renewal.mmd) · SVG: [svg/seq-subscription-renewal.svg](svg/seq-subscription-renewal.svg)
 
 ```mermaid
 ---
@@ -1424,7 +1824,7 @@ Status: Hardware-dependent (simulator only until real devices are verified) · S
 
 ```mermaid
 ---
-title: "Entry and exit with explicit direction (DB rules implemented, API planned for Phase 6)"
+title: "Entry and exit with explicit direction (API implemented; tested with a simulator, real hardware not verified)"
 ---
 sequenceDiagram
     autonumber
@@ -1464,6 +1864,239 @@ sequenceDiagram
     end
 ```
 
+<a id="attendance-flow"></a>
+
+### Attendance: building vs space
+
+> التمييز بين الدخول للمبنى (زيارة) واستخدام المساحة (حجز)، والخروج يغلق الاثنين.
+
+Status: Implemented and verified by automated tests · Source: [src/attendance-flow.mmd](src/attendance-flow.mmd) · SVG: [svg/attendance-flow.svg](svg/attendance-flow.svg)
+
+```mermaid
+---
+title: "Attendance: building presence vs space use"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef hw fill:#fdeee6,stroke:#c2410c,stroke-dasharray:5 4,color:#5a1f00
+    E["Entry<br/>QR / manual / offline"]:::done --> V[("visit open<br/>one per person")]
+    V --> CI["Space check-in<br/>booking checked_in"]:::done
+    CI --> USE["Using the space<br/>occupancy per space, zone, floor, site"]:::done
+    USE --> CO["Space check-out / vacate"]:::done
+    CO --> V
+    V --> X["Exit<br/>QR / manual / offline"]:::done
+    X --> LEAVE["closes the visit and every<br/>checked-in booking at the exit time"]:::done
+    DOOR["Door / turnstile opening"]:::hw -.->|separate confirmation,<br/>never from a simulator| E
+```
+
+<a id="seq-qr"></a>
+
+### Sequence: dynamic QR
+
+> رمز QR لمرة واحدة صالح 30 ثانية، مرتبط بالجهاز والجلسة، ومحفوظ كـ hash فقط.
+
+Status: Implemented and verified by automated tests · Source: [src/seq-qr.mmd](src/seq-qr.mmd) · SVG: [svg/seq-qr.svg](svg/seq-qr.svg)
+
+```mermaid
+---
+title: "Sequence: dynamic QR entry (signed device key, single-use token)"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber phone
+    participant API as Hono API
+    participant DB as PostgreSQL
+    participant SC as Scanner / door / simulator
+    S->>API: POST /access/qr {deviceId, timestamp, ECDSA signature}
+    API->>DB: device active and owned? timestamp within 60 s and newer?
+    API->>DB: store SHA-256(token), session, device, expires (30 s)
+    API-->>S: token, expiresAt, serverTime
+    S-->>SC: shows QR
+    SC->>API: POST /access/scan {token, direction} (X-Device-Key)
+    API->>DB: UPDATE qr_tokens SET redeemed_at WHERE unused, unexpired, device active
+    alt redeemed (exactly one of concurrent scans)
+        API->>DB: entry rules (account, subscription, unpaid policy) / exit
+        API->>DB: access_event granted + visit
+    else refused
+        API->>DB: access_event denied (expired, used, revoked, invalid)
+    end
+    API-->>SC: decision
+    opt real hardware only
+        SC->>API: POST /access/events/:id/door-confirmed
+        Note over SC,API: A simulator is refused (409): decision is not door opening
+    end
+```
+
+<a id="overtime-flow"></a>
+
+### Overtime billing flow
+
+> متى يُحتسب الوقت الإضافي، ومتى يتوقف، ومتى يذهب للمراجعة.
+
+Status: Implemented and verified by automated tests · Source: [src/overtime-flow.mmd](src/overtime-flow.mmd) · SVG: [svg/overtime-flow.svg](svg/overtime-flow.svg)
+
+```mermaid
+---
+title: "Overtime billing decision flow"
+---
+flowchart TB
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    A["Booking created"] --> T{"Active tariff?<br/>priority, then plan+type,<br/>plan, type, global"}
+    T -- no --> NT["No overtime billing<br/>(booking expires at end)"]:::done
+    T -- yes --> S["Snapshot terms in booking"]:::done
+    S --> N["Notice before end<br/>once per approved end"]:::done
+    N --> EXT{"Extend?"}
+    EXT -- "capacity free, within max and closing" --> E["ends_at later"]:::done
+    EXT -- "space needed" --> U["Unauthorized overstay:<br/>vacate notice + reception alert"]:::done
+    E --> END{"Still inside after<br/>original end?"}
+    N --> END
+    END -- no --> Z["No charge"]:::done
+    END -- yes --> R["Session running<br/>billing from end + grace"]:::done
+    R --> STOP{"Stop"}
+    STOP -- "exit / check-out / vacate / offline exit time" --> C["Charge = units x rate"]:::done
+    STOP -- "cap reached" --> RV["Charge at cap, review"]:::done
+```
+
+<a id="seq-overtime"></a>
+
+### Sequence: smart overtime billing
+
+> التسعيرة قبل الحجز، التنبيه، التمديد، بدء الاحتساب، الإخلاء، الإغلاق والدفع.
+
+Status: Implemented and verified by automated tests · Source: [src/seq-overtime.mmd](src/seq-overtime.mmd) · SVG: [svg/seq-overtime.svg](svg/seq-overtime.svg)
+
+```mermaid
+---
+title: "Sequence: smart overtime billing"
+---
+sequenceDiagram
+    autonumber
+    actor S as Subscriber
+    participant API as Hono API
+    participant J as Job worker
+    participant DB as PostgreSQL
+    actor R as Reception
+    S->>API: GET /spaces/:id/overtime-terms
+    API-->>S: tariff (rate, unit, grace, notice, cap)
+    S->>API: POST /bookings
+    API->>DB: insert booking + overtime_terms snapshot
+    S->>API: POST /bookings/:id/check-in (inside building)
+    J->>DB: notice minutes before ends_at (dedupe per end time)
+    DB-->>S: booking_expiring (rate, extendable)
+    alt extend
+        S->>API: POST /bookings/:id/extend {minutes}
+        API->>DB: ends_at later (capacity trigger) or BOOKING_CAPACITY
+    end
+    J->>DB: original end passed: insert overtime_session (once)
+    DB-->>S: overtime_started
+    S->>API: GET /me/attendance (live counter, server time)
+    J->>DB: space needed by next booking: unauthorized_since
+    DB-->>S: overtime_vacate
+    DB-->>R: reception_alert
+    alt exit / check-out / vacate
+        R->>API: exit or POST /reception/bookings/:id/vacate
+        API->>DB: close session at server time, create charge once
+    else cap reached
+        J->>DB: close at cap, status review, charge requires_review
+    end
+    DB-->>S: overtime_ended (amount)
+    R->>API: POST /admin/charges/:id/payments (partial or full)
+```
+
+<a id="seq-offline-sync"></a>
+
+### Sequence: offline sync
+
+> تسجيل الدخول والخروج دون اتصال ثم المزامنة دون تكرار، مع مراجعة التعارضات.
+
+Status: Implemented and verified by automated tests · Source: [src/seq-offline-sync.mmd](src/seq-offline-sync.mmd) · SVG: [svg/seq-offline-sync.svg](svg/seq-offline-sync.svg)
+
+```mermaid
+---
+title: "Sequence: offline reception queue and synchronisation"
+---
+sequenceDiagram
+    autonumber
+    actor R as Receptionist
+    participant D as Reception device (approved)
+    participant API as Hono API
+    participant DB as PostgreSQL
+    Note over D: Network down: entries and exits are queued<br/>with a client op id (uuid) and occurred_at
+    R->>D: record entry / exit (exit never blocked)
+    Note over D: Network back (or device / server restarted)
+    D->>API: POST /reception/offline/sync (X-Device-Key + staff session)
+    loop each operation, one transaction
+        API->>DB: op id already stored?
+        alt duplicate re-send
+            DB-->>API: first outcome (duplicate: true)
+        else new
+            API->>API: check clock skew, age, open visit, overlaps
+            alt clean
+                API->>DB: apply at occurred_at (exit stops overtime then)
+                API->>DB: offline_operations status applied
+            else doubtful
+                API->>DB: status review + reason
+            end
+        end
+    end
+    API-->>D: results + serverTime
+    R->>API: POST /reception/offline/:id/resolve (attendance.review)
+    API->>DB: apply or reject once (audited)
+```
+
+<a id="payments-charges"></a>
+
+### Payments and charges
+
+> المستحق والمدفوع منفصلان؛ الخصم والإعفاء والتصحيح قيود تعويضية بصلاحيات منفصلة.
+
+Status: Implemented and verified by automated tests · Source: [src/payments-charges.mmd](src/payments-charges.mmd) · SVG: [svg/payments-charges.svg](svg/payments-charges.svg)
+
+```mermaid
+---
+title: "Payments and charges (amount due kept apart from amount paid)"
+---
+flowchart LR
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
+    OT["Overtime session closed"]:::done --> CH
+    GP["Guest booking<br/>day pass / room fee<br/>(admin-set price)"]:::done --> CH
+    CH[("charges<br/>amount fixed, one per session")]:::store
+    ADJ[("charge_adjustments<br/>append-only, idempotency key")]:::store
+    PAY[("payments<br/>payment / refund")]:::store
+    CH --> ADJ
+    CH --> PAY
+    SUB["Subscriptions"]:::done --> PAY
+    ADJ -->|discount: charge.discount<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
+    PAY -->|full: payment.record<br/>partial: payment.installment<br/>refund: payment.refund| PAID["paid = payments - refunds"]:::done
+    DUE --- RULES["Triggers: paid never above due,<br/>refund never above paid,<br/>review charges need charge.approve"]:::done
+    PAID --- RULES
+```
+
+<a id="staff-permissions"></a>
+
+### Staff permissions
+
+> الصلاحيات المالية وصلاحيات الحضور لكل موظف استقبال، يمنحها المدير فقط.
+
+Status: Implemented and verified by automated tests · Source: [src/staff-permissions.mmd](src/staff-permissions.mmd) · SVG: [svg/staff-permissions.svg](svg/staff-permissions.svg)
+
+```mermaid
+---
+title: "Staff permissions (granted per receptionist by an administrator)"
+---
+flowchart TB
+    classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
+    classDef role fill:#fff7e6,stroke:#b7791f,color:#5a3b00
+    ADM["Administrator<br/>holds every permission"]:::role -->|PUT / DELETE<br/>/admin/staff/:id/permissions/:p<br/>audited, immediate| SP[("staff_permissions")]
+    REC["Receptionist<br/>none by default"]:::role --- SP
+    SP --> PAYG["Payments<br/>payment.read · payment.record<br/>payment.installment · payment.refund<br/>report.finance"]:::done
+    SP --> ATT["Attendance<br/>attendance.correct_entry<br/>attendance.correct_exit<br/>attendance.review"]:::done
+    SP --> CHG["Charges<br/>charge.adjust · charge.waive<br/>charge.discount · charge.approve"]:::done
+    NOTE["Read from the database on every request.<br/>Only admins grant; grantees must be receptionists;<br/>a role change drops all grants (triggers)."]
+    SP --- NOTE
+```
+
 <a id="seq-scheduled-jobs"></a>
 
 ### Sequence: scheduled jobs
@@ -1501,7 +2134,7 @@ sequenceDiagram
 
 ### State: booking
 
-> حالات الحجز والانتقالات المسموحة (مفروضة بـ trigger).
+> حالات الحجز: تسجيل الدخول للمساحة، التمديد، الوقت الإضافي (مفروضة بـ trigger).
 
 Status: Implemented and verified by automated tests · Source: [src/state-booking.mmd](src/state-booking.mmd) · SVG: [svg/state-booking.svg](svg/state-booking.svg)
 
@@ -1510,21 +2143,22 @@ Status: Implemented and verified by automated tests · Source: [src/state-bookin
 title: "Booking states (enforced by bookings_transition_guard)"
 ---
 stateDiagram-v2
-    [*] --> confirmed: created by subscriber or reception
-    confirmed --> checked_in: entry linked to the booking
+    [*] --> confirmed: created (overtime tariff frozen in overtime_terms)
+    confirmed --> checked_in: space check-in (inside the building, from start - 15 min)
     confirmed --> cancelled: before deadline (credit restored) or after (policy)
-    confirmed --> no_show: start + grace passed without entry (job, credit forfeited)
-    checked_in --> completed: exit before the end
-    checked_in --> expired: end reached while inside (job, after 15-min alert)
+    confirmed --> no_show: slot start + grace / daily end passed (job)
+    checked_in --> checked_in: paid extension (ends_at later, capacity re-checked)
+    checked_in --> completed: check-out, building exit, staff vacate (overtime closed)
+    checked_in --> expired: end reached, no overtime tariff (job)
     cancelled --> [*]
     no_show --> [*]
     completed --> [*]
     expired --> [*]
-    note right of confirmed
-        confirmed and checked_in hold capacity.
-        Rescheduling cancels and creates a new
-        booking with rescheduled_from_id.
-        Owner and payer never change.
+    note right of checked_in
+        With a tariff, a booking past its end stays
+        checked_in and an overtime session bills it.
+        original_ends_at is set once; presence times
+        change only through attendance corrections.
     end note
 ```
 
@@ -1563,7 +2197,7 @@ stateDiagram-v2
 
 ### State: visit
 
-> الزيارة تُفتح بالدخول وتُغلق مرة واحدة فقط.
+> الزيارة تُفتح بالدخول وتُغلق بالخروج؛ أي تعديل لاحق عبر تصحيح موثق بسبب.
 
 Status: Implemented and verified by automated tests · Source: [src/state-visit.mmd](src/state-visit.mmd) · SVG: [svg/state-visit.svg](svg/state-visit.svg)
 
@@ -1572,17 +2206,48 @@ Status: Implemented and verified by automated tests · Source: [src/state-visit.
 title: "Visit lifecycle (enforced by visits_transition_guard)"
 ---
 stateDiagram-v2
-    [*] --> open: granted entry (QR at entry point, or manual by staff)
-    open --> closed_by_scan: granted exit at exit point
-    open --> closed_manually: receptionist exit (audited)
-    open --> closed_by_system: closing-time job (method system)
-    closed_by_scan --> [*]
-    closed_manually --> [*]
-    closed_by_system --> [*]
+    [*] --> open: granted entry (QR, manual, or approved offline entry)
+    open --> closed: granted exit (QR, manual, offline at its real time)
+    open --> closed: leaving also completes every checked-in booking
+    closed --> closed: audited correction (attendance.correct_entry / correct_exit)
+    closed --> [*]
     note right of open
-        One open visit per person or guest.
-        A second entry scan is denied.
-        Exit is never blocked by membership status.
+        One open visit per person or guest (unique index).
+        A second entry is denied (already_inside).
+        Exit is never refused for membership or money.
+        Closing-time auto-exit job: planned.
+    end note
+```
+
+<a id="state-overtime"></a>
+
+### State: overtime session
+
+> جلسة الوقت الإضافي: تعمل ثم تُغلق مرة واحدة، أو تذهب للمراجعة عند الحد الأقصى.
+
+Status: Implemented and verified by automated tests · Source: [src/state-overtime.mmd](src/state-overtime.mmd) · SVG: [svg/state-overtime.svg](svg/state-overtime.svg)
+
+```mermaid
+---
+title: "Overtime session states (overtime_sessions_guard)"
+---
+stateDiagram-v2
+    [*] --> running: booking still checked_in at its original end (job, once per booking)
+    running --> running: unauthorized_since set when the space is needed (job)
+    running --> closed: exit / check-out / staff vacate / approved offline exit
+    running --> review: estimate reaches the auto-charge cap (job)
+    closed --> [*]
+    review --> [*]
+    note right of running
+        Figures are computed from server time:
+        billable = ceil((now - billing_starts_at) / unit) x unit
+        amount   = round(billable x rate / 60)
+        No per-second rows are stored.
+    end note
+    note right of review
+        One charge per session (unique). A review charge
+        accepts payment only after charge.approve.
+        Later changes: compensating adjustments only.
     end note
 ```
 

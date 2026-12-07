@@ -39,6 +39,13 @@ const DIAGRAMS = [
 		"كيف تنتقل البيانات بين المستخدمين والعمليات والجداول.",
 	],
 	[
+		"Architecture",
+		"physical-access",
+		"Physical access topology",
+		"hardware",
+		"المواقع ونقاط الدخول والأجهزة؛ الماسح والمحاكي مختبران، والأبواب والبوابات الحقيقية لم تُختبر بعد.",
+	],
+	[
 		"Data model",
 		"conceptual-erd",
 		"Conceptual ERD",
@@ -57,7 +64,7 @@ const DIAGRAMS = [
 		"physical-erd-overview",
 		"Physical ERD: overview",
 		"implemented",
-		"كل الجداول الفعلية (25) وعلاقاتها، مولّدة آلياً من PostgreSQL.",
+		"كل الجداول الفعلية (31) وعلاقاتها، مولّدة آلياً من PostgreSQL.",
 	],
 	[
 		"Data model",
@@ -116,6 +123,27 @@ const DIAGRAMS = [
 		"الإشعارات وسجل التدقيق والإعدادات وطابور المهام، وصلاحيات الاستقبال المالية.",
 	],
 	[
+		"Data model",
+		"physical-erd-charges",
+		"Physical ERD: charges and adjustments",
+		"implemented",
+		"المستحقات (وقت إضافي، تذكرة يوم، رسوم قاعة) وتعديلاتها غير القابلة للحذف؛ المستحق منفصل عن المدفوع.",
+	],
+	[
+		"Data model",
+		"physical-erd-overtime",
+		"Physical ERD: overtime tariffs and sessions",
+		"implemented",
+		"تعرفة الوقت الإضافي حسب الباقة ونوع المساحة، وجلسة واحدة لكل حجز بشروط مجمّدة.",
+	],
+	[
+		"Data model",
+		"physical-erd-attendance",
+		"Physical ERD: attendance corrections and offline queue",
+		"implemented",
+		"تصحيحات الحضور (القيمة القديمة والجديدة والسبب) وعمليات الاستقبال دون اتصال.",
+	],
+	[
 		"Behaviour",
 		"use-cases",
 		"Use case diagram",
@@ -133,7 +161,7 @@ const DIAGRAMS = [
 		"Behaviour",
 		"seq-device-enrollment",
 		"Sequence: device enrollment and revocation",
-		"planned",
+		"implemented",
 		"تسجيل هاتف المشترك بمفتاح تشفير، والموافقة عليه، وإلغاؤه أو استبداله.",
 	],
 	[
@@ -141,7 +169,7 @@ const DIAGRAMS = [
 		"seq-booking",
 		"Sequence: booking",
 		"partial",
-		"إنشاء حجز: قواعد قاعدة البيانات منفّذة ومختبرة، وواجهة الحجز في المرحلة 5.",
+		"إنشاء حجز مع تجميد تعرفة الوقت الإضافي؛ الخادم منفّذ ومختبر والواجهة في المرحلة 7.",
 	],
 	[
 		"Behaviour",
@@ -162,7 +190,7 @@ const DIAGRAMS = [
 		"seq-guest-walk-in",
 		"Sequence: walk-in guest",
 		"partial",
-		"الاستقبال يسجّل زائراً ويحجز له ويستلم ثمن تذكرة اليوم.",
+		"الاستقبال يسجّل زائراً ويحجز له؛ السعر يحدده المدير، ويُنشأ مستحق ويُدفع كلياً أو جزئياً.",
 	],
 	[
 		"Behaviour",
@@ -180,6 +208,55 @@ const DIAGRAMS = [
 	],
 	[
 		"Behaviour",
+		"attendance-flow",
+		"Attendance: building vs space",
+		"implemented",
+		"التمييز بين الدخول للمبنى (زيارة) واستخدام المساحة (حجز)، والخروج يغلق الاثنين.",
+	],
+	[
+		"Behaviour",
+		"seq-qr",
+		"Sequence: dynamic QR",
+		"implemented",
+		"رمز QR لمرة واحدة صالح 30 ثانية، مرتبط بالجهاز والجلسة، ومحفوظ كـ hash فقط.",
+	],
+	[
+		"Behaviour",
+		"overtime-flow",
+		"Overtime billing flow",
+		"implemented",
+		"متى يُحتسب الوقت الإضافي، ومتى يتوقف، ومتى يذهب للمراجعة.",
+	],
+	[
+		"Behaviour",
+		"seq-overtime",
+		"Sequence: smart overtime billing",
+		"implemented",
+		"التسعيرة قبل الحجز، التنبيه، التمديد، بدء الاحتساب، الإخلاء، الإغلاق والدفع.",
+	],
+	[
+		"Behaviour",
+		"seq-offline-sync",
+		"Sequence: offline sync",
+		"implemented",
+		"تسجيل الدخول والخروج دون اتصال ثم المزامنة دون تكرار، مع مراجعة التعارضات.",
+	],
+	[
+		"Behaviour",
+		"payments-charges",
+		"Payments and charges",
+		"implemented",
+		"المستحق والمدفوع منفصلان؛ الخصم والإعفاء والتصحيح قيود تعويضية بصلاحيات منفصلة.",
+	],
+	[
+		"Behaviour",
+		"staff-permissions",
+		"Staff permissions",
+		"implemented",
+		"الصلاحيات المالية وصلاحيات الحضور لكل موظف استقبال، يمنحها المدير فقط.",
+	],
+	[
+		"Behaviour",
 		"seq-scheduled-jobs",
 		"Sequence: scheduled jobs",
 		"implemented",
@@ -190,7 +267,7 @@ const DIAGRAMS = [
 		"state-booking",
 		"State: booking",
 		"implemented",
-		"حالات الحجز والانتقالات المسموحة (مفروضة بـ trigger).",
+		"حالات الحجز: تسجيل الدخول للمساحة، التمديد، الوقت الإضافي (مفروضة بـ trigger).",
 	],
 	[
 		"States",
@@ -204,7 +281,14 @@ const DIAGRAMS = [
 		"state-visit",
 		"State: visit",
 		"implemented",
-		"الزيارة تُفتح بالدخول وتُغلق مرة واحدة فقط.",
+		"الزيارة تُفتح بالدخول وتُغلق بالخروج؛ أي تعديل لاحق عبر تصحيح موثق بسبب.",
+	],
+	[
+		"States",
+		"state-overtime",
+		"State: overtime session",
+		"implemented",
+		"جلسة الوقت الإضافي: تعمل ثم تُغلق مرة واحدة، أو تذهب للمراجعة عند الحد الأقصى.",
 	],
 	[
 		"States",
@@ -227,7 +311,8 @@ const STATUS_TEXT = {
 	hardware:
 		"Hardware-dependent (simulator only until real devices are verified)",
 	implemented: "Implemented and verified by automated tests",
-	partial: "Partly implemented (database rules tested; API or UI planned)",
+	partial:
+		"Partly implemented (server and database tested; UI planned for Phase 7)",
 	planned: "Planned (not implemented)",
 };
 
