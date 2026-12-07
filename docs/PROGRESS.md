@@ -12,7 +12,7 @@ Last update: 2026-12-07
 | 4 Subscription management | ✅ Done | Plans API, subscription lifecycle, payments/refunds, credits (grant, cycles, usage, adjustments), self-service, 18 API tests |
 | 4b Receptionist financial permissions | ✅ Done | Per-user grants, admin-managed, immediate, audited; UI in Phase 7 admin staff screen |
 | 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
-| 6 Attendance, access control and overtime billing | ✅ Done (awaiting review) | 24 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 30 new tests (DB 59, server 94), 41 diagrams |
+| 6 Attendance, access control and overtime billing | ✅ Done (awaiting review) | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 30 new tests (DB 59, server 94), 41 diagrams |
 | 7 Interface and design system | ⏸ Waiting for Phase 6 review | Includes admin staff screen to grant/revoke receptionist financial permissions |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
