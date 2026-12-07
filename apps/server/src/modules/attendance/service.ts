@@ -79,8 +79,8 @@ async function financialDelta(tx: Transaction, bookingId: string, value: Date) {
 					session.billingStartsAt,
 					value
 				).estimatedAmountDirham;
-	const cap = session.terms.autoChargeCapDirham;
-	const amount = cap === null ? corrected : Math.min(corrected, cap);
+	// The cap limits automatic billing only; an approved correction uses the actual time.
+	const amount = corrected;
 	// Earlier corrections of this booking already moved the amount (applied or pending).
 	const [prior] = await tx
 		.select({
@@ -118,6 +118,19 @@ async function applyFinancial(
 
 async function lockTarget(tx: Transaction, input: CorrectionInput) {
 	if (input.target === "visit") {
+		const [found] = await tx
+			.select({ guestId: visits.guestId, userId: visits.userId })
+			.from(visits)
+			.where(eq(visits.id, input.targetId));
+		if (!found) {
+			throw notFound("Visit");
+		}
+		const owner: Owner = {
+			guestId: found.guestId ?? undefined,
+			userId: found.userId ?? undefined,
+		};
+		// Lock order everywhere: person, then visit.
+		await lockOwner(tx, owner);
 		const [row] = await tx
 			.select()
 			.from(visits)
@@ -130,6 +143,7 @@ async function lockTarget(tx: Transaction, input: CorrectionInput) {
 			checkedInAt: row.checkedInAt,
 			checkedOutAt: row.checkedOutAt,
 			kind: "visit" as const,
+			owner,
 		};
 	}
 	const [row] = await tx
@@ -147,6 +161,7 @@ async function lockTarget(tx: Transaction, input: CorrectionInput) {
 		checkedInAt: row.checkedInAt,
 		checkedOutAt: row.checkedOutAt,
 		kind: "booking" as const,
+		owner: null,
 	};
 }
 
@@ -156,7 +171,9 @@ type Presence = Awaited<ReturnType<typeof lockTarget>>;
 function checkedCorrection(current: Presence, input: CorrectionInput) {
 	const entry = input.field === "checked_in_at";
 	const oldValue = entry ? current.checkedInAt : current.checkedOutAt;
-	if (!(entry || oldValue)) {
+	// An open visit (e.g. flagged at closing time) gets its approved departure time here.
+	const stillOpen = current.kind === "visit" && !current.checkedOutAt;
+	if (!(entry || oldValue || stillOpen)) {
 		throw conflict("There is no check-out to correct; record an exit instead");
 	}
 	const other = entry ? current.checkedOutAt : current.checkedInAt;
@@ -232,7 +249,23 @@ export async function correctAttendance(
 		if (!correction) {
 			throw new Error("Correction insert returned no row");
 		}
-		await writeCorrectedTime(tx, current.kind, input);
+		if (
+			current.owner &&
+			!current.checkedOutAt &&
+			input.field === "checked_out_at"
+		) {
+			// Approved departure of a still-open visit: a real exit at that time (spaces left,
+			// running overtime closed at it); the correction row records who, why and when.
+			await exit(tx, current.owner, {
+				actorId: actor.id,
+				at: input.value,
+				deviceId: null,
+				method: "manual",
+				pointId: await defaultReceptionPoint(tx),
+			});
+		} else {
+			await writeCorrectedTime(tx, current.kind, input);
+		}
 		const financialApplied =
 			delta !== 0 && session !== null && actor.permissions.has("charge.adjust");
 		if (financialApplied && session) {

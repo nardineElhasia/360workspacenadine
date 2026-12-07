@@ -9,10 +9,18 @@ import {
 	attendanceCorrections,
 	offlineOperations,
 } from "../src/schema/attendance";
-import { chargeAdjustments, charges, payments } from "../src/schema/billing";
-import { bookings, type OvertimeTerms } from "../src/schema/bookings";
-import { overtimeSessions } from "../src/schema/overtime";
 import {
+	chargeAdjustments,
+	charges,
+	guestRates,
+	payments,
+	staffDiscountLimits,
+} from "../src/schema/billing";
+import { bookings, type OvertimeTerms } from "../src/schema/bookings";
+import { guests } from "../src/schema/guests";
+import { overtimePolicies, overtimeSessions } from "../src/schema/overtime";
+import {
+	createGuest,
 	createSpace,
 	createUser,
 	pgError,
@@ -277,5 +285,124 @@ describe("presence and overtime history", () => {
 				})
 			)
 		).not.toBeNull();
+	});
+});
+
+describe("phase 6 closure guarantees", () => {
+	it("keeps guest tariffs as history: one active per scope, retire once, never edit or delete", async () => {
+		const rate = (priceDirham: number) =>
+			db
+				.insert(guestRates)
+				.values({ createdBy: staffId, kind: "day_pass", priceDirham })
+				.returning();
+		const [first] = await rate(1000);
+		expect(await pgError(rate(2000))).toMatchObject({ code: UNIQUE_VIOLATION });
+		expect(
+			await pgError(
+				db.insert(guestRates).values({
+					createdBy: staffId,
+					kind: "room_fee",
+					priceDirham: 1,
+				})
+			)
+		).toMatchObject({ code: CHECK_VIOLATION });
+		const id = first?.id ?? "";
+		expect(
+			await pgError(
+				db
+					.update(guestRates)
+					.set({ priceDirham: 1 })
+					.where(eq(guestRates.id, id))
+			)
+		).toMatchObject({ constraint: "guest_rates_immutable" });
+		const retire = () =>
+			db
+				.update(guestRates)
+				.set({ retiredAt: new Date() })
+				.where(eq(guestRates.id, id));
+		expect(await pgError(retire())).toBeNull();
+		expect(await pgError(retire())).toMatchObject({
+			constraint: "guest_rates_immutable",
+		});
+		expect(await pgError(rate(2000))).toBeNull();
+		expect(
+			await pgError(db.delete(guestRates).where(eq(guestRates.id, id)))
+		).not.toBeNull();
+	});
+
+	it("requires an overtime cap and lets only admins set receptionists' discount limits", async () => {
+		expect(
+			await pgError(
+				db
+					.insert(overtimePolicies)
+					.values({ name: "uncapped", rateDirhamPerHour: 100 })
+			)
+		).toMatchObject({ constraint: "overtime_policies_cap_required" });
+		const admin = await createUser(db, "admin");
+		const subscriber = await createUser(db);
+		const limit = (userId: string, updatedBy: string, maxPercent = 10) =>
+			db.insert(staffDiscountLimits).values({ maxPercent, updatedBy, userId });
+		expect(await pgError(limit(subscriber, admin))).toMatchObject({
+			constraint: "staff_discount_limits_grantee",
+		});
+		expect(await pgError(limit(staffId, staffId))).toMatchObject({
+			constraint: "staff_permissions_grantor",
+		});
+		expect(await pgError(limit(staffId, admin, 101))).toMatchObject({
+			code: CHECK_VIOLATION,
+		});
+		expect(await pgError(limit(staffId, admin))).toBeNull();
+	});
+
+	it("sets the closing-time flag once and never re-identifies an anonymized guest", async () => {
+		const userId = await createUser(db);
+		const [visit] = await db
+			.insert(visits)
+			.values({ checkedInAt: new Date(), checkInMethod: "manual", userId })
+			.returning();
+		const flag = () =>
+			db
+				.update(visits)
+				.set({ reviewFlaggedAt: new Date() })
+				.where(eq(visits.id, visit?.id ?? ""));
+		expect(await pgError(flag())).toBeNull();
+		expect(await pgError(flag())).toMatchObject({
+			constraint: "visits_immutable",
+		});
+		const guestId = await createGuest(db, "+218910000999");
+		expect(
+			await pgError(
+				db
+					.update(guests)
+					.set({ anonymizedAt: new Date() })
+					.where(eq(guests.id, guestId))
+			)
+		).toMatchObject({ constraint: "guests_anonymized_check" });
+		await db
+			.update(guests)
+			.set({
+				anonymizedAt: new Date(),
+				email: null,
+				fullName: "Anonymized guest",
+				notes: null,
+				phone: null,
+			})
+			.where(eq(guests.id, guestId));
+		expect(
+			await pgError(
+				db
+					.update(guests)
+					.set({ phone: "+218910000999" })
+					.where(eq(guests.id, guestId))
+			)
+		).not.toBeNull();
+		expect(
+			await pgError(
+				db
+					.update(guests)
+					.set({ anonymizedAt: null })
+					.where(eq(guests.id, guestId))
+			)
+		).toMatchObject({ constraint: "guests_anonymized_immutable" });
 	});
 });

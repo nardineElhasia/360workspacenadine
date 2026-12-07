@@ -5,14 +5,17 @@ flowchart LR
     classDef done fill:#e6f4ea,stroke:#1e7e34,color:#0b3d17
     classDef store fill:#e8f0fe,stroke:#1a56db,color:#0b2a6b
     OT["Overtime session closed"]:::done --> CH
-    GP["Guest booking<br/>day pass / room fee<br/>(admin-set price)"]:::done --> CH
+    GR[("guest_rates<br/>admin tariff, history,<br/>space > type > global")]:::store --> GP
+    GP["Guest booking<br/>day pass / room fee<br/>price snapshot"]:::done --> CH
     CH[("charges<br/>amount fixed, one per session")]:::store
     ADJ[("charge_adjustments<br/>append-only, idempotency key")]:::store
     PAY[("payments<br/>payment / refund")]:::store
     CH --> ADJ
     CH --> PAY
     SUB["Subscriptions"]:::done --> PAY
-    ADJ -->|discount: charge.discount<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
+    LIM[("staff_discount_limits<br/>per receptionist, default 0%")]:::store --> ADJ
+    ADJ -->|discount: charge.discount + reason, cumulative ceiling<br/>waiver: charge.waive<br/>correction: charge.adjust| DUE["due = amount + adjustments"]:::done
     PAY -->|full: payment.record<br/>partial: payment.installment<br/>refund: payment.refund| PAID["paid = payments - refunds"]:::done
     DUE --- RULES["Triggers: paid never above due,<br/>refund never above paid,<br/>review charges need charge.approve"]:::done
     PAID --- RULES
+    DUE --> STAND["Unpaid policy (settings + debt_exemptions):<br/>grace, threshold, allow / warn /<br/>block bookings / block entry / both.<br/>Exit is never blocked."]:::done

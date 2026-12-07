@@ -63,6 +63,8 @@ erDiagram
   }
   bookings {
   }
+  guest_rates {
+  }
   overtime_policies {
   }
   locations {
@@ -70,6 +72,8 @@ erDiagram
   subscriptions {
   }
   spaces ||--o{ bookings : "space_id, space_type_id"
+  spaces |o--o{ guest_rates : "space_id"
+  space_types |o--o{ guest_rates : "space_type_id"
   plans |o--o{ overtime_policies : "plan_id"
   space_types |o--o{ overtime_policies : "space_type_id"
   plans ||--o{ plan_credits : "plan_id"

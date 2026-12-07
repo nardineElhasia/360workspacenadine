@@ -493,17 +493,13 @@ describe("reception and walk-in guests", () => {
 		expect(unpriced.status).toBe(409);
 		expect(
 			(
-				await call("/admin/settings", admin, "PATCH", {
-					"guests.policy": {
-						allowedSpaceTypeIds: null,
-						allowReentry: true,
-						// Test value only; the real price is the administrator's decision.
-						dayPassPriceDirham: 50_000,
-						roomFeePerHourDirham: null,
-					},
+				await call("/admin/guest-rates", admin, "POST", {
+					kind: "day_pass",
+					// Test value only; the real price is the administrator's decision.
+					priceDirham: 50_000,
 				})
 			).status
-		).toBe(200);
+		).toBe(201);
 		expect(
 			(await call("/reception/bookings", receptionist, "POST", dayPass)).status
 		).toBe(403);

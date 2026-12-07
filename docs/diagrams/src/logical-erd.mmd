@@ -55,6 +55,7 @@ erDiagram
         uuid id PK
         string kind "overtime, day_pass, room_fee"
         int amount_dirham "immutable"
+        uuid guest_rate_id FK "price snapshot source"
         uuid overtime_session_id FK, UK "one per session"
         bool requires_review
         datetime approved_at
@@ -71,8 +72,29 @@ erDiagram
         uuid plan_id FK "optional"
         uuid space_type_id FK "optional"
         int rate_dirham_per_hour
-        int unit_minutes "1, 5, 15, 30"
+        int unit_minutes "1..240, default 1"
+        int auto_charge_cap_dirham "cap: amount"
+        int auto_charge_cap_minutes "cap: time (one cap required)"
         int priority
+    }
+    GUEST_RATE {
+        uuid id PK
+        string kind "day_pass, room_fee"
+        uuid space_id FK "optional, most specific"
+        uuid space_type_id FK "optional"
+        int price_dirham "immutable history"
+        int unit_minutes "room_fee only"
+        datetime retired_at "once; one active per scope"
+    }
+    STAFF_DISCOUNT_LIMIT {
+        string user_id PK, FK "receptionist"
+        int max_percent "0..100, default 0"
+        string updated_by FK "admin"
+    }
+    DEBT_EXEMPTION {
+        string user_id PK, FK
+        string reason
+        datetime expires_at "optional"
     }
     OVERTIME_SESSION {
         uuid id PK
@@ -128,6 +150,7 @@ erDiagram
         string full_name
         string phone UK "live records"
         uuid merged_into_id FK "duplicates"
+        datetime anonymized_at "irreversible"
     }
     BOOKING {
         uuid id PK
@@ -148,6 +171,7 @@ erDiagram
         uuid guest_id FK
         uuid location_id FK
         datetime checked_out_at "once"
+        datetime review_flagged_at "closing review, once"
     }
     ACCESS_EVENT {
         bigint id PK
@@ -190,6 +214,10 @@ erDiagram
     CHARGE ||--o{ CHARGE_ADJUSTMENT : adjusted_by
     CHARGE |o--o{ PAYMENT : paid_by
     PLAN |o--o{ OVERTIME_POLICY : tariff
+    GUEST_RATE |o--o{ CHARGE : priced
+    SPACE |o--o{ GUEST_RATE : tariff
+    USER |o--o| STAFF_DISCOUNT_LIMIT : discount_ceiling
+    USER |o--o| DEBT_EXEMPTION : exempt
     BOOKING |o--o{ ATTENDANCE_CORRECTION : corrected_by
     VISIT |o--o{ ATTENDANCE_CORRECTION : corrected_by
     OFFLINE_OPERATION |o--o| VISIT : applied_to

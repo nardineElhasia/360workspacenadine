@@ -5,11 +5,15 @@ stateDiagram-v2
     [*] --> open: granted entry (QR, manual, or approved offline entry)
     open --> closed: granted exit (QR, manual, offline at its real time)
     open --> closed: leaving also completes every checked-in booking
+    open --> flagged: still open after closing (job; hours per location, closed dates)
+    flagged --> closed: exit, or audited departure correction (charge recomputed)
     closed --> closed: audited correction (attendance.correct_entry / correct_exit)
     closed --> [*]
     note right of open
         One open visit per person or guest (unique index).
         A second entry is denied (already_inside).
         Exit is never refused for membership or money.
-        Closing-time auto-exit job: planned.
+        No automatic or fake exit at closing:
+        the visit is flagged once, the person and
+        reception are notified once (dedupe keys).
     end note

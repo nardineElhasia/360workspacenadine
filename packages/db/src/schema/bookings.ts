@@ -20,6 +20,8 @@ import { guests } from "./guests";
 /** Frozen overtime policy (amounts in dirhams). */
 export interface OvertimeTerms {
 	autoChargeCapDirham: number | null;
+	/** Maximum automatically billed minutes (Phase 6 closure; absent in older snapshots). */
+	autoChargeCapMinutes?: number | null;
 	graceMinutes: number;
 	maxExtensionMinutes: number | null;
 	noticeMinutes: number;

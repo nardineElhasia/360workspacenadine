@@ -47,6 +47,11 @@ export const guests = pgTable(
 			.where(
 				sql`${table.phone} is not null and ${table.mergedIntoId} is null and ${table.anonymizedAt} is null`
 			),
+		// Anonymization is real: personal fields are cleared (trigger keeps them cleared).
+		check(
+			"guests_anonymized_check",
+			sql`${table.anonymizedAt} is null or (${table.phone} is null and ${table.email} is null and ${table.notes} is null and ${table.fullName} = 'Anonymized guest')`
+		),
 		index("guests_name_idx").on(table.fullName),
 	]
 );

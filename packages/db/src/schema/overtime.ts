@@ -32,6 +32,8 @@ export const overtimePolicies = pgTable(
 	"overtime_policies",
 	{
 		autoChargeCapDirham: integer("auto_charge_cap_dirham"),
+		/** Automatic billing stops at the first cap reached (money or minutes); at least one is required. */
+		autoChargeCapMinutes: integer("auto_charge_cap_minutes"),
 		createdBy: text("created_by").references(() => user.id, {
 			onDelete: "set null",
 		}),
@@ -57,7 +59,7 @@ export const overtimePolicies = pgTable(
 		check("overtime_policies_rate_check", sql`${table.rateDirhamPerHour} > 0`),
 		check(
 			"overtime_policies_unit_check",
-			sql`${table.unitMinutes} in (1, 5, 15, 30)`
+			sql`${table.unitMinutes} between 1 and 240`
 		),
 		check(
 			"overtime_policies_minutes_check",
@@ -65,7 +67,11 @@ export const overtimePolicies = pgTable(
 		),
 		check(
 			"overtime_policies_cap_check",
-			sql`${table.autoChargeCapDirham} is null or ${table.autoChargeCapDirham} > 0`
+			sql`(${table.autoChargeCapDirham} is null or ${table.autoChargeCapDirham} > 0) and (${table.autoChargeCapMinutes} is null or ${table.autoChargeCapMinutes} > 0)`
+		),
+		check(
+			"overtime_policies_cap_required",
+			sql`num_nonnulls(${table.autoChargeCapDirham}, ${table.autoChargeCapMinutes}) >= 1`
 		),
 	]
 );

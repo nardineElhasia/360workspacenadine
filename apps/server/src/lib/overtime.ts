@@ -60,6 +60,37 @@ export function computeOvertime(
 	};
 }
 
+/**
+ * The instant automatic billing must stop: the first cap reached (minutes after billing
+ * starts, or the amount). Null when no cap would be reached by `at`.
+ */
+export function capInstant(
+	terms: OvertimeTerms,
+	billingStartsAt: Date,
+	at: Date
+): Date | null {
+	const candidates: number[] = [];
+	const capMinutes = terms.autoChargeCapMinutes ?? null;
+	if (capMinutes !== null) {
+		candidates.push(billingStartsAt.getTime() + capMinutes * MINUTE_MS);
+	}
+	const capDirham = terms.autoChargeCapDirham;
+	if (capDirham !== null) {
+		// Earliest instant whose (unit-rounded) amount reaches the money cap.
+		const perUnit =
+			(terms.unitMinutes * terms.rateDirhamPerHour) / MINUTES_PER_HOUR;
+		const units = Math.max(1, Math.ceil(capDirham / perUnit));
+		candidates.push(
+			billingStartsAt.getTime() +
+				((units - 1) * terms.unitMinutes * MINUTE_MS + 1)
+		);
+	}
+	const first = Math.min(...candidates);
+	return Number.isFinite(first) && first <= at.getTime()
+		? new Date(first)
+		: null;
+}
+
 /** Global switch (setting `overtime.enabled`, default on; without a policy nothing is billed). */
 export async function overtimeEnabled(executor: Executor) {
 	const [row] = await executor
@@ -111,6 +142,7 @@ export async function resolveOvertimeTerms(
 	}
 	return {
 		autoChargeCapDirham: policy.autoChargeCapDirham,
+		autoChargeCapMinutes: policy.autoChargeCapMinutes,
 		graceMinutes: policy.graceMinutes,
 		maxExtensionMinutes: policy.maxExtensionMinutes,
 		noticeMinutes: policy.noticeMinutes,
@@ -122,6 +154,20 @@ export async function resolveOvertimeTerms(
 }
 
 type BookingRow = typeof bookings.$inferSelect;
+
+/** One `reception_alert` per active admin and receptionist, deduplicated by `key`. */
+export async function alertReception(
+	tx: Executor,
+	key: string,
+	data: Record<string, unknown>
+) {
+	await tx.execute(sql`
+		insert into notifications (user_id, type, data, dedupe_key)
+		select u.id, 'reception_alert', ${JSON.stringify(data)}::jsonb, ${key} || ':' || u.id
+		from "user" u
+		where u.role in ('admin', 'receptionist') and u.banned = false
+		on conflict (dedupe_key) do nothing`);
+}
 type SessionRow = typeof overtimeSessions.$inferSelect;
 
 /** Creates the session of a checked-in booking past its original end (idempotent). */
@@ -176,21 +222,27 @@ export async function closeOvertime(
 	if (session?.status !== "running") {
 		return null;
 	}
+	const capAt = capInstant(session.terms, session.billingStartsAt, endedAt);
+	const capped = capAt !== null;
+	// Automatic billing stops at the first cap; the occupancy itself is not ended here.
+	const billedUntil = capAt ?? endedAt;
 	const figures = computeOvertime(
 		session.terms,
 		session.scheduledEndAt,
 		session.billingStartsAt,
-		endedAt
+		billedUntil
 	);
 	const cap = session.terms.autoChargeCapDirham;
-	const capped = cap !== null && figures.estimatedAmountDirham >= cap;
-	const amount = capped ? cap : figures.estimatedAmountDirham;
+	const amount =
+		cap === null
+			? figures.estimatedAmountDirham
+			: Math.min(cap, figures.estimatedAmountDirham);
 	const [closed] = await tx
 		.update(overtimeSessions)
 		.set({
 			amountDirham: amount,
 			billableMinutes: figures.billableMinutes,
-			endedAt,
+			endedAt: billedUntil,
 			endedBy: actorId,
 			endReason: capped ? "cap" : reason,
 			status: capped ? "review" : "closed",
@@ -225,8 +277,17 @@ export async function closeOvertime(
 			amountDirham: amount,
 			billableMinutes: figures.billableMinutes,
 			bookingId: booking.id,
-			endedAt,
+			endedAt: billedUntil,
 			review: capped,
+		});
+	}
+	if (capped) {
+		await alertReception(tx, `overtime_cap:${closed.id}`, {
+			bookingId: booking.id,
+			guestId: booking.guestId,
+			kind: "overtime_cap_reached",
+			sessionId: closed.id,
+			userId: booking.userId,
 		});
 	}
 	await writeAudit(tx, {

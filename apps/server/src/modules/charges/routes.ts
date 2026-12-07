@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { AppEnv } from "../../context";
 import { currentStaffPermissions, requireFinancial } from "../../lib/financial";
 import { clientIp, optionalJson, uuidParam } from "../../lib/request";
+import { accountStanding } from "../../lib/standing";
 import { approvedUser } from "../../middleware/auth";
 import {
 	adjustCharge,
@@ -123,11 +124,14 @@ export const adminChargeRoutes = new Hono<AppEnv>()
 
 /** The signed-in person's own receivables (always visible to their owner). */
 export const myChargeRoutes = new Hono<AppEnv>()
-	.get("/", async (c) =>
-		c.json({
-			items: await listCharges(c.var.deps.db, { userId: approvedUser(c).id }),
-		})
-	)
+	.get("/", async (c) => {
+		const userId = approvedUser(c).id;
+		return c.json({
+			items: await listCharges(c.var.deps.db, { userId }),
+			// Why something is restricted and what must be paid (exit is never restricted).
+			standing: await accountStanding(c.var.deps.db, userId),
+		});
+	})
 	.get("/:id", async (c) =>
 		c.json(
 			await getCharge(c.var.deps.db, uuidParam(c, "Charge"), approvedUser(c).id)

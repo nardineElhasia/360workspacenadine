@@ -1,0 +1,1124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4a3f2452-d016-4a18-b812-6f42a8b0dddd",
+  "prevIds": [
+    "dfdd261b-e526-4a1e-97ed-ad2108b7f0b5"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_type"
+      ],
+      "writes": [
+        "s|enum|public.notification_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "debt_exemptions"
+      ],
+      "writes": [
+        "s|tbl|public.debt_exemptions",
+        "n|tbl|public.debt_exemptions",
+        "e|tbl|public.debt_exemptions",
+        "n|rel|public.debt_exemptions",
+        "n|type|public.debt_exemptions",
+        "n|rel|public.debt_exemptions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "guest_rates"
+      ],
+      "writes": [
+        "s|tbl|public.guest_rates",
+        "n|tbl|public.guest_rates",
+        "e|tbl|public.guest_rates",
+        "n|rel|public.guest_rates",
+        "n|type|public.guest_rates",
+        "n|rel|public.guest_rates_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.charge_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_discount_limits"
+      ],
+      "writes": [
+        "s|tbl|public.staff_discount_limits",
+        "n|tbl|public.staff_discount_limits",
+        "e|tbl|public.staff_discount_limits",
+        "n|rel|public.staff_discount_limits",
+        "n|type|public.staff_discount_limits",
+        "n|rel|public.staff_discount_limits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "visits",
+        "review_flagged_at"
+      ],
+      "writes": [
+        "s|col|public.visits.review_flagged_at",
+        "n|col|public.visits.review_flagged_at",
+        "e|col|public.visits.review_flagged_at"
+      ],
+      "reads": [
+        "n|tbl|public.visits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "charges",
+        "guest_rate_id"
+      ],
+      "writes": [
+        "s|col|public.charges.guest_rate_id",
+        "n|col|public.charges.guest_rate_id",
+        "e|col|public.charges.guest_rate_id"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "overtime_policies",
+        "auto_charge_cap_minutes"
+      ],
+      "writes": [
+        "s|col|public.overtime_policies.auto_charge_cap_minutes",
+        "n|col|public.overtime_policies.auto_charge_cap_minutes",
+        "e|col|public.overtime_policies.auto_charge_cap_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "guest_rates",
+        "guest_rates_active_idx"
+      ],
+      "writes": [
+        "s|idx|public.guest_rates_active_idx",
+        "n|idx|public.guest_rates_active_idx",
+        "e|idx|public.guest_rates_active_idx",
+        "n|rel|public.guest_rates_active_idx"
+      ],
+      "reads": [
+        "n|tbl|public.guest_rates",
+        "n|sch|public",
+        "n|col|public.guest_rates.kind"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|public.charges.charges_guest_rate_id_guest_rates_id_fkey",
+        "n|fk|public.charges.charges_guest_rate_id_guest_rates_id_fkey",
+        "e|fk|public.charges.charges_guest_rate_id_guest_rates_id_fkey",
+        "n|con|public.charges.charges_guest_rate_id_guest_rates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.charges",
+        "n|sch|public",
+        "n|tbl|public.guest_rates",
+        "n|sch|public",
+        "n|col|public.charges.guest_rate_id",
+        "n|col|public.guest_rates.id",
+        "e|uniqueness|public.guest_rates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "debt_exemptions"
+      ],
+      "writes": [
+        "s|fk|public.debt_exemptions.debt_exemptions_granted_by_user_id_fkey",
+        "n|fk|public.debt_exemptions.debt_exemptions_granted_by_user_id_fkey",
+        "e|fk|public.debt_exemptions.debt_exemptions_granted_by_user_id_fkey",
+        "n|con|public.debt_exemptions.debt_exemptions_granted_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.debt_exemptions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.debt_exemptions.granted_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "debt_exemptions"
+      ],
+      "writes": [
+        "s|fk|public.debt_exemptions.debt_exemptions_user_id_user_id_fkey",
+        "n|fk|public.debt_exemptions.debt_exemptions_user_id_user_id_fkey",
+        "e|fk|public.debt_exemptions.debt_exemptions_user_id_user_id_fkey",
+        "n|con|public.debt_exemptions.debt_exemptions_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.debt_exemptions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.debt_exemptions.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guest_rates"
+      ],
+      "writes": [
+        "s|fk|public.guest_rates.guest_rates_created_by_user_id_fkey",
+        "n|fk|public.guest_rates.guest_rates_created_by_user_id_fkey",
+        "e|fk|public.guest_rates.guest_rates_created_by_user_id_fkey",
+        "n|con|public.guest_rates.guest_rates_created_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guest_rates",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.guest_rates.created_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guest_rates"
+      ],
+      "writes": [
+        "s|fk|public.guest_rates.guest_rates_space_id_spaces_id_fkey",
+        "n|fk|public.guest_rates.guest_rates_space_id_spaces_id_fkey",
+        "e|fk|public.guest_rates.guest_rates_space_id_spaces_id_fkey",
+        "n|con|public.guest_rates.guest_rates_space_id_spaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guest_rates",
+        "n|sch|public",
+        "n|tbl|public.spaces",
+        "n|sch|public",
+        "n|col|public.guest_rates.space_id",
+        "n|col|public.spaces.id",
+        "e|uniqueness|public.spaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "guest_rates"
+      ],
+      "writes": [
+        "s|fk|public.guest_rates.guest_rates_space_type_id_space_types_id_fkey",
+        "n|fk|public.guest_rates.guest_rates_space_type_id_space_types_id_fkey",
+        "e|fk|public.guest_rates.guest_rates_space_type_id_space_types_id_fkey",
+        "n|con|public.guest_rates.guest_rates_space_type_id_space_types_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.guest_rates",
+        "n|sch|public",
+        "n|tbl|public.space_types",
+        "n|sch|public",
+        "n|col|public.guest_rates.space_type_id",
+        "n|col|public.space_types.id",
+        "e|uniqueness|public.space_types.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_discount_limits"
+      ],
+      "writes": [
+        "s|fk|public.staff_discount_limits.staff_discount_limits_updated_by_user_id_fkey",
+        "n|fk|public.staff_discount_limits.staff_discount_limits_updated_by_user_id_fkey",
+        "e|fk|public.staff_discount_limits.staff_discount_limits_updated_by_user_id_fkey",
+        "n|con|public.staff_discount_limits.staff_discount_limits_updated_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_discount_limits",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.staff_discount_limits.updated_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_discount_limits"
+      ],
+      "writes": [
+        "s|fk|public.staff_discount_limits.staff_discount_limits_user_id_user_id_fkey",
+        "n|fk|public.staff_discount_limits.staff_discount_limits_user_id_user_id_fkey",
+        "e|fk|public.staff_discount_limits.staff_discount_limits_user_id_user_id_fkey",
+        "n|con|public.staff_discount_limits.staff_discount_limits_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_discount_limits",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.staff_discount_limits.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "guests"
+      ],
+      "writes": [
+        "s|ck|public.guests.guests_anonymized_check",
+        "n|ck|public.guests.guests_anonymized_check",
+        "e|ck|public.guests.guests_anonymized_check",
+        "n|con|public.guests.guests_anonymized_check"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.guests.anonymized_at",
+        "n|col|public.guests.phone",
+        "n|col|public.guests.email",
+        "n|col|public.guests.notes",
+        "n|col|public.guests.full_name"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|ck|public.overtime_policies.overtime_policies_cap_required",
+        "n|ck|public.overtime_policies.overtime_policies_cap_required",
+        "e|ck|public.overtime_policies.overtime_policies_cap_required",
+        "n|con|public.overtime_policies.overtime_policies_cap_required"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|col|public.overtime_policies.auto_charge_cap_dirham",
+        "n|col|public.overtime_policies.auto_charge_cap_minutes"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|ck|public.overtime_policies.overtime_policies_unit_check"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|col|public.overtime_policies.unit_minutes",
+        "e|col|public.overtime_policies.unit_minutes"
+      ],
+      "sqlHash": "2d767cadb0d6cf9d"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "overtime_policies"
+      ],
+      "writes": [
+        "s|ck|public.overtime_policies.overtime_policies_cap_check"
+      ],
+      "reads": [
+        "n|tbl|public.overtime_policies",
+        "n|sch|public",
+        "n|col|public.overtime_policies.auto_charge_cap_dirham",
+        "n|col|public.overtime_policies.auto_charge_cap_minutes",
+        "e|col|public.overtime_policies.auto_charge_cap_dirham"
+      ],
+      "sqlHash": "53ffaa7ff24e0400"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "debt_exemptions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "guest_rates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "staff_discount_limits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "visits",
+        "name": "review_flagged_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "guest_rate_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "granted_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "kind",
+        "type": "charge_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "price_dirham",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "retired_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "space_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "space_type_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "unit_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "max_percent",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "updated_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "auto_charge_cap_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_active_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"space_id\", \"space_type_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"retired_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "charges",
+        "name": "charges_guest_rate_id_guest_rates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "guest_rate_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "guest_rates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "debt_exemptions_granted_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "granted_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "debt_exemptions_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_created_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_space_id_spaces_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "space_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "spaces",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_space_type_id_space_types_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "space_type_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "space_types",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "staff_discount_limits_updated_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "staff_discount_limits_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "debt_exemptions_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "staff_discount_limits_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "debt_exemptions",
+        "name": "debt_exemptions_reason_check",
+        "value": "length(trim(\"reason\")) >= 3",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_kind_check",
+        "value": "\"kind\" in ('day_pass', 'room_fee') and (\"kind\" = 'room_fee') = (\"unit_minutes\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_values_check",
+        "value": "\"price_dirham\" >= 0 and (\"unit_minutes\" is null or \"unit_minutes\" between 1 and 1440)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_rates",
+        "name": "guest_rates_scope_check",
+        "value": "\"space_id\" is null or \"space_type_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_discount_limits",
+        "name": "staff_discount_limits_percent_check",
+        "value": "\"max_percent\" between 0 and 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_anonymized_check",
+        "value": "\"anonymized_at\" is null or (\"phone\" is null and \"email\" is null and \"notes\" is null and \"full_name\" = 'Anonymized guest')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "overtime_policies",
+        "name": "overtime_policies_cap_required",
+        "value": "num_nonnulls(\"auto_charge_cap_dirham\", \"auto_charge_cap_minutes\") >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"notification_type\"]",
+      "set": {
+        "values": [
+          "account_approved",
+          "account_rejected",
+          "booking_confirmed",
+          "booking_cancelled",
+          "booking_expiring",
+          "booking_expired",
+          "subscription_expiring",
+          "subscription_expired",
+          "credits_low",
+          "reception_alert",
+          "device_approved",
+          "device_revoked",
+          "overtime_started",
+          "overtime_vacate",
+          "overtime_ended",
+          "payment_received",
+          "visit_open_after_close"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"overtime_policies\",\"overtime_policies_unit_check\"]",
+      "set": {
+        "value": "\"unit_minutes\" between 1 and 240"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"overtime_policies\",\"overtime_policies_cap_check\"]",
+      "set": {
+        "value": "(\"auto_charge_cap_dirham\" is null or \"auto_charge_cap_dirham\" > 0) and (\"auto_charge_cap_minutes\" is null or \"auto_charge_cap_minutes\" > 0)"
+      }
+    }
+  ]
+}

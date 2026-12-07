@@ -1,5 +1,5 @@
 ---
-title: "Physical ERD: Charges and adjustments (generated from PostgreSQL)"
+title: "Physical ERD: Charges, guest tariffs and debt policy (generated from PostgreSQL)"
 ---
 erDiagram
 
@@ -17,6 +17,7 @@ erDiagram
     uuid overtime_session_id UK, FK "null"
     bool requires_review
     text user_id FK "null"
+    uuid guest_rate_id FK "null"
   }
   charge_adjustments {
     text actor_id FK
@@ -28,6 +29,30 @@ erDiagram
     charge_adjustment_kind kind
     text reason
   }
+  guest_rates {
+    timestamptz created_at
+    text created_by FK "null"
+    uuid id PK
+    charge_kind kind
+    int4 price_dirham
+    timestamptz retired_at "null"
+    uuid space_id FK "null"
+    uuid space_type_id FK "null"
+    int4 unit_minutes "null"
+  }
+  staff_discount_limits {
+    int4 max_percent
+    timestamptz updated_at
+    text updated_by FK
+    text user_id PK, FK
+  }
+  debt_exemptions {
+    timestamptz created_at
+    timestamptz expires_at "null"
+    text granted_by FK
+    text reason
+    text user_id PK, FK
+  }
   user {
   }
   bookings {
@@ -36,6 +61,10 @@ erDiagram
   }
   overtime_sessions {
   }
+  spaces {
+  }
+  space_types {
+  }
   payments {
   }
   user ||--o{ charge_adjustments : "actor_id"
@@ -43,5 +72,11 @@ erDiagram
   user |o--o{ charges : "approved_by / created_by / user_id"
   bookings |o--o{ charges : "booking_id"
   guests |o--o{ charges : "guest_id"
+  guest_rates |o--o{ charges : "guest_rate_id"
   overtime_sessions |o--o| charges : "overtime_session_id"
+  user ||--o{ debt_exemptions : "granted_by / user_id"
+  user |o--o{ guest_rates : "created_by"
+  spaces |o--o{ guest_rates : "space_id"
+  space_types |o--o{ guest_rates : "space_type_id"
   charges |o--o{ payments : "charge_id"
+  user ||--o{ staff_discount_limits : "updated_by / user_id"

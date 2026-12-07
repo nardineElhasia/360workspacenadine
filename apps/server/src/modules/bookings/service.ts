@@ -1,6 +1,5 @@
 import { user } from "@360workspacenadine/db/schema/auth";
 import {
-	chargeAdjustments,
 	charges,
 	creditLedger,
 	payments,
@@ -35,7 +34,8 @@ import {
 import { AppError, notFound } from "../../lib/errors";
 import { financialForbidden, type StaffPermission } from "../../lib/financial";
 import { resolveOvertimeTerms } from "../../lib/overtime";
-import { guestPolicy, setting } from "../../lib/settings";
+import { guestPolicy } from "../../lib/settings";
+import { assertMayBook } from "../../lib/standing";
 import {
 	type BusinessClock,
 	businessClock,
@@ -44,6 +44,8 @@ import {
 	MINUTE_MS,
 	openingWindow,
 } from "../../lib/time";
+import { discountCharge } from "../charges/service";
+import { guestPrice } from "../pricing/service";
 
 export interface Actor {
 	id: string;
@@ -78,7 +80,7 @@ const conflict = (code: "BOOKING_LIMIT" | "CONFLICT", message: string) =>
 /**
  * The guest's receivable at the administrator's price (day pass for daily spaces, hourly
  * room fee for slot spaces). Optional discount (`charge.discount`, bounded by
- * `charges.maxStaffDiscountPercent` for receptionists) and payment (`payment.record` when it
+ * the receptionist's `staff_discount_limits` ceiling) and payment (`payment.record` when it
  * settles the amount due, `payment.installment` otherwise) in the same transaction.
  */
 async function guestCharge(
@@ -88,61 +90,51 @@ async function guestCharge(
 	input: CreateInput,
 	actor: Actor
 ) {
-	const policy = await guestPolicy(tx);
-	const minutes =
-		(booking.endsAt.getTime() - booking.startsAt.getTime()) / MINUTE_MS;
-	const fee = policy.roomFeePerHourDirham;
-	let price = policy.dayPassPriceDirham;
-	if (type.bookingMode !== "daily") {
-		price = fee === null ? null : Math.round((minutes * fee) / 60);
-	}
-	if (price === null) {
-		throw conflict(
-			"CONFLICT",
-			"The guest price for this space type is not configured by the administrator"
-		);
-	}
+	const price = await guestPrice(
+		tx,
+		{ id: booking.spaceId, spaceTypeId: type.id },
+		type.bookingMode,
+		booking
+	);
 	const held = actor.permissions ?? new Set<StaffPermission>();
 	const [charge] = await tx
 		.insert(charges)
 		.values({
-			amountDirham: price,
+			amountDirham: price.priceDirham,
 			bookingId: booking.id,
 			createdBy: actor.id,
 			description:
 				type.bookingMode === "daily"
 					? "Guest day pass"
-					: `Guest room ${minutes} min`,
+					: `Guest room ${price.minutes} min (${price.units} × ${price.rate.unitMinutes} min)`,
 			guestId: booking.guestId,
-			kind: type.bookingMode === "daily" ? "day_pass" : "room_fee",
+			guestRateId: price.rate.id,
+			kind: price.kind,
 		})
-		.returning({ id: charges.id });
+		.returning({ amountDirham: charges.amountDirham, id: charges.id });
+	if (!charge) {
+		throw new Error("Charge insert returned no row");
+	}
 	const discount = input.discountDirham ?? 0;
 	if (discount > 0) {
-		if (!held.has("charge.discount")) {
-			throw financialForbidden();
+		if (!input.discountReason) {
+			throw rule("A discount needs a reason");
 		}
-		const limit = await setting<number | null>(
+		await discountCharge(
 			tx,
-			"charges.maxStaffDiscountPercent",
-			null
+			{ ...charge, discountDirham: 0 },
+			discount,
+			input.discountReason,
+			{
+				id: actor.id,
+				ipAddress: actor.ipAddress,
+				isAdmin: actor.isAdmin ?? false,
+				permissions: held,
+			}
 		);
-		if (!actor.isAdmin && limit !== null && discount * 100 > price * limit) {
-			throw conflict(
-				"CONFLICT",
-				`Discounts are limited to ${limit}% of the price`
-			);
-		}
-		await tx.insert(chargeAdjustments).values({
-			actorId: actor.id,
-			chargeId: charge?.id ?? "",
-			deltaDirham: -discount,
-			kind: "discount",
-			reason: "discount at booking",
-		});
 	}
 	if (input.payment) {
-		const due = price - discount;
+		const due = price.priceDirham - discount;
 		const needed =
 			input.payment.amountDirham === due
 				? "payment.record"
@@ -342,6 +334,7 @@ async function requireLiveGuest(
 interface CreateInput extends PeriodInput {
 	/** Reduction of the guest price; needs `charge.discount` (and the staff discount limit). */
 	discountDirham?: number;
+	discountReason?: string;
 	guestId?: string;
 	payment?: GuestPayment;
 	rescheduledFromId?: string;
@@ -369,6 +362,10 @@ async function createInTransaction(
 		period.startsAt.getTime() > now + days * DAY_MS;
 	if (beyond(type.maxAdvanceDays)) {
 		throw rule(`Bookings open ${type.maxAdvanceDays} days in advance`);
+	}
+	if (input.userId && !input.rescheduledFromId) {
+		// Unpaid-charges policy (admin-set): may pause new bookings, never existing ones.
+		await assertMayBook(tx, input.userId);
 	}
 	const { advanceDays, planId, subscriptionId } = input.userId
 		? await memberRules(tx, input.userId, period, type.maxAdvanceDays)
@@ -431,6 +428,7 @@ async function createInTransaction(
 			actorId: actor.id,
 			data: {
 				discountDirham: input.discountDirham,
+				discountReason: input.discountReason,
 				guestId: input.guestId,
 				payment: input.payment,
 				userId: input.userId,

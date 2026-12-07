@@ -5,7 +5,10 @@
 import { visits } from "@360workspacenadine/db/schema/access";
 import { user } from "@360workspacenadine/db/schema/auth";
 import { charges, subscriptions } from "@360workspacenadine/db/schema/billing";
-import { bookings } from "@360workspacenadine/db/schema/bookings";
+import {
+	bookings,
+	type OvertimeTerms,
+} from "@360workspacenadine/db/schema/bookings";
 import { spaces } from "@360workspacenadine/db/schema/catalog";
 import { guests } from "@360workspacenadine/db/schema/guests";
 import { locations } from "@360workspacenadine/db/schema/locations";
@@ -116,12 +119,34 @@ export async function quoteTerms(
 				)
 				.limit(1)
 		: [];
+	const terms = await resolveOvertimeTerms(executor, {
+		planId: subscription?.planId ?? null,
+		spaceTypeId: space.spaceTypeId,
+	});
+	return { explanation: explainTerms(terms), serverTime: now, terms };
+}
+
+/**
+ * How the charge is computed, as data the UI renders in Arabic or English before booking:
+ * a started unit counts; amounts are dirhams (1 LYD = 1000, three decimals); server time.
+ */
+export function explainTerms(terms: OvertimeTerms | null) {
+	if (!terms) {
+		return { billed: false as const };
+	}
 	return {
-		serverTime: now,
-		terms: await resolveOvertimeTerms(executor, {
-			planId: subscription?.planId ?? null,
-			spaceTypeId: space.spaceTypeId,
-		}),
+		billed: true as const,
+		capDirham: terms.autoChargeCapDirham,
+		capMinutes: terms.autoChargeCapMinutes ?? null,
+		clock: "server" as const,
+		freeMinutesAfterEnd: terms.graceMinutes,
+		pricePerUnitDirham: Math.round(
+			(terms.unitMinutes * terms.rateDirhamPerHour) / 60
+		),
+		rateDirhamPerHour: terms.rateDirhamPerHour,
+		rounding: terms.rounding,
+		startedUnitCounts: true,
+		unitMinutes: terms.unitMinutes,
 	};
 }
 
@@ -150,6 +175,7 @@ function liveFigures(session: SessionRow, now: Date) {
 const sessionView = (session: SessionRow, now: Date) => ({
 	...liveFigures(session, now),
 	autoChargeCapDirham: session.terms.autoChargeCapDirham,
+	autoChargeCapMinutes: session.terms.autoChargeCapMinutes ?? null,
 	billingStartsAt: session.billingStartsAt,
 	endedAt: session.endedAt,
 	endReason: session.endReason,

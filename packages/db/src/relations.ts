@@ -13,7 +13,10 @@ import {
 	chargeAdjustments,
 	charges,
 	creditLedger,
+	debtExemptions,
+	guestRates,
 	payments,
+	staffDiscountLimits,
 	subscriptions,
 } from "./schema/billing";
 import { bookings } from "./schema/bookings";
@@ -39,7 +42,9 @@ export const tables = {
 	chargeAdjustments,
 	charges,
 	creditLedger,
+	debtExemptions,
 	devices,
+	guestRates,
 	guests,
 	jobs,
 	locations,
@@ -54,6 +59,7 @@ export const tables = {
 	session,
 	spaces,
 	spaceTypes,
+	staffDiscountLimits,
 	staffPermissions,
 	subscriberDevices,
 	subscriptions,
