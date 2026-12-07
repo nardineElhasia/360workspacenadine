@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../../context";
 import {
-	currentFinancialPermissions,
+	currentStaffPermissions,
 	financialForbidden,
 	requireFinancial,
 } from "../../lib/financial";
@@ -120,7 +120,7 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 					c.var.deps.db,
 					uuidParam(c, "Subscription")
 				),
-				await currentFinancialPermissions(c)
+				await currentStaffPermissions(c)
 			)
 		)
 	)
@@ -153,7 +153,7 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 	)
 	.post("/:id/:kind{payments|refunds}", async (c) => {
 		const kind = c.req.param("kind") === "payments" ? "payment" : "refund";
-		const held = await currentFinancialPermissions(c);
+		const held = await currentStaffPermissions(c);
 		const mayAct =
 			kind === "refund"
 				? held.has("payment.refund")
@@ -216,7 +216,7 @@ export const adminSubscriptionRoutes = new Hono<AppEnv>()
 				actorOf(c)
 			);
 			return c.json(
-				forViewer(result, await currentFinancialPermissions(c)),
+				forViewer(result, await currentStaffPermissions(c)),
 				result.replayed ? 200 : 201
 			);
 		}

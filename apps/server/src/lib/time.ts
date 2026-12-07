@@ -1,6 +1,6 @@
-import type { Database } from "@360workspacenadine/db";
+import type { Executor } from "./db";
 
-import { readSetting } from "../jobs/handlers";
+import { setting as readSetting } from "./settings";
 
 export const MINUTE_MS = 60_000;
 export const DAY_MS = 86_400_000;
@@ -22,7 +22,7 @@ const minutesOf = (value: string) => {
 };
 
 /** Opening hours and timezone from settings (business data, never hard-coded). */
-export async function businessClock(db: Database): Promise<BusinessClock> {
+export async function businessClock(db: Executor): Promise<BusinessClock> {
 	const hours = await readSetting(db, "openingHours", {
 		end: "22:00",
 		start: "08:00",

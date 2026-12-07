@@ -3,6 +3,7 @@ import {
 	check,
 	foreignKey,
 	index,
+	jsonb,
 	pgTable,
 	text,
 	timestamp,
@@ -15,6 +16,18 @@ import { subscriptions } from "./billing";
 import { spaces } from "./catalog";
 import { bookingSource, bookingStatus, timestamps } from "./enums";
 import { guests } from "./guests";
+
+/** Frozen overtime policy (amounts in dirhams). */
+export interface OvertimeTerms {
+	autoChargeCapDirham: number | null;
+	graceMinutes: number;
+	maxExtensionMinutes: number | null;
+	noticeMinutes: number;
+	policyId: string;
+	rateDirhamPerHour: number;
+	rounding: "half_up" | "up" | "down";
+	unitMinutes: number;
+}
 
 /**
  * Bookings hold a half-open period [starts_at, ends_at). Daily bookings span the
@@ -30,6 +43,9 @@ export const bookings = pgTable(
 			onDelete: "set null",
 		}),
 		cancelReason: text("cancel_reason"),
+		/** Space-level presence (distinct from building visits). */
+		checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+		checkedOutAt: timestamp("checked_out_at", { withTimezone: true }),
 		createdBy: text("created_by").references(() => user.id, {
 			onDelete: "set null",
 		}),
@@ -38,6 +54,10 @@ export const bookings = pgTable(
 			onDelete: "restrict",
 		}),
 		id: uuid("id").primaryKey().defaultRandom(),
+		/** End before the first extension; overtime is measured from it. */
+		originalEndsAt: timestamp("original_ends_at", { withTimezone: true }),
+		/** Overtime tariff and policy shown to the booker and frozen at booking time (null: no overtime billing). */
+		overtimeTerms: jsonb("overtime_terms").$type<OvertimeTerms>(),
 		/** Rescheduling = cancel this booking and create a new one pointing back to it. */
 		rescheduledFromId: uuid("rescheduled_from_id").unique(),
 		source: bookingSource("source").default("self").notNull(),

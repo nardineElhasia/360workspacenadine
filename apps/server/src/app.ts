@@ -8,10 +8,25 @@ import type { AppDeps, AppEnv } from "./context";
 import { errorBody, handleError } from "./lib/errors";
 import { rateLimit } from "./lib/rate-limit";
 import { loadSession } from "./middleware/auth";
+import {
+	accessRoutes,
+	adminDeviceRoutes,
+	myDeviceRoutes,
+	receptionAccessRoutes,
+} from "./modules/access/routes";
+import { receptionAttendanceRoutes } from "./modules/attendance/routes";
 import { bookingRoutes, receptionRoutes } from "./modules/bookings/routes";
+import { adminChargeRoutes, myChargeRoutes } from "./modules/charges/routes";
 import { healthRoutes } from "./modules/health/routes";
+import { myNotificationRoutes } from "./modules/notifications/routes";
+import {
+	adminOvertimeRoutes,
+	myAttendanceRoutes,
+	overtimeQuoteRoutes,
+} from "./modules/overtime/routes";
 import { adminPlanRoutes, planRoutes } from "./modules/plans/routes";
 import { financeReportRoutes } from "./modules/reports/routes";
+import { adminSettingsRoutes } from "./modules/settings/routes";
 import { adminSpaceRoutes, spaceRoutes } from "./modules/spaces/routes";
 import { adminStaffRoutes } from "./modules/staff/routes";
 import {
@@ -39,7 +54,7 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 	app.use(
 		"/*",
 		cors({
-			allowHeaders: ["Content-Type", "Authorization"],
+			allowHeaders: ["Content-Type", "Authorization", "X-Device-Key"],
 			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			credentials: true,
 			origin: options.corsOrigin,
@@ -66,10 +81,18 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.use(loadSession)
 		.route("/health", healthRoutes)
 		.route("/me/subscriptions", mySubscriptionRoutes)
+		.route("/me/devices", myDeviceRoutes)
+		.route("/me/charges", myChargeRoutes)
+		.route("/me/attendance", myAttendanceRoutes)
+		.route("/me/notifications", myNotificationRoutes)
 		.route("/me", meRoutes)
 		.route("/plans", planRoutes)
+		.route("/spaces", overtimeQuoteRoutes)
 		.route("/spaces", spaceRoutes)
 		.route("/bookings", bookingRoutes)
+		.route("/access", accessRoutes)
+		.route("/reception", receptionAccessRoutes)
+		.route("/reception", receptionAttendanceRoutes)
 		.route("/reception", receptionRoutes)
 		.route("/admin/spaces", adminSpaceRoutes)
 		.route("/admin/users", adminUserRoutes)
@@ -77,7 +100,11 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		.route("/admin/subscriptions", adminSubscriptionRoutes)
 		.route("/admin/payments", adminPaymentRoutes)
 		.route("/admin/staff", adminStaffRoutes)
-		.route("/admin/reports", financeReportRoutes);
+		.route("/admin/reports", financeReportRoutes)
+		.route("/admin/devices", adminDeviceRoutes)
+		.route("/admin/charges", adminChargeRoutes)
+		.route("/admin/overtime", adminOvertimeRoutes)
+		.route("/admin/settings", adminSettingsRoutes);
 
 	app.route("/api/v1", api);
 

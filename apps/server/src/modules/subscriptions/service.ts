@@ -28,10 +28,7 @@ import {
 	writeAudit,
 } from "../../lib/db";
 import { AppError, notFound } from "../../lib/errors";
-import {
-	type FinancialPermission,
-	financialForbidden,
-} from "../../lib/financial";
+import { financialForbidden, type StaffPermission } from "../../lib/financial";
 import { type Cursor, toPage } from "../../lib/pagination";
 import { type CreditType, getPlan } from "../plans/service";
 
@@ -214,7 +211,7 @@ export function forViewer<
 	T extends { paidDirham: number; payments: unknown[] },
 >(
 	detail: T,
-	allowed: ReadonlySet<FinancialPermission>
+	allowed: ReadonlySet<StaffPermission>
 ): T | Omit<T, "paidDirham" | "payments"> {
 	if (allowed.has("payment.read")) {
 		return detail;
@@ -346,7 +343,7 @@ export async function recordPayment(
 	id: string,
 	input: PaymentInput,
 	actor: Actor,
-	allowed: ReadonlySet<FinancialPermission>
+	allowed: ReadonlySet<StaffPermission>
 ) {
 	return await withTransaction(db, async (tx) => {
 		const row = await lockSubscription(tx, id);

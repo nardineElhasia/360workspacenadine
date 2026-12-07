@@ -6,49 +6,67 @@
  * Instants are stored and compared in UTC; local dates use the `timezone` setting.
  */
 import type { Database } from "@360workspacenadine/db";
-import { systemSettings } from "@360workspacenadine/db/schema/system";
-import { eq, sql } from "drizzle-orm";
+import { bookings } from "@360workspacenadine/db/schema/bookings";
+import { overtimeSessions } from "@360workspacenadine/db/schema/overtime";
+import { and, eq, sql } from "drizzle-orm";
+
+import { withTransaction } from "../lib/db";
+import { closeOvertime, computeOvertime } from "../lib/overtime";
+import { setting } from "../lib/settings";
 
 export type JobHandler = (db: Database) => Promise<void>;
 
-export async function readSetting<T>(
-	db: Database,
-	key: string,
-	fallback: T
-): Promise<T> {
-	const [row] = await db
-		.select({ value: systemSettings.value })
-		.from(systemSettings)
-		.where(eq(systemSettings.key, key));
-	return (row?.value as T | undefined) ?? fallback;
-}
+export const readSetting = <T>(db: Database, key: string, fallback: T) =>
+	setting(db, key, fallback);
 
-/** 15-minute warning (configurable) for people still checked in near the end of their booking. */
+/**
+ * Advance notice before the end of a booking in use: the minutes come from the booking's
+ * frozen overtime terms (fallback: `booking.expiryAlertMinutes`). Sent once per approved end
+ * time (the key includes `ends_at`, so an extension or reschedule earns a new notice) with the
+ * tariff and whether the next slot is free to extend into.
+ */
 export const warnExpiringBookings: JobHandler = async (db) => {
 	const minutes = await readSetting(db, "booking.expiryAlertMinutes", 15);
 	await db.execute(sql`
 		insert into notifications (user_id, type, data, dedupe_key)
 		select b.user_id, 'booking_expiring',
-		       jsonb_build_object('bookingId', b.id, 'endsAt', b.ends_at),
-		       'booking_expiring:' || b.id
+		       jsonb_build_object(
+		         'bookingId', b.id, 'endsAt', b.ends_at,
+		         'overtime', b.overtime_terms is not null,
+		         'rateDirhamPerHour', b.overtime_terms -> 'rateDirhamPerHour',
+		         'unitMinutes', b.overtime_terms -> 'unitMinutes',
+		         'graceMinutes', b.overtime_terms -> 'graceMinutes',
+		         'extendable', b.overtime_terms is not null and space_peak_occupancy(
+		           b.space_id, b.ends_at, b.ends_at + make_interval(mins => coalesce(t.slot_minutes, 15)), b.id
+		         ) < s.capacity),
+		       'booking_expiring:' || b.id || ':' || extract(epoch from b.ends_at)::bigint
 		from bookings b
+		join spaces s on s.id = b.space_id
+		join space_types t on t.id = b.space_type_id
 		where b.status = 'checked_in' and b.user_id is not null
-		  and b.ends_at > now() and b.ends_at <= now() + make_interval(mins => ${minutes})
+		  and b.ends_at > now()
+		  and b.ends_at <= now() + make_interval(mins => coalesce((b.overtime_terms ->> 'noticeMinutes')::int, ${minutes}))
 		on conflict (dedupe_key) do nothing`);
 };
 
-/** No-show after start + grace (credit forfeited); checked-in bookings past their end expire. */
+/**
+ * No-shows: slot bookings after start + grace, daily bookings once the day has ended (a
+ * daily desk may be used any time that day), credit forfeited. Checked-in bookings past
+ * their end expire unless an overtime tariff applies; those stay in use and are billed.
+ */
 export const closeBookings: JobHandler = async (db) => {
 	const graceMinutes = await readSetting(db, "booking.noShowGraceMinutes", 15);
 	await db.transaction(async (tx) => {
 		await tx.execute(sql`
-			update bookings set status = 'no_show', updated_at = now()
-			where status = 'confirmed'
-			  and starts_at + make_interval(mins => ${graceMinutes}) <= now()`);
+			update bookings b set status = 'no_show', updated_at = now()
+			from space_types t
+			where t.id = b.space_type_id and b.status = 'confirmed'
+			  and case when t.booking_mode = 'daily' then b.ends_at <= now()
+			           else b.starts_at + make_interval(mins => ${graceMinutes}) <= now() end`);
 		await tx.execute(sql`
 			with expired as (
 				update bookings set status = 'expired', updated_at = now()
-				where status = 'checked_in' and ends_at <= now()
+				where status = 'checked_in' and ends_at <= now() and overtime_terms is null
 				returning id, user_id, ends_at
 			)
 			insert into notifications (user_id, type, data, dedupe_key)
@@ -57,6 +75,95 @@ export const closeBookings: JobHandler = async (db) => {
 			from expired where user_id is not null
 			on conflict (dedupe_key) do nothing`);
 	});
+};
+
+/**
+ * Opens the overtime session of each booking still in use after its original end (once per
+ * booking, unique index) and tells the person that billing started, with the tariff.
+ */
+export const startOvertime: JobHandler = async (db) => {
+	await db.transaction(async (tx) => {
+		await tx.execute(sql`
+			with started as (
+				insert into overtime_sessions
+					(booking_id, user_id, guest_id, scheduled_end_at, billing_starts_at, started_at, terms)
+				select b.id, b.user_id, b.guest_id, coalesce(b.original_ends_at, b.ends_at),
+				       coalesce(b.original_ends_at, b.ends_at)
+				         + make_interval(mins => (b.overtime_terms ->> 'graceMinutes')::int),
+				       coalesce(b.original_ends_at, b.ends_at), b.overtime_terms
+				from bookings b
+				where b.status = 'checked_in' and b.overtime_terms is not null
+				  and coalesce(b.original_ends_at, b.ends_at) <= now()
+				on conflict (booking_id) do nothing
+				returning id, booking_id, user_id, billing_starts_at, terms
+			)
+			insert into notifications (user_id, type, data, dedupe_key)
+			select user_id, 'overtime_started',
+			       jsonb_build_object('bookingId', booking_id, 'sessionId', id,
+			         'billingStartsAt', billing_starts_at,
+			         'rateDirhamPerHour', terms -> 'rateDirhamPerHour',
+			         'unitMinutes', terms -> 'unitMinutes'),
+			       'overtime_started:' || booking_id
+			from started where user_id is not null
+			on conflict (dedupe_key) do nothing`);
+	});
+};
+
+/**
+ * Watches running sessions. Past the reserved end while the space is needed by someone
+ * else: marks the overstay unauthorized (once), asks the person to vacate and alerts
+ * reception. At the auto-charge cap: stops billing and sends the charge to review.
+ */
+export const watchOvertime: JobHandler = async (db) => {
+	await db.execute(sql`
+		with flagged as (
+			update overtime_sessions o set unauthorized_since = now()
+			from bookings b join spaces s on s.id = b.space_id
+			where o.booking_id = b.id and o.status = 'running' and o.unauthorized_since is null
+			  and b.status = 'checked_in' and b.ends_at <= now()
+			  and space_peak_occupancy(b.space_id, now(), now() + interval '1 minute', b.id) >= s.capacity
+			returning o.id, o.booking_id, o.user_id, o.guest_id, b.space_id
+		), to_person as (
+			insert into notifications (user_id, type, data, dedupe_key)
+			select user_id, 'overtime_vacate', jsonb_build_object('bookingId', booking_id, 'spaceId', space_id),
+			       'overtime_vacate:' || booking_id
+			from flagged where user_id is not null
+			on conflict (dedupe_key) do nothing
+		)
+		insert into notifications (user_id, type, data, dedupe_key)
+		select u.id, 'reception_alert',
+		       jsonb_build_object('kind', 'unauthorized_overstay', 'bookingId', f.booking_id,
+		         'sessionId', f.id, 'spaceId', f.space_id, 'userId', f.user_id, 'guestId', f.guest_id),
+		       'overstay:' || f.id || ':' || u.id
+		from flagged f cross join "user" u
+		where u.role in ('admin', 'receptionist') and coalesce(u.banned, false) = false
+		on conflict (dedupe_key) do nothing`);
+	const running = await db
+		.select({ booking: bookings, session: overtimeSessions })
+		.from(overtimeSessions)
+		.innerJoin(bookings, eq(bookings.id, overtimeSessions.bookingId))
+		.where(
+			and(
+				eq(overtimeSessions.status, "running"),
+				sql`(${overtimeSessions.terms} ->> 'autoChargeCapDirham') is not null`
+			)
+		);
+	const now = new Date();
+	for (const { booking, session } of running) {
+		const cap = session.terms.autoChargeCapDirham;
+		const { estimatedAmountDirham } = computeOvertime(
+			session.terms,
+			session.scheduledEndAt,
+			session.billingStartsAt,
+			now
+		);
+		if (cap !== null && estimatedAmountDirham >= cap) {
+			// biome-ignore lint/performance/noAwaitInLoops: each capped session closes in its own transaction.
+			await withTransaction(db, (tx) =>
+				closeOvertime(tx, booking, now, "cap", null)
+			);
+		}
+	}
 };
 
 /**
@@ -211,7 +318,12 @@ export const cleanupQrTokens: JobHandler = async (db) => {
 export const HANDLERS: Record<string, JobHandler[]> = {
 	"daily.qr-cleanup": [cleanupQrTokens],
 	"daily.renewal-reminders": [remindRenewals],
-	"sweep.bookings": [warnExpiringBookings, closeBookings],
+	"sweep.bookings": [
+		warnExpiringBookings,
+		closeBookings,
+		startOvertime,
+		watchOvertime,
+	],
 	"sweep.subscriptions": [
 		expireSubscriptions,
 		expireRolloverCredits,

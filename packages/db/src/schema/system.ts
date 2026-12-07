@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { financialPermission, notificationType } from "./enums";
+import { notificationType, staffPermission } from "./enums";
 
 /**
  * Financial permissions granted to a receptionist. None by default; read on every
@@ -26,7 +26,7 @@ export const staffPermissions = pgTable(
 		grantedBy: text("granted_by")
 			.notNull()
 			.references(() => user.id, { onDelete: "restrict" }),
-		permission: financialPermission("permission").notNull(),
+		permission: staffPermission("permission").notNull(),
 		userId: text("user_id")
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
@@ -44,6 +44,8 @@ export const notifications = pgTable(
 		data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
 		/** Business idempotency: the same event never notifies twice (e.g. "booking_expiring:<id>"). */
 		dedupeKey: text("dedupe_key").unique(),
+		/** In-app channel: set when the client first fetched it (creation ≠ delivery ≠ read). */
+		deliveredAt: timestamp("delivered_at", { withTimezone: true }),
 		id: uuid("id").primaryKey().defaultRandom(),
 		readAt: timestamp("read_at", { withTimezone: true }),
 		type: notificationType("type").notNull(),
