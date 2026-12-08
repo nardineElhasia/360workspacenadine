@@ -41,3 +41,4 @@ Last update: 2026-12-07
 - Demo accounts: `npm run dev:accounts -w server` (development only).
 - Sign-up form hardened (all six states, in-form messages, retry, server Zod gate) with a browser E2E suite; living design in `docs/design.md`.
 - Course design doc (`docs/day-08/...`) is the submitted version; `docs/ARCHITECTURE.md` is the living one.
+- Validation pass (T65–T66): Libyan mobile numbers only, letter-only names, normalized e-mail, non-blank passwords — API, auth hooks, web forms and DB checks. The old dev user with phone `77373737` predates the rule (kept; must be corrected before it can be edited).

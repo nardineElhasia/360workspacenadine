@@ -36,6 +36,11 @@ export const user = pgTable(
 			"user_approval_status_check",
 			sql`${table.approvalStatus} in ('pending', 'approved', 'rejected')`
 		),
+		// Libyan mobile in canonical form (packages/auth/src/validation.ts).
+		check(
+			"user_phone_libyan_mobile_check",
+			sql`${table.phone} ~ '^\\+2189[1-5][0-9]{7}$'`
+		),
 		check("user_locale_check", sql`${table.locale} in ('ar', 'en')`),
 		check(
 			"user_role_check",

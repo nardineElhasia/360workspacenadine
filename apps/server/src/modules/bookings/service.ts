@@ -1,3 +1,4 @@
+import { normalizeLibyanPhone } from "@360workspacenadine/auth/validation";
 import { user } from "@360workspacenadine/db/schema/auth";
 import {
 	charges,
@@ -732,6 +733,7 @@ const LIKE_SPECIAL = /[\\%_]/g;
 
 export async function searchGuests({ db }: AppDeps, query: string) {
 	const pattern = `%${query.replaceAll(LIKE_SPECIAL, (c) => `\\${c}`)}%`;
+	const phone = normalizeLibyanPhone(query);
 	return await db
 		.select({
 			email: guests.email,
@@ -744,7 +746,11 @@ export async function searchGuests({ db }: AppDeps, query: string) {
 			and(
 				isNull(guests.mergedIntoId),
 				isNull(guests.anonymizedAt),
-				or(ilike(guests.fullName, pattern), ilike(guests.phone, pattern))
+				or(
+					ilike(guests.fullName, pattern),
+					ilike(guests.phone, pattern),
+					phone ? eq(guests.phone, phone) : undefined
+				)
 			)
 		)
 		.orderBy(asc(guests.fullName))

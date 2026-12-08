@@ -104,3 +104,12 @@ Totals (2026-12-07, Phase 7): DB 62/62 (4 files), server 115/115 (6 files), brow
 ## Planned
 
 Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Phase 7/9). Manual-only: real QR scanner hardware, doors and turnstiles, real phones (camera QR display), usability with staff. Not tested: real door/turnstile integration (no hardware).
+
+## Validation rules (2026-12-08)
+
+- `apps/server/test/validation.test.ts` (36 unit tests): Libyan mobile normalization (local, national, +218, 00218, separators, Arabic-Indic and Persian digits, bidi marks) and refusals (landlines, 090/096, short/long, foreign, letters); names (Arabic, Latin, hyphen/apostrophe/dot accepted; digits, symbols, one letter, over 120 refused; spaces collapsed); e-mail trimmed and lower-cased.
+- `auth.test.ts` (+3): sign-up refuses non-Libyan numbers with a `phone` field error and stores typed local/Arabic-Indic/00218 forms canonically; names with digits or markup refused, Arabic name stored with collapsed spaces; whitespace-only password and malformed e-mail refused.
+- `insights.test.ts`: reception `create-user` refuses a foreign number; member search by the local form `09…` finds the stored `+2189…`.
+- `integrity.test.ts` (+1): DB checks `user_phone_libyan_mobile_check` / `guests_phone_libyan_mobile_check` refuse non-canonical numbers; a guest without phone is allowed.
+- `sign-up.e2e.ts` (+1): Chrome refuses a name with digits and an Egyptian number in the form, in the interface language, with no request sent.
+

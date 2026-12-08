@@ -8,7 +8,7 @@ import type { Database } from "@360workspacenadine/db";
 import { accessEvents, visits } from "@360workspacenadine/db/schema/access";
 import { user } from "@360workspacenadine/db/schema/auth";
 import { staffPermissions } from "@360workspacenadine/db/schema/system";
-import { resetTestDatabase } from "@360workspacenadine/db/testing";
+import { resetTestDatabase, testName } from "@360workspacenadine/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -69,7 +69,7 @@ async function signUp(
 	const response = await request("/api/auth/sign-up/email", {
 		body: {
 			email: `insight${counter}@example.test`,
-			name: name ?? `Insight User ${counter}`,
+			name: name ?? testName("Insight User", counter),
 			password: PASSWORD,
 			phone: `+21892${String(counter).padStart(7, "0")}`,
 		},
@@ -336,6 +336,17 @@ describe("member search and desk registration", () => {
 			})
 		);
 		expect(byName.items.map((item) => item.id)).toEqual([member.id]);
+		const [stored] = await db
+			.select({ phone: user.phone })
+			.from(user)
+			.where(eq(user.id, member.id));
+		const localForm = `0${stored?.phone.slice("+218".length)}`;
+		const byLocalPhone = await body<{ items: { id: string }[] }>(
+			await request(`/api/v1/admin/users?q=${localForm}`, {
+				cookie: receptionist.cookie,
+			})
+		);
+		expect(byLocalPhone.items.map((item) => item.id)).toEqual([member.id]);
 		const wildcard = await body<{ items: unknown[] }>(
 			await request("/api/v1/admin/users?q=%25", {
 				cookie: receptionist.cookie,
@@ -349,6 +360,17 @@ describe("member search and desk registration", () => {
 	});
 
 	it("lets a receptionist register a pending subscriber but never choose a role", async () => {
+		const foreign = await request("/api/auth/admin/create-user", {
+			body: {
+				data: { phone: "+201001234567" },
+				email: "foreign@example.test",
+				name: "Walk In",
+				password: PASSWORD,
+			},
+			cookie: receptionist.cookie,
+			method: "POST",
+		});
+		expect(foreign.status).toBe(400);
 		const created = await request("/api/auth/admin/create-user", {
 			body: {
 				data: { phone: "+218 93 000 0001" },

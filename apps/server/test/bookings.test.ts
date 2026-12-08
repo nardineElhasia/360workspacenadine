@@ -7,7 +7,7 @@ import {
 	payments,
 } from "@360workspacenadine/db/schema/billing";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
-import { resetTestDatabase } from "@360workspacenadine/db/testing";
+import { resetTestDatabase, testName } from "@360workspacenadine/db/testing";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -83,7 +83,7 @@ async function account(
 	const response = await app.request("/api/auth/sign-up/email", {
 		body: JSON.stringify({
 			email: `book${counter}@example.test`,
-			name: `Booker ${counter}`,
+			name: testName("Booker", counter),
 			password: PASSWORD,
 			phone: `+21893${String(counter).padStart(7, "0")}`,
 		}),

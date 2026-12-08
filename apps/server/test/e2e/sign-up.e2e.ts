@@ -28,7 +28,7 @@ let posts = 0;
 
 const valid = {
 	email: "e2e.subscriber@example.test",
-	name: "E2E Subscriber",
+	name: "Demo Subscriber",
 	password: "correct-horse-battery",
 	phone: "+218 91-555-0101",
 };
@@ -141,6 +141,20 @@ describe("subscriber registration form (Chrome → API → PostgreSQL)", () => {
 			nodes.map((node) => node.textContent)
 		);
 		expect(errors).toHaveLength(4);
+		expect(posts).toBe(0);
+	});
+
+	it("refuses a non-Libyan phone and a name with digits before calling the server", async () => {
+		await fill({ ...valid, name: "Ali 2", phone: "+201001234567" });
+		await submit();
+		await page.waitForSelector("p.text-red-500");
+		const errors = await page.$$eval("p.text-red-500", (nodes) =>
+			nodes.map((node) => node.textContent ?? "")
+		);
+		expect(errors).toEqual([
+			"Use letters only (Arabic or Latin), with spaces, dots, hyphens or apostrophes",
+			"Enter a Libyan mobile number (091–095), e.g. 0912345678 or +218912345678",
+		]);
 		expect(posts).toBe(0);
 	});
 

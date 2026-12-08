@@ -1,0 +1,71 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1c9c3a2d-42e2-4f68-89f2-e780fe509297",
+  "prevIds": [
+    "4a3f2452-d016-4a18-b812-6f42a8b0dddd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "user"
+      ],
+      "writes": [
+        "s|ck|public.user.user_phone_libyan_mobile_check",
+        "n|ck|public.user.user_phone_libyan_mobile_check",
+        "e|ck|public.user.user_phone_libyan_mobile_check",
+        "n|con|public.user.user_phone_libyan_mobile_check"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.phone"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "guests"
+      ],
+      "writes": [
+        "s|ck|public.guests.guests_phone_libyan_mobile_check",
+        "n|ck|public.guests.guests_phone_libyan_mobile_check",
+        "e|ck|public.guests.guests_phone_libyan_mobile_check",
+        "n|con|public.guests.guests_phone_libyan_mobile_check"
+      ],
+      "reads": [
+        "n|tbl|public.guests",
+        "n|sch|public",
+        "n|col|public.guests.phone"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "user_phone_libyan_mobile_check",
+        "value": "\"phone\" ~ '^\\+2189[1-5][0-9]{7}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guests",
+        "name": "guests_phone_libyan_mobile_check",
+        "value": "\"phone\" is null or \"phone\" ~ '^\\+2189[1-5][0-9]{7}$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

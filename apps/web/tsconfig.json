@@ -25,6 +25,9 @@
       "@360workspacenadine/auth/sign-up-schema": [
         "../../packages/auth/src/sign-up-schema.ts"
       ],
+      "@360workspacenadine/auth/validation": [
+        "../../packages/auth/src/validation.ts"
+      ],
       "@360workspacenadine/auth/permissions": [
         "../../packages/auth/src/permissions.ts"
       ]

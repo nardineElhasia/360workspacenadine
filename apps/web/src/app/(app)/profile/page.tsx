@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import {
 	Field,
 	PageHeader,
+	PersonNameInput,
+	PhoneInput,
 	Section,
 	SelectInput,
 	TextInput,
@@ -80,11 +82,9 @@ export default function ProfilePage() {
 						data-testid="profile-form"
 						onSubmit={onDetails}
 					>
-						<TextInput
+						<PersonNameInput
 							defaultValue={me.name}
 							label={t.name}
-							maxLength={120}
-							minLength={2}
 							name="name"
 							required
 						/>
@@ -96,14 +96,11 @@ export default function ProfilePage() {
 							readOnly
 							type="email"
 						/>
-						<TextInput
+						<PhoneInput
 							defaultValue={me.phone}
-							dir="ltr"
-							hint={t.phoneHint}
 							label={t.phone}
 							name="phone"
 							required
-							type="tel"
 						/>
 						<SelectInput
 							defaultValue={me.locale ?? "ar"}

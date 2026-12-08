@@ -2,7 +2,7 @@ import { createAuth } from "@360workspacenadine/auth";
 import type { Database } from "@360workspacenadine/db";
 import { user } from "@360workspacenadine/db/schema/auth";
 import { auditLogs, notifications } from "@360workspacenadine/db/schema/system";
-import { resetTestDatabase } from "@360workspacenadine/db/testing";
+import { resetTestDatabase, testName } from "@360workspacenadine/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -52,7 +52,7 @@ function signUpRequest(body: Record<string, unknown>) {
 	return request("/api/auth/sign-up/email", {
 		body: JSON.stringify({
 			email: `user${counter}@example.test`,
-			name: `User ${counter}`,
+			name: testName("User", counter),
 			password: PASSWORD,
 			phone: `+21891${String(counter).padStart(7, "0")}`,
 			...body,
@@ -170,6 +170,64 @@ describe("registration", () => {
 			.from(user)
 			.where(eq(user.id, created.id));
 		expect(row?.phone).toBe("+218921234567");
+	});
+
+	it("accepts only Libyan mobile numbers and stores them as +2189XXXXXXXX", async () => {
+		for (const phone of [
+			"+218212345678", // Tripoli landline
+			"0962345678", // not a mobile operator prefix
+			"+447700900123", // foreign
+			"091234567", // one digit short
+			"+2189123456789", // too long
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential requests keep counters simple.
+			const response = await signUpRequest({ phone });
+			expect(response.status).toBe(400);
+			const body = (await response.json()) as {
+				fields?: Record<string, unknown>;
+			};
+			expect(Object.keys(body.fields ?? {})).toContain("phone");
+		}
+		for (const [typed, stored] of [
+			["0947654321", "+218947654321"],
+			["٠٩٥١٢٣٤٥٦٧", "+218951234567"],
+			["00218 93 111 2222", "+218931112222"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential requests keep counters simple.
+			const response = await signUpRequest({ phone: typed });
+			expect(response.status).toBe(200);
+			const { user: created } = (await response.json()) as {
+				user: { id: string };
+			};
+			const [row] = await db
+				.select({ phone: user.phone })
+				.from(user)
+				.where(eq(user.id, created.id));
+			expect(row?.phone).toBe(stored);
+		}
+	});
+
+	it("accepts Arabic and Latin names but refuses digits and symbols", async () => {
+		for (const name of ["Ali 2", "<script>", "--", "a"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential requests keep counters simple.
+			const response = await signUpRequest({ name });
+			expect(response.status).toBe(400);
+		}
+		const arabic = await signUpRequest({ name: "  نردين   الحاسية " });
+		expect(arabic.status).toBe(200);
+		const { user: created } = (await arabic.json()) as {
+			user: { name: string };
+		};
+		expect(created.name).toBe("نردين الحاسية");
+		const latin = await signUpRequest({ name: "Mary-Jane O'Neil" });
+		expect(latin.status).toBe(200);
+	});
+
+	it("refuses a whitespace-only password and a malformed email", async () => {
+		const blank = await signUpRequest({ password: " ".repeat(12) });
+		expect(blank.status).toBe(400);
+		const email = await signUpRequest({ email: "not-an-email" });
+		expect(email.status).toBe(400);
 	});
 
 	it("rejects a duplicate phone number", async () => {

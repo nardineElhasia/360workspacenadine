@@ -9,6 +9,8 @@ import {
 	FormDialog,
 	LinkButton,
 	PageHeader,
+	PersonNameInput,
+	PhoneInput,
 	QueryView,
 	Section,
 	SelectInput,
@@ -68,11 +70,9 @@ function RegisterMember() {
 					}
 				>
 					<p className="text-muted-foreground text-xs">{t.registerHelp}</p>
-					<TextInput
+					<PersonNameInput
 						autoComplete="off"
 						label={t.name}
-						maxLength={120}
-						minLength={2}
 						name="name"
 						required
 					/>
@@ -83,15 +83,11 @@ function RegisterMember() {
 						required
 						type="email"
 					/>
-					<TextInput
+					<PhoneInput
 						autoComplete="off"
-						dir="ltr"
 						label={t.phone}
 						name="phone"
-						pattern="\+?[0-9\s\-]{7,20}"
-						placeholder="+218912345678"
 						required
-						type="tel"
 					/>
 					<TextInput
 						autoComplete="new-password"
@@ -282,20 +278,8 @@ function Guests() {
 					trigger={t.addGuest}
 					triggerVariant="outline"
 				>
-					<TextInput
-						label={t.guestName}
-						maxLength={120}
-						minLength={2}
-						name="fullName"
-						required
-					/>
-					<TextInput
-						dir="ltr"
-						label={t.phone}
-						name="phone"
-						placeholder="+218912345678"
-						type="tel"
-					/>
+					<PersonNameInput label={t.guestName} name="fullName" required />
+					<PhoneInput label={t.phone} name="phone" />
 					<TextInput label={t.email} name="email" type="email" />
 					<TextInput label={t.notes} maxLength={500} name="notes" />
 				</FormDialog>

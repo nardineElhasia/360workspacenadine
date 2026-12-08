@@ -4,38 +4,30 @@
  */
 import { z } from "zod";
 
+import { emailSchema, libyanPhoneSchema, personNameSchema } from "./validation";
+
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_PASSWORD_LENGTH = 128;
-const MAX_NAME_LENGTH = 120;
-const MAX_EMAIL_LENGTH = 254;
-const PHONE_SEPARATORS = /[\s-]/g;
-const PHONE_DIGITS = /^\+?[0-9]{7,15}$/;
-
-export const isValidPhone = (value: string) =>
-	PHONE_DIGITS.test(value.trim().replaceAll(PHONE_SEPARATORS, ""));
+const WHITESPACE_ONLY = /^\s*$/;
 
 export const signUpSchema = z.object({
-	email: z
-		.email("Invalid email address")
-		.max(MAX_EMAIL_LENGTH, "Email is too long"),
-	name: z
-		.string()
-		.trim()
-		.min(2, "Name must be at least 2 characters")
-		.max(MAX_NAME_LENGTH, "Name is too long"),
+	email: emailSchema,
+	name: personNameSchema,
 	password: z
 		.string()
-		.min(
-			MIN_PASSWORD_LENGTH,
-			`Password must be at least ${MIN_PASSWORD_LENGTH} characters`
-		)
+		.min(MIN_PASSWORD_LENGTH, {
+			abort: true,
+			error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+		})
 		.max(
 			MAX_PASSWORD_LENGTH,
 			`Password must be at most ${MAX_PASSWORD_LENGTH} characters`
+		)
+		.refine(
+			(value) => !WHITESPACE_ONLY.test(value),
+			"Password cannot be only spaces"
 		),
-	phone: z
-		.string()
-		.refine(isValidPhone, "Enter a valid phone number, e.g. +218912345678"),
+	phone: libyanPhoneSchema,
 });
 
 /**
@@ -50,4 +42,4 @@ export const signUpBodySchema = signUpSchema.extend({
 	rememberMe: z.boolean().optional(),
 });
 
-export type SignUpInput = z.infer<typeof signUpSchema>;
+export type SignUpInput = z.input<typeof signUpSchema>;
