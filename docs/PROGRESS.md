@@ -14,7 +14,7 @@ Last update: 2026-12-07
 | 5 Space and booking engine | ✅ Done | Spaces/types admin, availability, member and reception bookings, guests and day passes, cancellation with bounded restoration, atomic reschedule, 12 API tests |
 | 6 Attendance, access control and overtime billing | ✅ Done | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 41 diagrams |
 | 6 closure (quality gate) | ✅ Done | 9 approved decisions: guest tariffs with history, mandatory overtime cap, per-staff discount ceilings, unpaid-charges policy, closing review of open visits, guest anonymization; 31 → 34 tables, migration `phase6_closure`; DB 62, server 101 tests |
-| 7 Interface (functional MVP) | ✅ Functional screens done | 28 screens (member 8, reception 7, admin 13) plus sign-in/sign-up wired to the real API: Arabic/English, RTL/LTR, light/dark, phone/tablet/desktop, loading/empty/error/offline states, role and grant gating; 6 read endpoints; DB 62, server 115, browser E2E 14. **Visual identity, logo, final design and motion are deferred** (owner instruction, T57) |
+| 7 Interface (functional MVP) | ✅ Functional screens done | 28 screens (member 8, reception 7, admin 13) plus sign-in/sign-up wired to the real API: Arabic/English, RTL/LTR, light/dark, phone/tablet/desktop, loading/empty/error/offline states, role and grant gating; 6 read endpoints; DB 64, server 166, browser E2E 28 (functionally closed 2026-12-08). **Visual identity, logo, final design and motion are deferred** (owner instruction, T57) |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
@@ -47,7 +47,8 @@ Last update: 2026-12-07
   - Chrome E2E extended to 24 tests (QR chain with the reception scanner simulator, offline sync, admin catalog, subscription installments and refund, permission revoke/grant, booking field errors and 409, reschedule and cancel);
   - two desk bugs fixed (T67 direction field error, T68 auto-sync on the desk screen) and one validation gap fixed (tatweel-only names);
   - screen audit clean.
-  - Not driven in Chrome (verified via API on PostgreSQL): overtime counter and cap, attendance corrections, discounts, extension.
+  - Not driven in Chrome (verified via API on PostgreSQL): overtime counter and cap, attendance corrections, discounts, extension (closed below).
   - Phone prefix list awaits client confirmation (T69).
   - Real hardware not tested.
+- Phase 7 closure (2026-12-08): overtime live counter, cost and cap; attendance correction and recalculation; discounts and reception limits; extension accepted and refused, all driven in Chrome against PostgreSQL with controlled test time (4 tests, no application defect found). Totals: DB 64, server 166, browser E2E 28, lint 242 files, types 5/5, build OK, `npm audit` 0. **Phase 7 is functionally closed.** Field integration with real scanners, doors and turnstiles stays a separate, unapproved item (simulator only).
 
