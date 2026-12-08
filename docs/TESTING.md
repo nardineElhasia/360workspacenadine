@@ -101,6 +101,16 @@ Server total: 70/70 passed (23 auth + 12 jobs + 23 subscriptions + 12 bookings, 
 
 Totals (2026-12-07, Phase 7): DB 62/62 (4 files), server 115/115 (6 files), browser E2E 14/14 (2 files), lint 239 files clean, types 5/5 packages, web build OK, `npm audit` 0.
 
+## Day 10 authentication and route locking (`apps/server/test/day10-auth.test.ts`, `workspace360_day10_test`)
+
+20 tests with real HTTP status codes and `Set-Cookie` headers: the login cookie (HttpOnly, Secure, SameSite=Lax, Path, Max-Age); `__Secure-` prefix on an HTTPS URL; scrypt hash stored; wrong password or unknown email gives 401 with no cookie and no session row; sign-out sends `Max-Age=0` and deletes the row, and the old cookie gets 401. All 81 `/admin` and `/reception` routes are enumerated from the router: no cookie gives 401, three forged cookies give 401, an approved subscriber gets 403, a receptionist without grants gets 403 on every admin-only route; no escalation through `set-role`, `create-user` or `impersonate-user`; correct role gives 200; a database grant applies and is revoked immediately; a role change applies on the next request; expired and revoked sessions give 401. JWT lab (4): an edited payload gets 401, `alg: none`, a wrong key, an expired or missing token get 401, and the lab is not reachable through the API. Evidence script: `npx tsx test/lab/day10-evidence.ts`. Details: `docs/day-10/README.md`.
+
+## Day 10 Chrome E2E (`apps/server/test/e2e/day10.e2e.ts`, `workspace360_e2e_test`)
+
+6 tests: wrong password (401, error shown, no cookie); cookie flags as Chrome stores them and hidden from `document.cookie`; subscriber refused staff pages, with 403 from staff APIs called from the page; receptionist refused admin-only APIs; sign-out from the account menu (cookie removed, 401, replay 401, redirect to login); session revoked by an admin gives 401 and a return to login.
+
+Totals (2026-12-08): DB 64, server 186, browser E2E 34, **284 passing**; lint 246 files, types 5/5, build OK, `npm audit` 0.
+
 ## Planned
 
 Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Phase 7/9). Manual-only: real QR scanner hardware, doors and turnstiles, real phones (camera QR display), usability with staff. Not tested: real door/turnstile integration (no hardware).
