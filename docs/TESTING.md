@@ -109,7 +109,23 @@ Totals (2026-12-07, Phase 7): DB 62/62 (4 files), server 115/115 (6 files), brow
 
 6 tests: wrong password (401, error shown, no cookie); cookie flags as Chrome stores them and hidden from `document.cookie`; subscriber refused staff pages, with 403 from staff APIs called from the page; receptionist refused admin-only APIs; sign-out from the account menu (cookie removed, 401, replay 401, redirect to login); session revoked by an admin gives 401 and a return to login.
 
-Totals (2026-12-08): DB 64, server 186, browser E2E 34, **284 passing**; lint 246 files, types 5/5, build OK, `npm audit` 0.
+Day 10 cycle 2: 3 more API tests (`X-Forwarded-For` cannot bypass the sign-in limit: forged chain, one trusted proxy, separate clients; `resolveClientIp`), and a security-header Chrome test in `day10.e2e.ts` (7 tests).
+
+## Day 10 desk dashboard (`apps/server/test/e2e/day10-desk.e2e.ts`, `workspace360_e2e_test`)
+
+7 tests:
+- filters in the URL (`date`, `days`, `status`), restored after a refresh and from a shared link opened by another staff member;
+- empty state;
+- loading skeletons (response held back);
+- error state after a simulated 500 (3 attempts), then Try again recovers;
+- an expired session and a tampered cookie each lead to `/login`;
+- cancel from the dashboard with a script-tag reason: stored exactly in PostgreSQL, still cancelled after a refresh, shown as plain text to the member, 0 script or img elements, `window.__xss` undefined, the same after a reload.
+
+Totals (2026-12-08, cycle 2):
+- DB 64/64 and server 189/189 passed.
+- Browser E2E: 42 tests; the final full run had 40 passing.
+- The 2 failures (`journeys`: reschedule and extend) depend on the time of day: they fail after 23:00 Tripoli time on unmodified `main` too, and pass at other hours.
+- Lint 248 files, types 5/5, build OK, `npm audit` 0.
 
 ## Planned
 

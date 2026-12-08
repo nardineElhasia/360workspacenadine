@@ -34,3 +34,11 @@ Targets: OWASP ASVS / Top 10 practices (not a certification claim).
 | Personal data | Only name, phone, email (decision D4); no data inside QR codes |
 
 Dependency review: `npm audit` reports 0 vulnerabilities (2026-12-07).
+
+## Day 10 review (2026-12-08)
+
+OWASP Top 10:2025 review of A01, A02, A05 and A07: findings, evidence and decisions are in `docs/day-10/README.md` §13.
+- **Client IP:** `apps/server/src/lib/client-ip.ts` replaces client-supplied `X-Forwarded-For` / `X-Real-IP` before the rate limiters, Better Auth and audit logs read them. Set `TRUSTED_PROXY_HOPS` to the number of reverse proxies in front of the API.
+- **Web headers** (`apps/web/next.config.ts`): `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` allowing the camera on this origin only, HSTS in production, no `X-Powered-By`.
+- **Secrets:** `.env.*` ignored (templates excepted); `.claude/settings.json` denies agent access to env files and keys; the history scan (48 commits) found no real secret.
+- **Accepted risk:** sign-up reveals that an email is registered (422); this is mitigated by the sign-up rate limit, which can no longer be bypassed.
