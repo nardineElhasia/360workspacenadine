@@ -16,6 +16,10 @@ local.db-*
 # Environment variables
 .env
 .env*.local
+# Any env variant (.env.production, .env.development, …) stays local; only templates are tracked.
+.env.*
+!.env.schema
+!.env.example
 
 # IDEs and editors
 .vscode/*
