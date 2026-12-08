@@ -5,6 +5,7 @@ import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 
 import type { AppDeps, AppEnv } from "./context";
+import { normalizeClientIp } from "./lib/client-ip";
 import { errorBody, handleError } from "./lib/errors";
 import { rateLimit } from "./lib/rate-limit";
 import { loadSession } from "./middleware/auth";
@@ -52,10 +53,15 @@ export interface AppOptions {
 	corsOrigin: string;
 	logRequests?: boolean;
 	rateLimitPerMinute?: number;
+	/** Reverse proxies whose X-Forwarded-For entries are trusted (default 0: none). */
+	trustedProxyHops?: number;
 }
 
 export function createApp(deps: AppDeps, options: AppOptions) {
 	const app = new Hono<AppEnv>();
+
+	// First: every later step (rate limits, Better Auth, audit) sees only the trusted client IP.
+	app.use(normalizeClientIp(options.trustedProxyHops ?? 0));
 
 	if (options.logRequests ?? true) {
 		app.use(logger());
