@@ -152,5 +152,51 @@ for (const [label, value] of [
 	console.log(`  ${label} → HTTP ${response.status} ${await response.text()}`);
 }
 
+// Brute force over a real socket with Better Auth's production limiter on, forging a new
+// X-Forwarded-For on every attempt (the limit must still apply).
+const LIMITED_PORT = 3998;
+const limited = serve({
+	fetch: createApp(
+		{
+			auth: createAuth(
+				{
+					BETTER_AUTH_SECRET:
+						"test-secret-for-day10-tests-only-0123456789abcdef",
+					BETTER_AUTH_URL: `http://localhost:${LIMITED_PORT}`,
+					CORS_ORIGIN: ORIGIN,
+				},
+				db
+			),
+			db,
+		},
+		{ corsOrigin: ORIGIN, logRequests: false }
+	).fetch,
+	port: LIMITED_PORT,
+});
+const bruteForce: number[] = [];
+for (const i of [1, 2, 3, 4, 5, 6]) {
+	// biome-ignore lint/performance/noAwaitInLoops: attempts must be sequential.
+	const response = await fetch(
+		`http://localhost:${LIMITED_PORT}/api/auth/sign-in/email`,
+		{
+			body: JSON.stringify({
+				email: "member@day10.test",
+				password: `wrong-${i}-pass`,
+			}),
+			headers: {
+				"Content-Type": "application/json",
+				Origin: ORIGIN,
+				"X-Forwarded-For": `198.51.100.${i}`,
+			},
+			method: "POST",
+		}
+	);
+	bruteForce.push(response.status);
+}
+console.log(
+	`\nBrute force with a forged X-Forwarded-For per attempt → ${bruteForce.join(", ")}`
+);
+limited.close();
+
 server.close();
 await db.$client.end();

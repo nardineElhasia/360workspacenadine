@@ -211,4 +211,21 @@ describe("Day 10 in Chrome", () => {
 		});
 		await page.browserContext().close();
 	});
+
+	it("pages carry the security headers and no X-Powered-By", async () => {
+		const page = await freshPage(stack.browser);
+		const response = await page.goto(`${WEB}/login`, {
+			waitUntil: "networkidle0",
+		});
+		const headers = response?.headers() ?? {};
+		expect(headers["x-frame-options"]).toBe("DENY");
+		expect(headers["content-security-policy"]).toContain(
+			"frame-ancestors 'none'"
+		);
+		expect(headers["x-content-type-options"]).toBe("nosniff");
+		expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+		expect(headers["permissions-policy"]).toContain("camera=(self)");
+		expect(headers["x-powered-by"]).toBeUndefined();
+		await page.browserContext().close();
+	});
 });

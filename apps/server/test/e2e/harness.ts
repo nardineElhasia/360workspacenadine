@@ -27,6 +27,7 @@ const CHROME =
 const WEB_DIR = fileURLToPath(new URL("../../../web", import.meta.url));
 const WEB_START_TIMEOUT_MS = 150_000;
 const DEV_COMPILE_TIMEOUT_MS = 120_000;
+const STOP_TIMEOUT_MS = 30_000;
 
 export interface Stack {
 	auth: ReturnType<typeof createAuth>;
@@ -57,6 +58,15 @@ async function waitFor(url: string, timeoutMs: number) {
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 	}
 	throw new Error(`${url} did not start within ${timeoutMs} ms`);
+}
+
+/** Resolves once nothing listens on the port, or at the deadline. */
+async function waitForPortFree(port: number, deadline: number): Promise<void> {
+	if ((await portFree(port)) || Date.now() >= deadline) {
+		return;
+	}
+	await new Promise((resolve) => setTimeout(resolve, 500));
+	await waitForPortFree(port, deadline);
 }
 
 export async function startStack(): Promise<Stack> {
@@ -110,10 +120,16 @@ export async function startStack(): Promise<Stack> {
 		stop: async () => {
 			await browser.close();
 			if (web.pid) {
-				process.kill(-web.pid, "SIGTERM");
+				try {
+					process.kill(-web.pid, "SIGTERM");
+				} catch {
+					// Already gone.
+				}
 			}
 			api.close();
 			await db.$client.end();
+			// The next suite starts its own `next dev`: wait until this one has released the port.
+			await waitForPortFree(WEB_PORT, Date.now() + STOP_TIMEOUT_MS);
 		},
 	};
 }

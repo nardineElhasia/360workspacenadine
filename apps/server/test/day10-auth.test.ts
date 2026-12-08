@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type ApiApp, createApiRoutes, createApp } from "../src/app";
+import { resolveClientIp } from "../src/lib/client-ip";
 import {
 	createJwtLabApp,
 	decodeLabPayload,
@@ -526,5 +527,68 @@ describe("Day 10 task 3: JWT lab (test-only, not production auth)", () => {
 	it("is not reachable through the production API", async () => {
 		expect((await request("/lab/admin-only")).status).toBe(404);
 		expect((await request("/api/v1/lab/admin-only")).status).toBe(404);
+	});
+});
+
+describe("Day 10 cycle 2: brute-force limit cannot be bypassed with X-Forwarded-For", () => {
+	const attempts = async (
+		target: ApiApp,
+		forwardedFor: (i: number) => string | undefined
+	) => {
+		const statuses: number[] = [];
+		for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
+			const headers: Record<string, string> = {
+				"Content-Type": "application/json",
+				Origin: ORIGIN,
+			};
+			const xff = forwardedFor(i);
+			if (xff) {
+				headers["X-Forwarded-For"] = xff;
+			}
+			// biome-ignore lint/performance/noAwaitInLoops: attempts must be sequential.
+			const response = await target.request("/api/auth/sign-in/email", {
+				body: JSON.stringify({
+					email: "victim@example.test",
+					password: `wrong-${i}-pass`,
+				}),
+				headers,
+				method: "POST",
+			});
+			statuses.push(response.status);
+		}
+		return statuses;
+	};
+	// Production setting: Better Auth's own limiter on (sign-in: 3 per 10 s per client).
+	const limitedApp = (trustedProxyHops?: number) =>
+		createApp(
+			{ auth: createAuth(config, db), db },
+			{ corsOrigin: ORIGIN, logRequests: false, trustedProxyHops }
+		);
+	const LIMITED = [401, 401, 401, 429, 429, 429, 429, 429];
+
+	it("a forged, changing X-Forwarded-For no longer resets the sign-in limit", async () => {
+		expect(await attempts(limitedApp(), (i) => `198.51.100.${i}`)).toEqual(
+			LIMITED
+		);
+	});
+
+	it("behind one trusted proxy, the proxy-appended address is the client", async () => {
+		// Same real client (203.0.113.9) prepending a different forged address each time.
+		expect(
+			await attempts(limitedApp(1), (i) => `10.0.0.${i}, 203.0.113.9`)
+		).toEqual(LIMITED);
+		// Two different real clients keep separate limits.
+		const proxied = limitedApp(1);
+		const first = await attempts(proxied, () => "203.0.113.10");
+		const second = await attempts(proxied, () => "203.0.113.11");
+		expect(first).toEqual(LIMITED);
+		expect(second).toEqual(LIMITED);
+	});
+
+	it("resolves the client address from the chain and the trusted hop count", () => {
+		expect(resolveClientIp("1.1.1.1", "10.0.0.2", 0)).toBe("10.0.0.2");
+		expect(resolveClientIp("6.6.6.6, 1.1.1.1", "10.0.0.2", 1)).toBe("1.1.1.1");
+		expect(resolveClientIp(undefined, "10.0.0.2", 1)).toBe("10.0.0.2");
+		expect(resolveClientIp(undefined, undefined, 0)).toBe("unknown");
 	});
 });
