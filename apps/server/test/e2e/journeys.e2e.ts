@@ -10,9 +10,24 @@
  * Run: `npm run test:e2e -w server` (stop `npm run dev` first).
  */
 
-import { visits } from "@360workspacenadine/db/schema/access";
+import {
+	accessEvents,
+	subscriberDevices,
+	visits,
+} from "@360workspacenadine/db/schema/access";
 import { user } from "@360workspacenadine/db/schema/auth";
+import {
+	creditLedger,
+	guestRates,
+	payments,
+	subscriptions,
+} from "@360workspacenadine/db/schema/billing";
 import { bookings } from "@360workspacenadine/db/schema/bookings";
+import {
+	plans,
+	spaces,
+	spaceTypes,
+} from "@360workspacenadine/db/schema/catalog";
 import { systemSettings } from "@360workspacenadine/db/schema/system";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Page } from "puppeteer-core";
@@ -326,6 +341,87 @@ describe("cross-role journey", () => {
 		await page.close();
 	});
 
+	it("booking form shows Zod field errors and the server's 409 in place", async () => {
+		const { page, problems } = await openAs("member", "en");
+		await page.goto(`${WEB}/bookings`, { waitUntil: "networkidle0" });
+		const setDate = (value: string) =>
+			page.$eval(
+				'[data-testid="booking-date"]',
+				(input, next) => {
+					const setter = Object.getOwnPropertyDescriptor(
+						HTMLInputElement.prototype,
+						"value"
+					)?.set;
+					setter?.call(input, next);
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+				},
+				value
+			);
+		const day = (offset: number) =>
+			new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tripoli" }).format(
+				new Date(Date.now() + offset * 86_400_000)
+			);
+		const availabilityRequests: string[] = [];
+		page.on("request", (request) => {
+			if (request.url().includes("/spaces/availability")) {
+				availabilityRequests.push(request.url());
+			}
+		});
+		// Past date: field error, marked invalid, and no request to the server.
+		await setDate(day(-1));
+		const pastError = await page.waitForSelector("[data-field-error]");
+		expect(await pastError?.evaluate((node) => node.textContent)).toContain(
+			"has passed"
+		);
+		expect(
+			await page.$eval('[data-testid="booking-date"]', (input) =>
+				input.getAttribute("aria-invalid")
+			)
+		).toBe("true");
+		// Beyond the booking window (14 days by default).
+		await setDate(day(40));
+		await page.waitForFunction(() =>
+			document
+				.querySelector("[data-field-error]")
+				?.textContent?.includes("latest date")
+		);
+		expect(availabilityRequests.filter((url) => url.includes(day(-1)))).toEqual(
+			[]
+		);
+		expect(availabilityRequests.filter((url) => url.includes(day(40)))).toEqual(
+			[]
+		);
+
+		// A second desk the same day: the server refuses with 409, shown in the dialog.
+		await setDate(day(1));
+		await page.waitForNetworkIdle({ idleTime: 500 });
+		expect(await page.$("[data-field-error]")).toBeNull();
+		const responses: number[] = [];
+		page.on("response", (response) => {
+			if (
+				response.request().method() === "POST" &&
+				new URL(response.url()).pathname === "/api/v1/bookings"
+			) {
+				responses.push(response.status());
+			}
+		});
+		await page.locator('[data-space="DESK-A"] button:not([disabled])').click();
+		await page.locator('[data-testid="confirm-booking"]').click();
+		const inline = await page.waitForSelector('[data-testid="booking-error"]');
+		expect(await inline?.evaluate((node) => node.textContent)).toContain(
+			"overlaps"
+		);
+		expect(responses).toEqual([409]);
+		const rows = await stack.db
+			.select({ status: bookings.status })
+			.from(bookings)
+			.where(eq(bookings.userId, ids.member));
+		expect(rows).toEqual([{ status: "confirmed" }]);
+		// The refused request is an expected 409, not a page error.
+		expect(problems.filter((problem) => !problem.includes("409"))).toEqual([]);
+		await page.close();
+	});
+
 	it("reception records the member's entry and exit at the desk", async () => {
 		const { page, problems } = await openAs("receptionist", "en");
 		// Staff land on their own area (redirect from /home).
@@ -360,6 +456,615 @@ describe("cross-role journey", () => {
 		expect(problems).toEqual([]);
 		await page.close();
 	});
+
+	it("member reschedules the desk to another day, then cancels it", async () => {
+		const { page, problems } = await openAs("member", "en");
+		await page.goto(`${WEB}/bookings`, { waitUntil: "networkidle0" });
+		const inTwoDays = new Intl.DateTimeFormat("en-CA", {
+			timeZone: "Africa/Tripoli",
+		}).format(new Date(Date.now() + 2 * 86_400_000));
+		await page
+			.locator('[data-testid="my-bookings"] button::-p-text(Reschedule)')
+			.click();
+		await page.$eval(
+			'[role="dialog"] input[name="date"]',
+			(input, value) => {
+				const setter = Object.getOwnPropertyDescriptor(
+					HTMLInputElement.prototype,
+					"value"
+				)?.set;
+				setter?.call(input, value);
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+			},
+			inTwoDays
+		);
+		await page.click('[role="dialog"] button[type="submit"]');
+		await page.waitForFunction(
+			() => !document.querySelector('[role="dialog"]'),
+			{
+				timeout: 15_000,
+			}
+		);
+		const moved = await stack.db
+			.select({
+				rescheduledFromId: bookings.rescheduledFromId,
+				status: bookings.status,
+			})
+			.from(bookings)
+			.where(eq(bookings.userId, ids.member));
+		expect(moved.filter((row) => row.status === "confirmed")).toHaveLength(1);
+		expect(
+			moved.find((row) => row.status === "confirmed")?.rescheduledFromId
+		).toBeTruthy();
+
+		await page.waitForNetworkIdle({ idleTime: 500 });
+		await page
+			.locator('[data-testid="my-bookings"] button::-p-text(Cancel)')
+			.click();
+		await page.locator('[role="alertdialog"] button::-p-text(Confirm)').click();
+		await page.waitForFunction(
+			() => {
+				const list = document.querySelector('[data-testid="my-bookings"]');
+				return !list?.textContent?.includes("Reschedule");
+			},
+			{ timeout: 15_000 }
+		);
+		const after = await stack.db
+			.select({ status: bookings.status })
+			.from(bookings)
+			.where(eq(bookings.userId, ids.member));
+		expect(after.filter((row) => row.status === "confirmed")).toHaveLength(0);
+		expect(problems).toEqual([]);
+		await page.close();
+	});
+});
+
+describe("QR access chain in Chrome (reception scanner simulator, not hardware)", () => {
+	let deviceKey = "";
+	const tokens: string[] = [];
+	/** The member's phone: the device key lives in this browser profile, as on a real phone. */
+	let phone: Awaited<ReturnType<typeof openAs>> | undefined;
+	/** Asks the phone for a new signed token and returns it. */
+	const nextToken = async () => {
+		const count = tokens.length;
+		await phone?.page.locator("button::-p-text(Refresh now)").click();
+		for (let tries = 0; tries < 50 && tokens.length === count; tries += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: polling for the phone's response.
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+		const token = tokens.at(-1);
+		if (!token || tokens.length === count) {
+			throw new Error("The phone did not receive a new token");
+		}
+		return token;
+	};
+
+	const openVisits = () =>
+		stack.db
+			.select({ id: visits.id })
+			.from(visits)
+			.where(and(eq(visits.userId, ids.member), isNull(visits.checkedOutAt)));
+	const lastEvent = async () => {
+		const [event] = await stack.db
+			.select({
+				denyReason: accessEvents.denyReason,
+				direction: accessEvents.direction,
+				result: accessEvents.result,
+			})
+			.from(accessEvents)
+			.where(eq(accessEvents.userId, ids.member))
+			.orderBy(sql`${accessEvents.id} desc`)
+			.limit(1);
+		return event;
+	};
+
+	it("admin creates a reception scanner and sees its key once", async () => {
+		const { page, problems } = await openAs("admin", "en");
+		await page.goto(`${WEB}/admin/devices`, { waitUntil: "networkidle0" });
+		await page.locator("button::-p-text(New device)").click();
+		await page.type(
+			'[role="dialog"] input[name="name"]',
+			"Desk scanner (simulator)"
+		);
+		await page.select(
+			'[role="dialog"] select[name="kind"]',
+			"reception_scanner"
+		);
+		const point = await page.$eval(
+			'[role="dialog"] select[name="accessPointId"]',
+			(select) =>
+				[...(select as HTMLSelectElement).options].find(
+					(option) => option.value
+				)?.value ?? ""
+		);
+		await page.select('[role="dialog"] select[name="accessPointId"]', point);
+		await page.click('[role="dialog"] button[type="submit"]');
+		const key = await page.waitForSelector('[data-testid="device-key"]');
+		deviceKey = (await key?.evaluate((node) => node.textContent ?? "")) ?? "";
+		expect(deviceKey.length).toBeGreaterThan(20);
+		expect(problems).toEqual([]);
+		await page.close();
+	});
+
+	it("member registers this phone; admin approves it; the phone shows a QR", async () => {
+		const member = await openAs("member", "en");
+		await member.page.goto(`${WEB}/qr`, { waitUntil: "networkidle0" });
+		await member.page.click(
+			'[data-testid="enroll-form"] button[type="submit"]'
+		);
+		await member.page.waitForSelector('[data-testid="device-pending"]');
+		const [pending] = await stack.db
+			.select({ status: subscriberDevices.status })
+			.from(subscriberDevices)
+			.where(eq(subscriberDevices.userId, ids.member));
+		expect(pending?.status).toBe("pending");
+
+		const admin = await openAs("admin", "en");
+		await admin.page.goto(`${WEB}/admin/devices`, {
+			waitUntil: "networkidle0",
+		});
+		await admin.page.locator("td button::-p-text(Approve)").click();
+		await admin.page.click('[role="dialog"] button[type="submit"]');
+		await admin.page.waitForFunction(
+			() => !document.querySelector('[role="dialog"]')
+		);
+		const [approved] = await stack.db
+			.select({ status: subscriberDevices.status })
+			.from(subscriberDevices)
+			.where(eq(subscriberDevices.userId, ids.member));
+		expect(approved?.status).toBe("active");
+		expect(admin.problems).toEqual([]);
+		await admin.page.close();
+
+		// The member's screen notices the approval and asks the server for signed tokens.
+		member.page.on("response", async (response) => {
+			if (
+				response.request().method() === "POST" &&
+				new URL(response.url()).pathname === "/api/v1/access/qr" &&
+				response.ok()
+			) {
+				tokens.push(((await response.json()) as { token: string }).token);
+			}
+		});
+		await member.page.reload({ waitUntil: "networkidle0" });
+		await member.page.waitForSelector('[data-testid="qr-canvas"]', {
+			timeout: 30_000,
+		});
+		expect(tokens.length).toBeGreaterThan(0);
+		expect(member.problems).toEqual([]);
+		phone = member;
+	});
+
+	it("reception scans entry, refuses the same token again, then an expired one, then scans exit", async () => {
+		const { page, problems } = await openAs("receptionist", "en");
+		await page.waitForFunction(() => location.pathname === "/reception");
+		await page.type('input[name="deviceKey"]', deviceKey);
+		await page.locator("button::-p-text(Save key)").click();
+		await page.waitForSelector('[data-testid="scan-token"]:not([disabled])');
+		const scan = async (token: string, direction: "entry" | "exit") => {
+			await page.select("#scan-direction", direction);
+			const before = await page.$$eval(
+				'[data-testid="scan-results"] li',
+				(items) => items.length
+			);
+			await page.type('[data-testid="scan-token"]', token);
+			await page.locator("button::-p-text(Check)").click();
+			await page.waitForFunction(
+				(count) =>
+					document.querySelectorAll('[data-testid="scan-results"] li').length >
+						count ||
+					document.querySelector("[data-sonner-toast][data-type=error]"),
+				{ timeout: 15_000 },
+				before
+			);
+			const toastError = await page.evaluate(
+				() =>
+					document.querySelector("[data-sonner-toast][data-type=error]")
+						?.textContent ?? null
+			);
+			expect(toastError).toBeNull();
+		};
+		const first = tokens.at(-1) ?? "";
+		// A two-way desk scanner needs the direction: the screen says so at the field.
+		await page.type('[data-testid="scan-token"]', first);
+		await page.locator("button::-p-text(Check)").click();
+		const needsDirection = await page.waitForSelector("[data-field-error]");
+		expect(
+			await needsDirection?.evaluate((node) => node.textContent)
+		).toContain("choose Entry or Exit");
+		await page.$eval('[data-testid="scan-token"]', (input) => {
+			(input as HTMLInputElement).select();
+		});
+		await page.keyboard.press("Backspace");
+		await page.evaluate(() => {
+			for (const node of document.querySelectorAll("[data-sonner-toast]")) {
+				node.remove();
+			}
+		});
+		await scan(first, "entry");
+		expect(await lastEvent()).toMatchObject({
+			direction: "entry",
+			result: "granted",
+		});
+		expect(await openVisits()).toHaveLength(1);
+
+		// Occupancy screen shows the member inside (data shared across roles).
+		await page.goto(`${WEB}/reception/occupancy`, {
+			waitUntil: "networkidle0",
+		});
+		const inside = await page.waitForSelector('[data-testid="inside-list"]');
+		expect(await inside?.evaluate((node) => node.textContent)).toContain(
+			"Demo member"
+		);
+		await page.goto(`${WEB}/reception`, { waitUntil: "networkidle0" });
+		await page.waitForSelector('[data-testid="scan-token"]:not([disabled])');
+
+		// Single use: the same token is refused.
+		await scan(first, "entry");
+		expect(await lastEvent()).toMatchObject({
+			denyReason: "token_used",
+			result: "denied",
+		});
+		expect(await openVisits()).toHaveLength(1);
+
+		// Expired: an unused token from the phone, presented after its lifetime (30 s).
+		const unused = await nextToken();
+		await new Promise((resolve) => setTimeout(resolve, 32_000));
+		await scan(unused, "entry");
+		expect(await lastEvent()).toMatchObject({
+			denyReason: "token_expired",
+			result: "denied",
+		});
+
+		// Exit with a fresh token closes the visit.
+		await scan(await nextToken(), "exit");
+		expect(await lastEvent()).toMatchObject({
+			direction: "exit",
+			result: "granted",
+		});
+		expect(await openVisits()).toHaveLength(0);
+		// The direction refusal above is an expected 400.
+		expect(problems.filter((problem) => !problem.includes("400"))).toEqual([]);
+		await page.close();
+		expect(phone?.problems).toEqual([]);
+		await phone?.page.close();
+	}, 180_000);
+
+	it("reception keeps working offline: entry and exit are queued, then synced once", async () => {
+		const { page, problems } = await openAs("receptionist", "en");
+		await page.waitForFunction(() => location.pathname === "/reception");
+		await page.type('input[name="deviceKey"]', deviceKey);
+		await page.locator("button::-p-text(Save key)").click();
+		await page.waitForSelector('[data-testid="scan-token"]:not([disabled])');
+		const visitsBefore = await stack.db
+			.select({ id: visits.id })
+			.from(visits)
+			.where(eq(visits.userId, ids.member));
+		const pick = async () => {
+			await page.$eval('[data-testid="person-search"]', (input) => {
+				(input as HTMLInputElement).select();
+			});
+			await page.keyboard.press("Backspace");
+			await page.type('[data-testid="person-search"]', "Demo member");
+			await page.locator('[data-person="Demo member"]').click();
+		};
+		await pick();
+		await page.setOfflineMode(true);
+		await page.locator('[data-testid="manual-entry"]').click();
+		await page.waitForFunction(() =>
+			document
+				.querySelector('[data-testid="queued-count"]')
+				?.textContent?.includes("1")
+		);
+		// The member search still answers from this session's cache while offline.
+		await pick();
+		await page.locator('[data-testid="manual-exit"]').click();
+		await page.waitForFunction(() =>
+			document
+				.querySelector('[data-testid="queued-count"]')
+				?.textContent?.includes("2")
+		);
+		// Nothing reached the server yet.
+		expect(
+			await stack.db
+				.select({ id: visits.id })
+				.from(visits)
+				.where(eq(visits.userId, ids.member))
+		).toHaveLength(visitsBefore.length);
+
+		await page.setOfflineMode(false);
+		await page.waitForFunction(
+			() => !document.querySelector('[data-testid="queued-count"]'),
+			{ timeout: 30_000 }
+		);
+		const after = await stack.db
+			.select({ checkedOutAt: visits.checkedOutAt, id: visits.id })
+			.from(visits)
+			.where(eq(visits.userId, ids.member));
+		expect(after).toHaveLength(visitsBefore.length + 1);
+		expect(after.every((visit) => visit.checkedOutAt !== null)).toBe(true);
+
+		// Syncing again sends nothing new: no second visit.
+		await page.goto(`${WEB}/reception/offline`, { waitUntil: "networkidle0" });
+		expect(
+			await page.$eval(
+				'[data-testid="sync-now"]',
+				(button) => (button as HTMLButtonElement).disabled
+			)
+		).toBe(true);
+		expect(
+			await stack.db
+				.select({ id: visits.id })
+				.from(visits)
+				.where(eq(visits.userId, ids.member))
+		).toHaveLength(visitsBefore.length + 1);
+		// Requests refused while the browser was offline are expected.
+		expect(
+			problems.filter(
+				(problem) => !problem.includes("ERR_INTERNET_DISCONNECTED")
+			)
+		).toEqual([]);
+		await page.close();
+	}, 120_000);
+});
+
+describe("admin catalog from the interface", () => {
+	it("creates a space type, a space, a plan and a guest tariff; the member sees the new type", async () => {
+		const { page, problems } = await openAs("admin", "en");
+		const fill = async (values: Record<string, string>) => {
+			for (const [name, value] of Object.entries(values)) {
+				const selector = `[role="dialog"] [name="${name}"]`;
+				// biome-ignore lint/performance/noAwaitInLoops: fields are filled in order.
+				const tag = await page.$eval(selector, (node) => node.tagName);
+				if (tag === "SELECT") {
+					await page.select(selector, value);
+				} else {
+					await page.$eval(selector, (node) => {
+						(node as HTMLInputElement).value = "";
+					});
+					await page.type(selector, value);
+				}
+			}
+			await page.click('[role="dialog"] button[type="submit"]');
+			await page.waitForFunction(
+				() => !document.querySelector('[role="dialog"]'),
+				{
+					timeout: 15_000,
+				}
+			);
+		};
+
+		await page.goto(`${WEB}/admin/spaces`, { waitUntil: "networkidle0" });
+		await page.locator("button::-p-text(New type)").click();
+		await fill({
+			bookingMode: "slot",
+			code: "meeting-room",
+			nameAr: "قاعة اجتماعات",
+			nameEn: "Meeting room",
+			slotMinutes: "30",
+		});
+		const [type] = await stack.db
+			.select({ id: spaceTypes.id })
+			.from(spaceTypes)
+			.where(eq(spaceTypes.code, "meeting-room"));
+		expect(type).toBeDefined();
+		await page.locator("button::-p-text(New space)").click();
+		await fill({
+			capacity: "6",
+			code: "ROOM-1",
+			nameAr: "القاعة ١",
+			nameEn: "Room 1",
+			spaceTypeId: type?.id ?? "",
+		});
+		const [room] = await stack.db
+			.select({ capacity: spaces.capacity })
+			.from(spaces)
+			.where(eq(spaces.code, "ROOM-1"));
+		expect(room?.capacity).toBe(6);
+
+		await page.goto(`${WEB}/admin/plans`, { waitUntil: "networkidle0" });
+		await page.locator("button::-p-text(New plan)").click();
+		await fill({
+			billingUnit: "day",
+			code: "day-pass-plan",
+			durationDays: "1",
+			nameAr: "يومي",
+			nameEn: "Daily",
+			price: "15.5",
+		});
+		const [plan] = await stack.db
+			.select({ priceDirham: plans.priceDirham })
+			.from(plans)
+			.where(eq(plans.code, "day-pass-plan"));
+		// 15.5 LYD typed in the form is stored as integer dirhams.
+		expect(plan?.priceDirham).toBe(15_500);
+
+		await page.goto(`${WEB}/admin/pricing`, { waitUntil: "networkidle0" });
+		await page.locator("button::-p-text(Publish tariff)").click();
+		await fill({ kind: "day_pass", price: "20", scope: `type:${type?.id}` });
+		const rates = await stack.db
+			.select({ priceDirham: guestRates.priceDirham })
+			.from(guestRates)
+			.where(eq(guestRates.spaceTypeId, type?.id ?? ""));
+		expect(rates).toEqual([{ priceDirham: 20_000 }]);
+		expect(problems).toEqual([]);
+		await page.close();
+
+		// Another role sees the new data on its next load.
+		const member = await openAs("member", "en");
+		await member.page.goto(`${WEB}/bookings`, { waitUntil: "networkidle0" });
+		const options = await member.page.$$eval(
+			'[data-testid="space-type"] option',
+			(nodes) => nodes.map((node) => node.textContent)
+		);
+		expect(options).toContain("Meeting room");
+		expect(member.problems).toEqual([]);
+		await member.page.close();
+	});
+});
+
+describe("staff permissions apply on the next request", () => {
+	it("admin revokes then grants payment.read; the receptionist's screen follows at once", async () => {
+		const admin = await openAs("admin", "en");
+		const desk = await openAs("receptionist", "en");
+		await admin.page.goto(`${WEB}/admin/staff`, { waitUntil: "networkidle0" });
+		await admin.page
+			.locator(
+				`tr[data-staff="${ACCOUNTS.receptionist.email}"] button::-p-text(Manage permissions)`
+			)
+			.click();
+		const box = '[role="dialog"] input[data-permission="payment.read"]';
+		const toggle = async (checked: boolean) => {
+			await admin.page.waitForSelector(
+				`${box}${checked ? ":not(:checked)" : ":checked"}`
+			);
+			await admin.page.click(box);
+			await admin.page.waitForSelector(
+				`${box}${checked ? ":checked" : ":not(:checked)"}`
+			);
+			await admin.page.waitForNetworkIdle({ idleTime: 300 });
+		};
+		const chargesState = async () => {
+			await desk.page.goto(`${WEB}/reception/charges`, {
+				waitUntil: "networkidle0",
+			});
+			await desk.page.waitForSelector("main h1, [data-state=forbidden]");
+			return (await desk.page.$('[data-state="forbidden"]'))
+				? "forbidden"
+				: "open";
+		};
+		expect(await chargesState()).toBe("open");
+		await toggle(false);
+		expect(await chargesState()).toBe("forbidden");
+		await toggle(true);
+		expect(await chargesState()).toBe("open");
+		expect(admin.problems).toEqual([]);
+		expect(desk.problems.filter((problem) => !problem.includes("403"))).toEqual(
+			[]
+		);
+		await admin.page.close();
+		await desk.page.close();
+	});
+});
+
+describe("subscriptions and payments from the interface", () => {
+	it("admin renews, collects two installments, credits are granted once, then refunds part", async () => {
+		const { page, problems } = await openAs("admin", "en");
+		const top = (inner: string) =>
+			`::-p-xpath((//*[@role="dialog"])[last()]${inner})`;
+		const submitTop = async () => {
+			const before = await page.$$eval(
+				'[role="dialog"]',
+				(nodes) => nodes.length
+			);
+			await page.locator(top('//button[@type="submit"]')).click();
+			await page.waitForFunction(
+				(count) => document.querySelectorAll('[role="dialog"]').length < count,
+				{ timeout: 15_000 },
+				before
+			);
+			await page.waitForNetworkIdle({ idleTime: 300 });
+		};
+		const typeTop = async (name: string, value: string) => {
+			await page.locator(top(`//input[@name="${name}"]`)).fill(value);
+		};
+		const memberSubscriptions = () =>
+			stack.db
+				.select({
+					id: subscriptions.id,
+					renewedFromId: subscriptions.renewedFromId,
+					status: subscriptions.status,
+				})
+				.from(subscriptions)
+				.where(eq(subscriptions.userId, ids.member));
+		const openDetails = async (label: string) => {
+			await page.goto(`${WEB}/admin/subscriptions`, {
+				waitUntil: "networkidle0",
+			});
+			await page
+				.locator(
+					`::-p-xpath(//tr[contains(., "Demo member") and contains(., "${label}")]//button[contains(., "Details")])`
+				)
+				.click();
+			await page.waitForSelector('[data-testid="subscription-actions"]');
+		};
+
+		await openDetails("Active");
+		await page
+			.locator('[data-testid="subscription-actions"] button::-p-text(Renew)')
+			.click();
+		await submitTop();
+		const renewal = (await memberSubscriptions()).find(
+			(row) => row.renewedFromId
+		);
+		expect(renewal?.status).toBe("pending_payment");
+
+		const paid = async () =>
+			await stack.db
+				.select({ amount: payments.amountDirham, kind: payments.kind })
+				.from(payments)
+				.where(eq(payments.subscriptionId, renewal?.id ?? ""));
+		// First installment: 40 of 100 LYD; still awaiting payment.
+		await openDetails("Awaiting payment");
+		await page
+			.locator(
+				'[data-testid="subscription-actions"] button::-p-text(Record payment)'
+			)
+			.click();
+		await typeTop("amount", "40");
+		await submitTop();
+		expect(await paid()).toEqual([{ amount: 40_000, kind: "payment" }]);
+		expect(
+			(await memberSubscriptions()).find((row) => row.id === renewal?.id)
+				?.status
+		).toBe("pending_payment");
+		// Settling payment: 60 LYD; the renewal becomes payable-complete.
+		await page
+			.locator(
+				'[data-testid="subscription-actions"] button::-p-text(Record payment)'
+			)
+			.click();
+		await typeTop("amount", "60");
+		await submitTop();
+		const status = (await memberSubscriptions()).find(
+			(row) => row.id === renewal?.id
+		)?.status;
+		expect(["active", "scheduled"]).toContain(status);
+		const grants = await stack.db
+			.select({ delta: creditLedger.delta })
+			.from(creditLedger)
+			.where(
+				and(
+					eq(creditLedger.subscriptionId, renewal?.id ?? ""),
+					eq(creditLedger.reason, "grant")
+				)
+			);
+		expect(grants).toEqual([{ delta: 20 }]);
+
+		// Partial refund of 10 LYD, recorded as its own row.
+		await page.keyboard.press("Escape");
+		await page.goto(`${WEB}/admin/subscriptions`, {
+			waitUntil: "networkidle0",
+		});
+		await page
+			.locator(
+				`::-p-xpath((//tr[contains(., "Demo member")])[1]//button[contains(., "Details")])`
+			)
+			.click();
+		await page.waitForSelector('[data-testid="subscription-actions"]');
+		await page
+			.locator('[data-testid="subscription-actions"] button::-p-text(Refund)')
+			.click();
+		await typeTop("amount", "10");
+		await submitTop();
+		const rows = await stack.db
+			.select({ amount: payments.amountDirham, kind: payments.kind })
+			.from(payments)
+			.where(eq(payments.kind, "refund"));
+		expect(rows).toEqual([{ amount: 10_000, kind: "refund" }]);
+		expect(problems).toEqual([]);
+		await page.close();
+	}, 180_000);
 });
 
 describe("every screen renders for its role", () => {

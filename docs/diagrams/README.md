@@ -684,7 +684,7 @@ erDiagram
     text image "null"
     text locale
     text name
-    text phone UK
+    text phone UK "Libyan mobile +2189[1-5]XXXXXXX (CHECK)"
     text role
     timestamptz updated_at
   }
@@ -1114,7 +1114,7 @@ erDiagram
     uuid id PK
     uuid merged_into_id FK "null"
     text notes "null"
-    text phone "null"
+    text phone "null; Libyan mobile (CHECK)"
     timestamptz created_at
     timestamptz updated_at
   }
@@ -2121,7 +2121,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     Note over D: Network down: entries and exits are queued<br/>with a client op id (uuid) and occurred_at
     R->>D: record entry / exit (exit never blocked)
-    Note over D: Network back (or device / server restarted)
+    Note over D: Network back (online event, on the desk or queue screen),<br/>or device / server restarted · transient errors retry with backoff
     D->>API: POST /reception/offline/sync (X-Device-Key + staff session)
     loop each operation, one transaction
         API->>DB: op id already stored?

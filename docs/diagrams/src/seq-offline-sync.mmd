@@ -9,7 +9,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     Note over D: Network down: entries and exits are queued<br/>with a client op id (uuid) and occurred_at
     R->>D: record entry / exit (exit never blocked)
-    Note over D: Network back (or device / server restarted)
+    Note over D: Network back (online event, on the desk or queue screen),<br/>or device / server restarted · transient errors retry with backoff
     D->>API: POST /reception/offline/sync (X-Device-Key + staff session)
     loop each operation, one transaction
         API->>DB: op id already stored?

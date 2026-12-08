@@ -18,6 +18,9 @@ export const bookingsText = defineText({
 		confirm: "تأكيد الحجز",
 		consumes: (type: string) => `يُخصم من رصيد: ${type}`,
 		date: "التاريخ",
+		dateInvalid: "أدخل تاريخًا صحيحًا.",
+		datePast: "لا يمكن الحجز في تاريخ مضى.",
+		dateTooFar: (last: string) => `أبعد تاريخ متاح للحجز هو ${last}.`,
 		deadline: (minutes: string) =>
 			`يمكن الإلغاء أو التعديل حتى ${minutes} قبل البدء`,
 		description: "احجز مساحة، وتابع حجوزاتك، وألغِ أو عدّل أو مدّد ضمن القواعد.",
@@ -50,6 +53,7 @@ export const bookingsText = defineText({
 		overtimeTerms: "شروط الوقت الإضافي",
 		past: "السابقة (30 يومًا)",
 		pickStart: "اختر وقت البدء",
+		requestInvalid: "الوقت المختار غير صالح. اختر الفترة من جديد.",
 		reschedule: "تعديل الموعد",
 		rescheduleBody:
 			"يُلغى الحجز الحالي ويُنشأ حجز جديد في نفس نوع المساحة، في عملية واحدة.",
@@ -85,6 +89,9 @@ export const bookingsText = defineText({
 		confirm: "Confirm booking",
 		consumes: (type: string) => `Uses credit: ${type}`,
 		date: "Date",
+		dateInvalid: "Enter a valid date.",
+		datePast: "You cannot book a date that has passed.",
+		dateTooFar: (last: string) => `The latest date you can book is ${last}.`,
 		deadline: (minutes: string) =>
 			`Cancel or change until ${minutes} before the start`,
 		description:
@@ -118,6 +125,7 @@ export const bookingsText = defineText({
 		overtimeTerms: "Overtime terms",
 		past: "Past (30 days)",
 		pickStart: "Pick a start time",
+		requestInvalid: "The chosen time is not valid. Pick the slot again.",
 		reschedule: "Reschedule",
 		rescheduleBody:
 			"The current booking is cancelled and a new one is created in the same space type, in one step.",

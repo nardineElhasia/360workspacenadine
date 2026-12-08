@@ -12,6 +12,7 @@ import {
 import { cn } from "@360workspacenadine/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { z } from "zod";
 
 import {
 	EmptyNotice,
@@ -25,7 +26,7 @@ import { api, json, unwrap } from "@/lib/api";
 import { useFormat } from "@/lib/format";
 import { useLocalName, useText } from "@/lib/i18n";
 import { enumLabel, enumText } from "@/lib/messages/common";
-import { useApiMutation } from "@/lib/query";
+import { useApiMutation, useErrorText } from "@/lib/query";
 
 import { bookingsText } from "./text";
 
@@ -52,6 +53,40 @@ interface Draft {
 	space: AvailableSpace;
 	startsAt?: string;
 }
+
+type DateProblem = "invalid" | "past" | "tooFar";
+
+/** Client check of the booking date (the server repeats it): a real date inside the booking window. */
+export function bookingDateSchema(today: string, last: string) {
+	return z.iso
+		.date({ error: "invalid" })
+		.refine((value) => value >= today, { error: "past" })
+		.refine((value) => value <= last, { error: "tooFar" });
+}
+
+/** The request body, as the server's Zod schema expects it (daily or slot booking). */
+export const bookingRequestSchema = z.union([
+	z.object({ date: z.iso.date(), spaceId: z.uuid() }).strict(),
+	z
+		.object({
+			endsAt: z.iso.datetime({ offset: true }),
+			spaceId: z.uuid(),
+			startsAt: z.iso.datetime({ offset: true }),
+		})
+		.strict()
+		.refine((value) => Date.parse(value.endsAt) > Date.parse(value.startsAt), {
+			path: ["endsAt"],
+		}),
+]);
+
+const toRequest = (input: Draft) =>
+	input.date
+		? { date: input.date, spaceId: input.space.id }
+		: {
+				endsAt: input.endsAt,
+				spaceId: input.space.id,
+				startsAt: input.startsAt,
+			};
 
 export function useSpaceTypes() {
 	return useQuery({ queryFn: fetchTypes, queryKey: ["spaces", "types"] });
@@ -90,18 +125,28 @@ export function NewBooking({ today }: { today: string }) {
 		types.data?.items.find((item) => item.id === typeId) ??
 		types.data?.items[0];
 
-	const availability = useQuery({
-		enabled: Boolean(type && date),
-		queryFn: () => fetchAvailability(date, type?.id ?? ""),
-		queryKey: ["bookings", "availability", type?.id, date],
-	});
-
 	const maxDate = useMemo(() => {
 		const days = type?.maxAdvanceDays ?? 14;
 		const limit = new Date(`${today}T12:00:00Z`);
 		limit.setUTCDate(limit.getUTCDate() + days);
 		return limit.toISOString().slice(0, 10);
 	}, [today, type?.maxAdvanceDays]);
+	const dateCheck = bookingDateSchema(today, maxDate).safeParse(date);
+	const dateProblem = dateCheck.success
+		? null
+		: (dateCheck.error.issues[0]?.message as DateProblem);
+	const dateError = {
+		invalid: t.dateInvalid,
+		past: t.datePast,
+		tooFar: t.dateTooFar(maxDate),
+	}[dateProblem ?? "invalid"];
+
+	const availability = useQuery({
+		// No request for a date the server would refuse.
+		enabled: Boolean(type) && dateCheck.success,
+		queryFn: () => fetchAvailability(date, type?.id ?? ""),
+		queryKey: ["bookings", "availability", type?.id, date],
+	});
 
 	return (
 		<Section title={t.newBooking}>
@@ -131,6 +176,7 @@ export function NewBooking({ today }: { today: string }) {
 							</Field>
 							<TextInput
 								data-testid="booking-date"
+								error={dateProblem ? dateError : undefined}
 								label={t.date}
 								max={maxDate}
 								min={today}
@@ -140,7 +186,7 @@ export function NewBooking({ today }: { today: string }) {
 							/>
 						</div>
 						{type ? <TypeRules type={type} /> : null}
-						{type ? (
+						{type && dateCheck.success ? (
 							<QueryView query={availability} rows={4}>
 								{(data) => (
 									<SpaceList data={data} onPick={setDraft} type={type} />
@@ -393,29 +439,33 @@ function ReviewDialog({
 }) {
 	const t = useText(bookingsText);
 	const localName = useLocalName();
+	const errorText = useErrorText();
+	const [invalid, setInvalid] = useState(false);
 	const create = useApiMutation({
 		invalidate: BOOKING_KEYS,
-		mutationFn: (input: Draft) =>
-			unwrap(
-				api.bookings.$post(
-					{},
-					json(
-						input.date
-							? { date: input.date, spaceId: input.space.id }
-							: {
-									endsAt: input.endsAt,
-									spaceId: input.space.id,
-									startsAt: input.startsAt,
-								}
-					)
-				)
-			),
+		mutationFn: (body: z.infer<typeof bookingRequestSchema>) =>
+			unwrap(api.bookings.$post({}, json(body))),
 		onSuccess: onClose,
 		successMessage: t.booked,
 	});
+	const confirm = () => {
+		if (!draft) {
+			return;
+		}
+		const body = bookingRequestSchema.safeParse(toRequest(draft));
+		setInvalid(!body.success);
+		if (body.success) {
+			create.mutate(body.data);
+		}
+	};
+	const close = () => {
+		create.reset();
+		setInvalid(false);
+		onClose();
+	};
 	return (
 		<Dialog
-			onOpenChange={(open) => (open ? undefined : onClose())}
+			onOpenChange={(open) => (open ? undefined : close())}
 			open={draft !== null}
 		>
 			<DialogContent>
@@ -431,12 +481,21 @@ function ReviewDialog({
 						<OvertimeTerms spaceId={draft.space.id} />
 					</div>
 				) : null}
+				{invalid || create.isError ? (
+					<p
+						className="text-destructive text-xs"
+						data-testid="booking-error"
+						role="alert"
+					>
+						{invalid ? t.requestInvalid : errorText(create.error)}
+					</p>
+				) : null}
 				<DialogFooter>
 					<Button
 						aria-busy={create.isPending}
 						data-testid="confirm-booking"
 						disabled={create.isPending || !draft}
-						onClick={() => (draft ? create.mutate(draft) : undefined)}
+						onClick={confirm}
 					>
 						{t.confirm}
 					</Button>

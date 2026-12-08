@@ -73,7 +73,8 @@ export const libyanPhoneSchema = z
 	});
 
 const NAME_ALLOWED = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u;
-const LETTER = /\p{L}/gu;
+/** Letters that count toward the minimum; tatweel (ـ, a stretching mark) is not one. */
+const LETTER = /(?!\u0640)\p{L}/gu;
 const SPACES = /\s+/g;
 export const MIN_NAME_LETTERS = 2;
 export const MAX_NAME_LENGTH = 120;

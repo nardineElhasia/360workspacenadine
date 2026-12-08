@@ -18,6 +18,8 @@ const migrationsFolder = fileURLToPath(
 
 let db: Database;
 let previousFolder: string;
+/** Columns of `plan_credits` and `bookings` before the upgrade (Day 09: "a later migration adds a column"). */
+let columnsBefore: string[] = [];
 
 const migrationNames = () =>
 	readdirSync(migrationsFolder)
@@ -85,6 +87,12 @@ beforeAll(async () => {
 		insert into qr_tokens (user_id, token_hash, expires_at)
 		values ('legacy-user', 'legacy-hash', now() + interval '1 hour')`);
 
+	columnsBefore = (
+		await rows<{ name: string }>(sql`
+			select table_name || '.' || column_name as name from information_schema.columns
+			where table_schema = 'public' and table_name in ('plan_credits', 'bookings')`)
+	).map((row) => row.name);
+
 	await migrate(db, { migrationsFolder });
 });
 
@@ -119,6 +127,21 @@ describe("upgrade from the previous schema", () => {
 			users: 2,
 			visits: 1,
 		});
+	});
+
+	it("adds new columns to tables that already hold data, keeping each row", async () => {
+		expect(columnsBefore).toContain("plan_credits.amount");
+		expect(columnsBefore).not.toContain("plan_credits.rollover");
+		const [credit] = await rows<{ amount: number; rollover: string }>(sql`
+			select amount, rollover::text from plan_credits
+			where plan_id = '00000000-0000-0000-0000-0000000000a1'`);
+		// Old row kept as it was; the new NOT NULL column takes its default.
+		expect(credit).toEqual({ amount: 300, rollover: "none" });
+		const [booking] = await rows<{ starts_at: Date }>(sql`
+			select starts_at from bookings where id = '00000000-0000-0000-0000-0000000000e1'`);
+		expect(new Date(booking?.starts_at ?? 0).toISOString()).toBe(
+			"2031-01-05T09:00:00.000Z"
+		);
 	});
 
 	it("invalidates only the unbound legacy QR credentials", async () => {
