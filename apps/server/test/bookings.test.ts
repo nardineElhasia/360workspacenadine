@@ -295,20 +295,47 @@ describe("member bookings", () => {
 		expect(await errorCode(none)).toBe("NO_ACTIVE_SUBSCRIPTION");
 	});
 
-	it("gives the last place to exactly one of many simultaneous requests", async () => {
+	it("gives the last place to exactly one of 10 simultaneous requests (Day 09)", async () => {
 		const room = await space(roomType);
-		const people = await Promise.all([1, 2, 3, 4, 5].map(() => member()));
+		const people = await Promise.all(
+			Array.from({ length: 10 }, () => member())
+		);
 		const responses = await Promise.all(
 			people.map((who) => bookRoom(who, room, at(4, 14), at(4, 15)))
 		);
 		const statuses = responses.map((response) => response.status);
 		expect(statuses.filter((status) => status === 201)).toHaveLength(1);
-		expect(statuses.filter((status) => status === 409)).toHaveLength(4);
+		expect(statuses.filter((status) => status === 409)).toHaveLength(9);
+		const refused = responses.filter((response) => response.status === 409);
+		const codes = await Promise.all(
+			refused.map((response) => errorCode(response))
+		);
+		expect(new Set(codes)).toEqual(new Set(["BOOKING_CAPACITY"]));
+		// Capacity is never exceeded: one booking row for the slot.
+		const [stored] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(bookings)
+			.where(eq(bookings.spaceId, room));
+		expect(stored?.n).toBe(1);
+		// Credit is deducted once, only for the winner.
 		const charged = await Promise.all(
 			people.map((who) => minutesLeft(who.subscriptionId))
 		);
 		expect(charged.filter((left) => left === 240)).toHaveLength(1);
-		expect(charged.filter((left) => left === 300)).toHaveLength(4);
+		expect(charged.filter((left) => left === 300)).toHaveLength(9);
+		const [usage] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(creditLedger)
+			.where(
+				and(
+					eq(creditLedger.reason, "usage"),
+					sql`${creditLedger.subscriptionId} in (${sql.join(
+						people.map((who) => sql`${who.subscriptionId}`),
+						sql`, `
+					)})`
+				)
+			);
+		expect(usage?.n).toBe(1);
 	});
 
 	it("refuses overlaps of the same type but allows a desk and a room", async () => {
@@ -468,7 +495,7 @@ describe("reception and walk-in guests", () => {
 			(
 				await call("/reception/guests", receptionist, "POST", {
 					fullName: "Same Phone",
-					phone: "+218915550001",
+					phone: "0915550001", // same number, local form
 				})
 			).status
 		).toBe(409);

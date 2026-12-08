@@ -39,19 +39,39 @@ describe("Libyan mobile numbers", () => {
 });
 
 describe("person names", () => {
-	it.each(["Ali", "نردين الحاسية", "Mary-Jane O'Neil", "عبد الله", "J. Smith"])(
-		"accepts %s",
-		(name) => {
-			expect(isValidPersonName(name)).toBe(true);
-		}
-	);
+	it.each([
+		"Ali",
+		"نردين الحاسية",
+		"عبد الرحمن بن عبد الله آل سعود", // compound Arabic name
+		"مُحَمَّد عَلِيّ", // with tashkeel (diacritics)
+		"عبـــد الله", // with tatweel
+		"Mary-Jane O'Neil",
+		"José Ñúñez",
+		"Zoë Brontë",
+		"Nguyễn Văn An",
+		"Ørsted Åberg",
+		"J. Smith",
+		"O’Brien", // typographic apostrophe
+	])("accepts %s", (name) => {
+		expect(isValidPersonName(name)).toBe(true);
+	});
 
-	it.each(["A", "Ali 2", "<b>", "--", "@ali", "ali_x", " ", "a".repeat(121)])(
-		"rejects %s",
-		(name) => {
-			expect(isValidPersonName(name)).toBe(false);
-		}
-	);
+	it.each([
+		"A",
+		"Ali 2",
+		"علي ٢", // Arabic-Indic digit
+		"<b>",
+		"--",
+		"@ali",
+		"ali_x",
+		" ",
+		"ـــ", // tatweel only, no letters
+		"مُ", // one letter with a diacritic
+		"Ali 😀",
+		"a".repeat(121),
+	])("rejects %s", (name) => {
+		expect(isValidPersonName(name)).toBe(false);
+	});
 
 	it("trims and collapses spaces", () => {
 		expect(personNameSchema.parse("  Ali   Omar ")).toBe("Ali Omar");

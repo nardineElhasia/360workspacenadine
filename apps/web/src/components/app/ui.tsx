@@ -288,10 +288,13 @@ export function StatusBadge({
 
 export function Field({
 	children,
+	error,
 	hint,
 	label,
 }: {
 	children: (id: string) => ReactNode;
+	/** Field error, shown under the control and announced. */
+	error?: ReactNode;
 	hint?: ReactNode;
 	label: ReactNode;
 }) {
@@ -301,19 +304,41 @@ export function Field({
 			<Label htmlFor={id}>{label}</Label>
 			{children(id)}
 			{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			{error ? (
+				<p
+					className="text-destructive text-xs"
+					data-field-error
+					id={`${id}-error`}
+					role="alert"
+				>
+					{error}
+				</p>
+			) : null}
 		</div>
 	);
 }
 
 /** Labelled input; extra props go to the input (name, type, required, min, defaultValue…). */
 export function TextInput({
+	error,
 	hint,
 	label,
 	...props
-}: ComponentProps<typeof Input> & { hint?: ReactNode; label: ReactNode }) {
+}: ComponentProps<typeof Input> & {
+	error?: ReactNode;
+	hint?: ReactNode;
+	label: ReactNode;
+}) {
 	return (
-		<Field hint={hint} label={label}>
-			{(id) => <Input id={id} {...props} />}
+		<Field error={error} hint={hint} label={label}>
+			{(id) => (
+				<Input
+					aria-describedby={error ? `${id}-error` : undefined}
+					aria-invalid={error ? true : undefined}
+					id={id}
+					{...props}
+				/>
+			)}
 		</Field>
 	);
 }

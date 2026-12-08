@@ -21,10 +21,7 @@ import {
 	StatusBadge,
 	TextInput,
 } from "@/components/app/ui";
-import {
-	useDeviceKey,
-	useQueuedCount,
-} from "@/components/reception/offline-queue";
+import { useDeviceKey } from "@/components/reception/offline-queue";
 import {
 	type Person,
 	PersonPicker,
@@ -32,7 +29,8 @@ import {
 } from "@/components/reception/person-picker";
 import { denyReason, receptionText } from "@/components/reception/text";
 import { useManualAccess } from "@/components/reception/use-manual-access";
-import { api, json, unwrap } from "@/lib/api";
+import { useOfflineSync } from "@/components/reception/use-offline-sync";
+import { ApiError, api, json, unwrap } from "@/lib/api";
 import { useFormat } from "@/lib/format";
 import { useText } from "@/lib/i18n";
 import { commonText } from "@/lib/messages/common";
@@ -222,6 +220,7 @@ function ScanPanel() {
 	const [token, setToken] = useState("");
 	const [direction, setDirection] = useState<"" | "entry" | "exit">("");
 	const [busy, setBusy] = useState(false);
+	const [directionError, setDirectionError] = useState(false);
 	const [scans, setScans] = useState<ScanRecord[]>([]);
 	const inputRef = useRef<HTMLInputElement>(null);
 
@@ -258,14 +257,21 @@ function ScanPanel() {
 					].slice(0, RECENT_SCANS)
 				);
 				setToken("");
+				setDirectionError(false);
 			} catch (error) {
-				toast.error(errorText(error));
+				// A two-way access point needs the direction chosen at the desk.
+				const needsDirection =
+					error instanceof ApiError &&
+					error.code === "VALIDATION" &&
+					error.message.includes("direction is required");
+				setDirectionError(needsDirection);
+				toast.error(needsDirection ? t.directionRequired : errorText(error));
 			} finally {
 				setBusy(false);
 				inputRef.current?.focus();
 			}
 		},
-		[busy, direction, errorText, key]
+		[busy, direction, errorText, key, t.directionRequired]
 	);
 
 	return (
@@ -301,17 +307,32 @@ function ScanPanel() {
 						{t.direction}
 					</label>
 					<NativeSelect
+						aria-describedby={
+							directionError ? "scan-direction-error" : undefined
+						}
+						aria-invalid={directionError || undefined}
 						disabled={!key}
 						id="scan-direction"
-						onChange={(event) =>
-							setDirection(event.target.value as "" | "entry" | "exit")
-						}
+						onChange={(event) => {
+							setDirection(event.target.value as "" | "entry" | "exit");
+							setDirectionError(false);
+						}}
 						value={direction}
 					>
 						<option value="">{t.directionAuto}</option>
 						<option value="entry">{r.entry}</option>
 						<option value="exit">{r.exit}</option>
 					</NativeSelect>
+					{directionError ? (
+						<p
+							className="max-w-56 text-destructive text-xs"
+							data-field-error
+							id="scan-direction-error"
+							role="alert"
+						>
+							{t.directionRequired}
+						</p>
+					) : null}
 				</div>
 				<Button
 					aria-busy={busy}
@@ -359,7 +380,8 @@ function ManualPanel() {
 	const session = useAppSession();
 	const [person, setPerson] = useState<Person | null>(null);
 	const { pending, record } = useManualAccess();
-	const queued = useQueuedCount();
+	// Uploads the offline queue as soon as the connection is back, on the desk screen too.
+	const { queued } = useOfflineSync();
 	const canEnter = session.can({ attendance: ["check-in"] });
 	const canExit = session.can({ attendance: ["check-out"] });
 	const act = (direction: "entry" | "exit") => {

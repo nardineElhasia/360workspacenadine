@@ -77,6 +77,17 @@ Migrations: `initial_schema` → `booking_integrity` → `booking_capacity_inval
 
 Users are never hard-deleted while they have subscriptions, bookings, payments or visits (`ON DELETE RESTRICT`); erasure requests are handled by anonymizing name/email/phone (planned, Phase 9).
 
+## Phone check on existing rows (`NOT VALID`)
+
+`user_phone_libyan_mobile_check` and `guests_phone_libyan_mobile_check` (`^\+2189[1-5][0-9]{7}$`) were added `NOT VALID` (migration `20261208093518_libyan_phone`). Every insert and every update of a row is checked. Rows that existed before are not rewritten.
+
+- **Known legacy row (dev only):** one approved subscriber with phone `77373737`. It is not deleted, and no number is invented for it.
+- **Effect:** any update of that row (approve, ban, rename, role change) is refused with HTTP 409 `CONFLICT` until its phone is corrected. Reading it, signing in with it and its existing bookings are unaffected.
+- **Correction:** obtain the person's real Libyan mobile. Then either the person changes it from the profile (`PATCH /me`, the new value is checked), or an admin sets it through `POST /api/auth/admin/update-user`.
+- **Find remaining rows:**
+  `select id from "user" where phone !~ '^\+2189[1-5][0-9]{7}$'` (same for `guests` where `phone is not null`).
+- **When none remain:** add a new migration `ALTER TABLE "user" VALIDATE CONSTRAINT user_phone_libyan_mobile_check;` and the same for `guests`. Never edit the applied migration.
+
 ## Retention
 
 Settings-driven. QR tokens: deleted `retention.qrTokenDays` (7) after expiry — **implemented** (`daily.qr-cleanup` job) · guests: anonymized after `retention.guestInactiveMonths` (24) without activity — **implemented** (`daily.guest-privacy`, mode `retention.guestAnonymization`, default `dry_run`; manual run `POST /admin/privacy/guests/anonymize {confirm: true}`) · notifications: 180 days — planned (Phase 8) · sessions: Better Auth expiry · bookings, visits, access events, payments, ledger, audit: kept.

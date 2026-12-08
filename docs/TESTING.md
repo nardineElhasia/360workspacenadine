@@ -113,3 +113,35 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
 - `integrity.test.ts` (+1): DB checks `user_phone_libyan_mobile_check` / `guests_phone_libyan_mobile_check` refuse non-canonical numbers; a guest without phone is allowed.
 - `sign-up.e2e.ts` (+1): Chrome refuses a name with digits and an Egyptian number in the form, in the interface language, with no request sent.
 
+## Phase 7 final verification (2026-12-08)
+
+- **Day 09** (see `docs/day-09/README.md`):
+  - 10 concurrent bookings for the last place → 1×201, 9×409 `BOOKING_CAPACITY`, one booking row, one credit debit (`bookings.test.ts`);
+  - migration test proves a later column (`plan_credits.rollover`) is added to tables holding data with every row kept (`migration.test.ts`, 5 tests).
+- **Validation review:**
+  - duplicate phone refused in every typed form after normalization (sign-up; guests via the local form);
+  - names: compound Arabic, tashkeel, tatweel, Latin with accents, Vietnamese and Scandinavian names accepted; a tatweel-only name is refused (fixed: tatweel no longer counts as a letter); digits (Latin or Arabic-Indic), emoji and markup refused.
+- **Chrome E2E** (`journeys.e2e.ts`, 17 tests; `sign-up.e2e.ts`, 7 tests):
+  - registration approval, booking, booking-form field errors and an inline 409, reschedule and cancel;
+  - reception manual entry/exit;
+  - QR chain: admin creates a reception scanner (key shown once) → member registers the phone (WebCrypto key) → admin approves → phone issues signed tokens → reception scanner simulator: entry granted, occupancy shows the member, same token refused `token_used`, token presented after 30 s refused `token_expired`, exit granted;
+  - offline desk: entry and exit queued while Chrome is offline, nothing written, synced automatically on reconnect, one visit only;
+  - admin creates a space type, space, plan (15.5 LYD → 15 500 dirhams) and guest tariff in the UI, and the member sees the new type;
+  - admin renews a subscription, collects 40 + 60 LYD installments (credits granted once), refunds 10 LYD;
+  - admin revokes then grants `payment.read`, and the receptionist's screen is forbidden then open on the next load;
+  - every screen in English desktop and Arabic RTL phone;
+  - role refusals; language switch.
+- **Covered on PostgreSQL through the API, not driven in Chrome:**
+  - overtime live counter, billing cap and review;
+  - attendance corrections and charge recalculation;
+  - discounts and staff discount ceilings;
+  - booking extension;
+  - credit usage at the desk;
+  - re-sent offline batches (duplicates).
+  These are in `attendance.test.ts` and `subscriptions.test.ts`.
+- **Screen audit** (dev data, 28 screens × 4 combinations: ar/phone/dark, en/tablet/light, ar/desktop/light, en/desktop/dark):
+  - 112 loads with 0 console errors or warnings, 0 sideways overflow, 0 error or forbidden states, 0 unnamed buttons or links, 0 duplicate API requests;
+  - 3–8 API requests per full load (3 shared: session, permissions, unread notifications);
+  - heap after 3 passes through all screens: 25.3→27.6→28.0 MB (member), 25.9→27.5→28.0 (reception), 27.5→30.9→31.6 (admin), levelling off with no sign of a leak;
+  - idle polling: unread notifications every 60 s; live attendance on home every 30 s; admin overview every 60 s.
+

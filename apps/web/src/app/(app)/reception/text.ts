@@ -12,6 +12,8 @@ export const deskText = defineText({
 		deviceKey: "مفتاح الجهاز",
 		direction: "الاتجاه",
 		directionAuto: "حسب نقطة الدخول",
+		directionRequired:
+			"هذا الماسح يخدم الدخول والخروج معًا: اختر «دخول» أو «خروج».",
 		keyCleared: "تمت إزالة مفتاح الجهاز",
 		keySaved: "تم حفظ مفتاح الجهاز",
 		lastScans: "آخر عمليات المسح",
@@ -50,6 +52,8 @@ export const deskText = defineText({
 		deviceKey: "Device key",
 		direction: "Direction",
 		directionAuto: "From the access point",
+		directionRequired:
+			"This scanner serves both entry and exit: choose Entry or Exit.",
 		keyCleared: "Device key removed",
 		keySaved: "Device key saved",
 		lastScans: "Recent scans",

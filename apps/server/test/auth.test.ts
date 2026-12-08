@@ -3,7 +3,7 @@ import type { Database } from "@360workspacenadine/db";
 import { user } from "@360workspacenadine/db/schema/auth";
 import { auditLogs, notifications } from "@360workspacenadine/db/schema/system";
 import { resetTestDatabase, testName } from "@360workspacenadine/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type ApiApp, createApp } from "../src/app";
@@ -228,6 +228,26 @@ describe("registration", () => {
 		expect(blank.status).toBe(400);
 		const email = await signUpRequest({ email: "not-an-email" });
 		expect(email.status).toBe(400);
+	});
+
+	it("refuses the same number typed in another form (duplicates checked after normalization)", async () => {
+		const first = await signUpRequest({ phone: "0915550177" });
+		expect(first.status).toBe(200);
+		for (const sameNumber of [
+			"+218915550177",
+			"00218 91 555 0177",
+			"٠٩١٥٥٥٠١٧٧",
+			"915550177",
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential requests keep counters simple.
+			const again = await signUpRequest({ phone: sameNumber });
+			expect(again.ok).toBe(false);
+		}
+		const [{ n } = { n: 0 }] = await db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(user)
+			.where(eq(user.phone, "+218915550177"));
+		expect(n).toBe(1);
 	});
 
 	it("rejects a duplicate phone number", async () => {
