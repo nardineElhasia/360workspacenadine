@@ -15,6 +15,7 @@ Last update: 2026-12-07
 | 6 Attendance, access control and overtime billing | ✅ Done | 25 → 31 tables, 2 migrations, QR/manual/offline attendance, overtime tariffs, sessions and charges, corrections, 7 new staff permissions, 41 diagrams |
 | 6 closure (quality gate) | ✅ Done | 9 approved decisions: guest tariffs with history, mandatory overtime cap, per-staff discount ceilings, unpaid-charges policy, closing review of open visits, guest anonymization; 31 → 34 tables, migration `phase6_closure`; DB 62, server 101 tests |
 | 7 Interface (functional MVP) | ✅ Functional screens done | 28 screens (member 8, reception 7, admin 13) plus sign-in/sign-up wired to the real API: Arabic/English, RTL/LTR, light/dark, phone/tablet/desktop, loading/empty/error/offline states, role and grant gating; 6 read endpoints; DB 64, server 166, browser E2E 28 (functionally closed 2026-12-08). **Visual identity, logo, final design and motion are deferred** (owner instruction, T57) |
+| Day 10 Authentication and security review | ✅ Done | Auth reviewed and verified over real HTTP; all 81 staff routes locked (401/403 matrix generated from the router); 1 low issue fixed (charge actions validated the body before auth); JWT tamper lab (test-only); +20 API, +6 Chrome tests; DB 64, server 186, E2E 34. `docs/day-10/README.md` |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
