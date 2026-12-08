@@ -63,7 +63,7 @@ Migrations are versioned SQL. An applied migration is never edited; `db:push` is
 ```bash
 export PATH="/Applications/Postgres.app/Contents/Versions/latest/bin:$PATH"
 npm test                       # DB (64) + API (166) suites, incl. concurrency and migration
-npm run test:e2e -w server     # Chrome E2E (24); ports 3000/3001 must be free
+npm run test:e2e -w server     # Chrome E2E (28); ports 3000/3001 must be free
 ```
 
 ## 5. Results of the final run (2026-12-08)
@@ -74,6 +74,6 @@ npm run test:e2e -w server     # Chrome E2E (24); ports 3000/3001 must be free
 | TypeScript | 5/5 packages |
 | Database tests | 64/64 |
 | API tests | 166/166 |
-| E2E (Chrome) | 24/24 |
+| E2E (Chrome) | 28/28 |
 | Production build | OK |
 | `npm audit` | 0 vulnerabilities |

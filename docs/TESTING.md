@@ -121,7 +121,7 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
 - **Validation review:**
   - duplicate phone refused in every typed form after normalization (sign-up; guests via the local form);
   - names: compound Arabic, tashkeel, tatweel, Latin with accents, Vietnamese and Scandinavian names accepted; a tatweel-only name is refused (fixed: tatweel no longer counts as a letter); digits (Latin or Arabic-Indic), emoji and markup refused.
-- **Chrome E2E** (`journeys.e2e.ts`, 17 tests; `sign-up.e2e.ts`, 7 tests):
+- **Chrome E2E** (`journeys.e2e.ts`, 21 tests; `sign-up.e2e.ts`, 7 tests):
   - registration approval, booking, booking-form field errors and an inline 409, reschedule and cancel;
   - reception manual entry/exit;
   - QR chain: admin creates a reception scanner (key shown once) → member registers the phone (WebCrypto key) → admin approves → phone issues signed tokens → reception scanner simulator: entry granted, occupancy shows the member, same token refused `token_used`, token presented after 30 s refused `token_expired`, exit granted;
@@ -131,14 +131,13 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
   - admin revokes then grants `payment.read`, and the receptionist's screen is forbidden then open on the next load;
   - every screen in English desktop and Arabic RTL phone;
   - role refusals; language switch.
-- **Covered on PostgreSQL through the API, not driven in Chrome:**
-  - overtime live counter, billing cap and review;
-  - attendance corrections and charge recalculation;
-  - discounts and staff discount ceilings;
-  - booking extension;
-  - credit usage at the desk;
-  - re-sent offline batches (duplicates).
-  These are in `attendance.test.ts` and `subscriptions.test.ts`.
+- **Phase 7 closure, Chrome with controlled test time** (`journeys.e2e.ts`, 4 tests). A checked-in booking cannot be moved back in time (DB trigger), so each booking is placed in the test database already in use at a past time, with the tariff frozen from the real quote endpoint; the overtime jobs are run directly instead of waiting for the scheduler; everything else goes through Chrome. Test tariff: 12 LYD/h, 15-minute units, automatic cap 9 LYD.
+  - overtime: 20 min past the end → member's attendance card and reception occupancy both show "Running", 30 billed minutes, 6 LYD, cap 9 LYD; minutes past the end increase on the server clock without a reload (20 s polling); reception "Vacate space" → session closed (30 min, 6 000 dirhams), one charge; re-running the jobs adds nothing; member's charges show 6 LYD;
+  - correction: receptionist (`attendance.correct_exit`) sets the exit to end + 10 min → one correction row, delta −3 000, charge still 6 000 (no `charge.adjust`); admin "Apply to the charge" → due 3 000, one adjustment row, a second apply → 409; member sees 3 LYD;
+  - cap: 50 min past the end (uncapped 12 LYD) → session `review`/`cap` at 9 000, one charge requiring review, jobs re-run twice; member sees "In review"; receptionist sees "Cap reached" / "Still inside" with no Approve, Collect or Discount; admin approves in the UI (`approved_at` set);
+  - discounts: `charge.discount` with the default 0 % ceiling → refused in the UI (`DISCOUNT_LIMIT`), nothing written; admin sets 10 % in the staff dialog; 0.6 LYD accepted, 0.4 refused (cumulative), 0.3 sent with a double click → applied once; DB: two discounts (−600, −300), due 8 100; member sees 8.1 LYD;
+  - extension: booking in use in a one-person room, next booking 45 min after its end → extend 30 min accepted (`ends_at` +30, `original_ends_at` kept), another 30 min refused "No capacity is left" with `ends_at` unchanged; member's attendance shows "Originally ended at".
+- **Still API-only** (PostgreSQL): credit usage at the desk and re-sent offline batches (`attendance.test.ts`, `subscriptions.test.ts`).
 - **Screen audit** (dev data, 28 screens × 4 combinations: ar/phone/dark, en/tablet/light, ar/desktop/light, en/desktop/dark):
   - 112 loads with 0 console errors or warnings, 0 sideways overflow, 0 error or forbidden states, 0 unnamed buttons or links, 0 duplicate API requests;
   - 3–8 API requests per full load (3 shared: session, permissions, unread notifications);

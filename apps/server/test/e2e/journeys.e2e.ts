@@ -15,24 +15,33 @@ import {
 	subscriberDevices,
 	visits,
 } from "@360workspacenadine/db/schema/access";
+import { attendanceCorrections } from "@360workspacenadine/db/schema/attendance";
 import { user } from "@360workspacenadine/db/schema/auth";
 import {
+	chargeAdjustments,
+	charges,
 	creditLedger,
 	guestRates,
 	payments,
 	subscriptions,
 } from "@360workspacenadine/db/schema/billing";
-import { bookings } from "@360workspacenadine/db/schema/bookings";
+import {
+	bookings,
+	type OvertimeTerms,
+} from "@360workspacenadine/db/schema/bookings";
 import {
 	plans,
 	spaces,
 	spaceTypes,
 } from "@360workspacenadine/db/schema/catalog";
+import { locations } from "@360workspacenadine/db/schema/locations";
+import { overtimeSessions } from "@360workspacenadine/db/schema/overtime";
 import { systemSettings } from "@360workspacenadine/db/schema/system";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { startOvertime, watchOvertime } from "../../src/jobs/handlers";
 import {
 	API_PORT,
 	freshPage,
@@ -45,6 +54,7 @@ import {
 const API = `http://localhost:${API_PORT}`;
 const PASSWORD = "correct-horse-battery";
 const PHONE_WIDTH = 390;
+const PAST_END = /Minutes past the end: (\d+) min/;
 
 const ACCOUNTS = {
 	admin: { email: "admin.e2e@example.test", phone: "+218930000101" },
@@ -1064,6 +1074,507 @@ describe("subscriptions and payments from the interface", () => {
 		expect(rows).toEqual([{ amount: 10_000, kind: "refund" }]);
 		expect(problems).toEqual([]);
 		await page.close();
+	}, 180_000);
+});
+
+/**
+ * Controlled test time: a checked-in booking cannot be moved back in time (database trigger),
+ * so each scenario's booking is placed in the test database already in use at a past time,
+ * with the tariff frozen from the real quote endpoint. The overtime jobs are then run
+ * directly instead of waiting for the scheduler; everything after that goes through Chrome.
+ */
+describe("overtime, corrections, discounts and extensions in Chrome (controlled time)", () => {
+	const MINUTE = 60_000;
+	const ZONE = "Africa/Tripoli";
+	const rooms = { a: "", b: "" };
+	const second = {
+		email: "member2.e2e@example.test",
+		id: "",
+		phone: "+218930000104",
+	};
+	const state = { capCharge: "", xCharge: "", xEnd: new Date(), xId: "" };
+	const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE);
+	const dialog = (inner: string) =>
+		`::-p-xpath((//*[@role="dialog"])[last()]${inner})`;
+	const text = (page: Page, selector: string) =>
+		page.$eval(selector, (node) => (node as HTMLElement).innerText);
+
+	async function inUse(
+		userId: string,
+		spaceId: string,
+		startsAt: Date,
+		endsAt: Date
+	) {
+		const { terms } = await api<{ terms: OvertimeTerms }>(
+			`/spaces/${spaceId}/overtime-terms?userId=${userId}`
+		);
+		const [row] = await stack.db
+			.insert(bookings)
+			.values({
+				checkedInAt: startsAt,
+				endsAt,
+				overtimeTerms: terms,
+				spaceId,
+				startsAt,
+				status: "checked_in",
+				userId,
+			})
+			.returning({ endsAt: bookings.endsAt, id: bookings.id });
+		const [open] = await stack.db
+			.select({ id: visits.id })
+			.from(visits)
+			.where(and(eq(visits.userId, userId), isNull(visits.checkedOutAt)));
+		if (!open) {
+			await stack.db
+				.insert(visits)
+				.values({ checkedInAt: startsAt, checkInMethod: "manual", userId });
+		}
+		return row as { endsAt: Date; id: string };
+	}
+
+	const sessionOf = async (bookingId: string) =>
+		(
+			await stack.db
+				.select()
+				.from(overtimeSessions)
+				.where(eq(overtimeSessions.bookingId, bookingId))
+		)[0];
+	const chargesOf = (bookingId: string) =>
+		stack.db.select().from(charges).where(eq(charges.bookingId, bookingId));
+	const chargeView = (id: string) =>
+		api<{ discountDirham: number; dueDirham: number; paidDirham: number }>(
+			`/admin/charges/${id}`
+		);
+
+	/** Submits the top dialog and waits for it to close (success). */
+	async function submitDialog(page: Page) {
+		const before = await page.$$eval('[role="dialog"]', (n) => n.length);
+		await page.locator(dialog('//button[@type="submit"]')).click();
+		await page.waitForFunction(
+			(count) => document.querySelectorAll('[role="dialog"]').length < count,
+			{ timeout: 15_000 },
+			before
+		);
+		await page.waitForNetworkIdle({ idleTime: 300 });
+	}
+
+	/** Submits the top dialog and waits for an error toast with the given text. */
+	async function submitRefused(page: Page, message: string) {
+		await page.waitForFunction(
+			() => !document.querySelector("[data-sonner-toast][data-type=error]"),
+			{ timeout: 20_000 }
+		);
+		await page.locator(dialog('//button[@type="submit"]')).click();
+		await page.waitForFunction(
+			(wanted) =>
+				[
+					...document.querySelectorAll("[data-sonner-toast][data-type=error]"),
+				].some((node) => node.textContent?.includes(wanted)),
+			{ timeout: 15_000 },
+			message
+		);
+		await page.keyboard.press("Escape");
+	}
+
+	async function openSecondMember() {
+		const page = await freshPage(stack.browser, "en");
+		const problems = watch(page);
+		await signIn(page, second.email, PASSWORD);
+		return { page, problems };
+	}
+
+	async function openCharge(page: Page, chargeId: string, tab: string) {
+		await page.goto(`${WEB}/reception/charges`, { waitUntil: "networkidle0" });
+		await page.locator(`[role="tab"]::-p-text(${tab})`).click();
+		await page
+			.locator(`tr[data-charge="${chargeId}"] button::-p-text(Details)`)
+			.click();
+		await page.waitForSelector('[data-testid="charge-detail"]');
+		await page.waitForNetworkIdle({ idleTime: 300 });
+	}
+
+	beforeAll(async () => {
+		await stack.db
+			.update(user)
+			.set({ approvalStatus: "approved" })
+			.where(eq(user.id, ids.member));
+		const created = await stack.auth.api.signUpEmail({
+			body: {
+				email: second.email,
+				name: "Demo second member",
+				password: PASSWORD,
+				phone: second.phone,
+			},
+		});
+		second.id = created.user.id;
+		await stack.db
+			.update(user)
+			.set({ approvalStatus: "approved", role: "subscriber" })
+			.where(eq(user.id, second.id));
+		const [site] = await stack.db
+			.select({ id: locations.id })
+			.from(locations)
+			.where(eq(locations.code, "HQ"));
+		const type = await api<{ id: string }>("/admin/spaces/types", "POST", {
+			bookingMode: "slot",
+			code: "ot-room",
+			nameAr: "غرفة اجتماعات",
+			nameEn: "Meeting room",
+			slotMinutes: 30,
+		});
+		for (const key of ["a", "b"] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: two rooms, created in order.
+			const room = await api<{ id: string }>("/admin/spaces", "POST", {
+				capacity: 1,
+				code: `OT-${key.toUpperCase()}`,
+				locationId: site?.id,
+				nameAr: `غرفة ${key}`,
+				nameEn: `Room ${key}`,
+				spaceTypeId: type.id,
+			});
+			rooms[key] = room.id;
+		}
+		// Test tariff: 12 LYD/hour in 15-minute units, automatic billing capped at 9 LYD.
+		await api("/admin/overtime/policies", "POST", {
+			autoChargeCapDirham: 9000,
+			graceMinutes: 0,
+			maxExtensionMinutes: 120,
+			name: "E2E rooms",
+			priority: 100,
+			rateDirhamPerHour: 12_000,
+			spaceTypeId: type.id,
+			unitMinutes: 15,
+		});
+		await api(
+			`/admin/staff/${ids.receptionist}/permissions/attendance.correct_exit`,
+			"PUT"
+		);
+	}, 60_000);
+
+	it("shows the live overtime counter and cost to member and reception, then bills once on vacate", async () => {
+		const x = await inUse(ids.member, rooms.a, ago(80), ago(20));
+		Object.assign(state, { xEnd: x.endsAt, xId: x.id });
+		await startOvertime(stack.db);
+		await startOvertime(stack.db);
+		const member = await openAs("member", "en");
+		const desk = await openAs("receptionist", "en");
+		await member.page.goto(`${WEB}/attendance`, { waitUntil: "networkidle0" });
+		const card = `[data-booking="${x.id}"]`;
+		await member.page.waitForSelector(card);
+		const first = await text(member.page, card);
+		// 20 minutes past the end, 15-minute units: 30 billed minutes × 12 LYD/h = 6 LYD.
+		expect(first).toContain("Running");
+		expect(first).toContain("30 min");
+		expect(first).toContain("6 LYD");
+		expect(first).toContain("9 LYD");
+		await desk.page.goto(`${WEB}/reception/occupancy`, {
+			waitUntil: "networkidle0",
+		});
+		const row = `tr[data-overtime="${x.id}"]`;
+		await desk.page.waitForSelector(row);
+		const deskRow = await text(desk.page, row);
+		expect(deskRow).toContain("30 min");
+		expect(deskRow).toContain("6 LYD");
+
+		// Live: the minutes past the end grow on the server clock without a reload.
+		const before = Number(PAST_END.exec(first)?.[1]);
+		expect(before).toBeGreaterThanOrEqual(20);
+		await member.page.waitForFunction(
+			(selector, value, pattern) => {
+				const match = new RegExp(pattern).exec(
+					(document.querySelector(selector) as HTMLElement | null)?.innerText ??
+						""
+				);
+				return match !== null && Number(match[1]) > value;
+			},
+			{ polling: 1000, timeout: 100_000 },
+			card,
+			before,
+			PAST_END.source
+		);
+
+		// Reception vacates the space: billing stops and one charge is created.
+		await desk.page.locator(`${row} button::-p-text(Vacate space)`).click();
+		await desk.page
+			.locator(
+				'::-p-xpath(//*[@role="alertdialog"]//button[contains(., "Confirm")])'
+			)
+			.click();
+		await desk.page.waitForFunction(
+			(selector) => !document.querySelector(selector),
+			{ timeout: 40_000 },
+			row
+		);
+		await startOvertime(stack.db);
+		await watchOvertime(stack.db);
+		expect(await sessionOf(x.id)).toMatchObject({
+			amountDirham: 6000,
+			billableMinutes: 30,
+			status: "closed",
+		});
+		const billed = await chargesOf(x.id);
+		expect(billed.map((c) => c.amountDirham)).toEqual([6000]);
+		state.xCharge = billed[0]?.id ?? "";
+		await member.page.goto(`${WEB}/charges`, { waitUntil: "networkidle0" });
+		expect(await text(member.page, "main")).toContain("6 LYD");
+		expect(member.problems).toEqual([]);
+		expect(desk.problems).toEqual([]);
+		await member.page.close();
+		await desk.page.close();
+	}, 240_000);
+
+	it("corrects an exit time at reception and applies the recalculated charge exactly once", async () => {
+		const desk = await openAs("receptionist", "en");
+		await desk.page.goto(`${WEB}/reception/corrections`, {
+			waitUntil: "networkidle0",
+		});
+		await desk.page.locator('[role="tab"]::-p-text(Bookings)').click();
+		await desk.page
+			.locator(
+				'::-p-xpath(//tr[contains(., "Demo member") and contains(., "OT-A")]//button[contains(., "Correct")])'
+			)
+			.click();
+		// Actual exit 10 minutes after the end: one 15-minute unit = 3 LYD instead of 6.
+		const corrected = new Date(state.xEnd.getTime() + 10 * MINUTE);
+		const day = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(
+			corrected
+		);
+		const time = new Intl.DateTimeFormat("en-GB", {
+			hour: "2-digit",
+			hourCycle: "h23",
+			minute: "2-digit",
+			timeZone: ZONE,
+		}).format(corrected);
+		await desk.page.select(
+			'[role="dialog"] select[name="field"]',
+			"checked_out_at"
+		);
+		await desk.page.locator('[role="dialog"] input[name="date"]').fill(day);
+		await desk.page.locator('[role="dialog"] input[name="time"]').fill(time);
+		await desk.page
+			.locator('[role="dialog"] input[name="reason"]')
+			.fill("Left earlier, confirmed on camera");
+		await submitDialog(desk.page);
+		const rows = await stack.db
+			.select()
+			.from(attendanceCorrections)
+			.where(eq(attendanceCorrections.bookingId, state.xId));
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.financialDeltaDirham).toBe(-3000);
+		// The receptionist cannot adjust charges: the amount waits for an administrator.
+		expect((await chargeView(state.xCharge)).dueDirham).toBe(6000);
+
+		const admin = await openAs("admin", "en");
+		await admin.page.goto(`${WEB}/reception/corrections`, {
+			waitUntil: "networkidle0",
+		});
+		const apply = admin.page.locator("button::-p-text(Apply to the charge)");
+		await apply.click();
+		await admin.page.waitForFunction(
+			() =>
+				![...document.querySelectorAll("button")].some(
+					(b) => b.textContent === "Apply to the charge"
+				),
+			{ timeout: 20_000 }
+		);
+		expect((await chargeView(state.xCharge)).dueDirham).toBe(3000);
+		await expect(
+			api(
+				`/reception/attendance/corrections/${rows[0]?.id}/apply-financial`,
+				"POST"
+			)
+		).rejects.toThrow("409");
+		const adjustments = await stack.db
+			.select({ delta: chargeAdjustments.deltaDirham })
+			.from(chargeAdjustments)
+			.where(eq(chargeAdjustments.chargeId, state.xCharge));
+		expect(adjustments).toEqual([{ delta: -3000 }]);
+		const member = await openAs("member", "en");
+		await member.page.goto(`${WEB}/charges`, { waitUntil: "networkidle0" });
+		expect(await text(member.page, "main")).toContain("3 LYD");
+		expect(desk.problems).toEqual([]);
+		expect(admin.problems).toEqual([]);
+		expect(member.problems).toEqual([]);
+		await Promise.all([
+			desk.page.close(),
+			admin.page.close(),
+			member.page.close(),
+		]);
+	}, 180_000);
+
+	it("stops at the automatic cap, holds the charge for approval and limits reception discounts", async () => {
+		const y = await inUse(second.id, rooms.b, ago(110), ago(50));
+		await startOvertime(stack.db);
+		await watchOvertime(stack.db);
+		await watchOvertime(stack.db);
+		// 50 minutes past the end would be 60 billed minutes = 12 LYD; the cap holds it at 9.
+		expect(await sessionOf(y.id)).toMatchObject({
+			amountDirham: 9000,
+			endReason: "cap",
+			status: "review",
+		});
+		const held = await chargesOf(y.id);
+		expect(held).toHaveLength(1);
+		expect(held[0]).toMatchObject({ amountDirham: 9000, requiresReview: true });
+		state.capCharge = held[0]?.id ?? "";
+
+		const person = await openSecondMember();
+		await person.page.goto(`${WEB}/attendance`, { waitUntil: "networkidle0" });
+		const card = await text(person.page, `[data-booking="${y.id}"]`);
+		expect(card).toContain("In review");
+		expect(card).toContain("9 LYD");
+
+		const desk = await openAs("receptionist", "en");
+		await openCharge(desk.page, state.capCharge, "Awaiting review");
+		const detail = await text(desk.page, '[data-testid="charge-detail"]');
+		expect(detail).toContain("Cap reached");
+		expect(detail).toContain("Still inside");
+		expect(detail).not.toContain("Approve");
+		expect(detail).not.toContain("Discount\n");
+		expect(await desk.page.$("::-p-text(Collect)")).toBeNull();
+
+		const admin = await openAs("admin", "en");
+		await openCharge(admin.page, state.capCharge, "Awaiting review");
+		await admin.page
+			.locator('[data-testid="charge-detail"] button::-p-text(Approve)')
+			.click();
+		await submitDialog(admin.page);
+		const [approved] = await stack.db
+			.select({ approvedAt: charges.approvedAt })
+			.from(charges)
+			.where(eq(charges.id, state.capCharge));
+		expect(approved?.approvedAt).not.toBeNull();
+
+		// Discounts: granted permission, but a 0 % limit until the administrator sets one.
+		await api(
+			`/admin/staff/${ids.receptionist}/permissions/charge.discount`,
+			"PUT"
+		);
+		const discount = async (amount: string) => {
+			await desk.page
+				.locator('[data-testid="charge-detail"] button::-p-text(Discount)')
+				.click();
+			await desk.page.locator(dialog('//input[@name="amount"]')).fill(amount);
+			await desk.page
+				.locator(dialog('//input[@name="reason"]'))
+				.fill("Loyal member");
+		};
+		const LIMIT = "The discount exceeds your allowed limit.";
+		await openCharge(desk.page, state.capCharge, "Unpaid");
+		await discount("0.6");
+		await submitRefused(desk.page, LIMIT);
+
+		await admin.page.goto(`${WEB}/admin/staff`, { waitUntil: "networkidle0" });
+		await admin.page
+			.locator(
+				`tr[data-staff="${ACCOUNTS.receptionist.email}"] button::-p-text(Manage permissions)`
+			)
+			.click();
+		await admin.page
+			.locator('[role="dialog"] input[name="maxPercent"]')
+			.fill("10");
+		await admin.page
+			.locator('[role="dialog"] form button[type="submit"]')
+			.click();
+		await admin.page.waitForNetworkIdle({ idleTime: 500 });
+
+		await openCharge(desk.page, state.capCharge, "Unpaid");
+		await discount("0.6");
+		await submitDialog(desk.page);
+		await discount("0.4");
+		await submitRefused(desk.page, LIMIT);
+		// A double click on submit is applied once (one idempotency key per discount).
+		await discount("0.3");
+		await desk.page
+			.locator(dialog('//button[@type="submit"]'))
+			.click({ count: 2 });
+		await desk.page.waitForFunction(
+			() => !document.querySelector('[role="dialog"]'),
+			{ timeout: 15_000 }
+		);
+		await desk.page.waitForNetworkIdle({ idleTime: 500 });
+		const discounts = await stack.db
+			.select({ delta: chargeAdjustments.deltaDirham })
+			.from(chargeAdjustments)
+			.where(
+				and(
+					eq(chargeAdjustments.chargeId, state.capCharge),
+					eq(chargeAdjustments.kind, "discount")
+				)
+			);
+		expect(discounts.map((d) => d.delta).sort((a, b) => a - b)).toEqual([
+			-600, -300,
+		]);
+		expect(await chargeView(state.capCharge)).toMatchObject({
+			discountDirham: 900,
+			dueDirham: 8100,
+		});
+		await person.page.goto(`${WEB}/charges`, { waitUntil: "networkidle0" });
+		expect(await text(person.page, "main")).toContain("8.1 LYD");
+
+		expect(person.problems).toEqual([]);
+		expect(admin.problems).toEqual([]);
+		// The two refused discounts are expected 409 answers.
+		expect(desk.problems.filter((p) => !p.includes("409"))).toEqual([]);
+		await Promise.all([
+			person.page.close(),
+			desk.page.close(),
+			admin.page.close(),
+		]);
+	}, 240_000);
+
+	it("extends a booking in use while the room is free and refuses when the next booking needs it", async () => {
+		const z = await inUse(
+			ids.member,
+			rooms.a,
+			ago(15),
+			new Date(Date.now() + 30 * MINUTE)
+		);
+		const end = z.endsAt.getTime();
+		// The next person's booking starts 45 minutes after the original end.
+		await stack.db.insert(bookings).values({
+			endsAt: new Date(end + 105 * MINUTE),
+			spaceId: rooms.a,
+			startsAt: new Date(end + 45 * MINUTE),
+			status: "confirmed",
+			userId: second.id,
+		});
+		const member = await openAs("member", "en");
+		const extend = async () => {
+			await member.page.goto(`${WEB}/bookings`, { waitUntil: "networkidle0" });
+			await member.page
+				.locator(
+					'[data-testid="my-bookings"] li[data-booking-status="checked_in"] button::-p-text(Extend)'
+				)
+				.click();
+			await member.page.select('[role="dialog"] select[name="minutes"]', "30");
+		};
+		const current = async () =>
+			(
+				await stack.db
+					.select({
+						endsAt: bookings.endsAt,
+						originalEndsAt: bookings.originalEndsAt,
+					})
+					.from(bookings)
+					.where(eq(bookings.id, z.id))
+			)[0];
+		await extend();
+		await submitDialog(member.page);
+		expect(await current()).toEqual({
+			endsAt: new Date(end + 30 * MINUTE),
+			originalEndsAt: new Date(end),
+		});
+		// Another 30 minutes would overlap the next booking in a one-person room.
+		await extend();
+		await submitRefused(member.page, "No capacity is left at this time.");
+		expect((await current())?.endsAt).toEqual(new Date(end + 30 * MINUTE));
+		await member.page.goto(`${WEB}/attendance`, { waitUntil: "networkidle0" });
+		expect(await text(member.page, `[data-booking="${z.id}"]`)).toContain(
+			"Originally ended at"
+		);
+		expect(member.problems.filter((p) => !p.includes("409"))).toEqual([]);
+		await member.page.close();
 	}, 180_000);
 });
 
