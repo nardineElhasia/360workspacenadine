@@ -10,8 +10,8 @@ import {
 	TableRow,
 } from "@360workspacenadine/ui/components/table";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { dayStartIso, MemberPicker } from "@/components/admin/shared";
 import {
@@ -109,10 +109,26 @@ function SubscriptionsList() {
 	const f = useFormat();
 	const session = useAppSession();
 	const params = useSearchParams();
+	const pathname = usePathname();
+	// The status filter lives in the URL so a refresh or a shared link keeps the view.
 	const initial = params.get("status");
-	const [status, setStatus] = useState<Status | "">(
-		isStatus(initial) ? initial : ""
-	);
+	const status: Status | "" = isStatus(initial) ? initial : "";
+	const setStatus = (value: Status | "") => {
+		// Start from the live URL: two quick changes must not overwrite each other.
+		const next = new URLSearchParams(window.location.search);
+		if (value) {
+			next.set("status", value);
+		} else {
+			next.delete("status");
+		}
+		const query = next.toString();
+		// Native history update: synchronous, and Next.js keeps useSearchParams in step.
+		window.history.replaceState(
+			null,
+			"",
+			`${pathname}${query ? `?${query}` : ""}`
+		);
+	};
 	const userId = params.get("userId") ?? undefined;
 	const list = useInfiniteQuery({
 		getNextPageParam: (page: { nextCursor: string | null }) =>
