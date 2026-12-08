@@ -2,6 +2,7 @@
 
 import {
 	MutationCache,
+	QueryCache,
 	QueryClient,
 	type QueryKey,
 	useMutation,
@@ -14,6 +15,7 @@ import { ApiError } from "./api";
 import { useText } from "./i18n";
 import { commonText } from "./messages/common";
 import { translateRules, validationText } from "./messages/validation";
+import { sessionKeys } from "./session";
 
 const MAX_RETRIES = 2;
 
@@ -35,14 +37,32 @@ const shouldRetry = (failures: number, error: unknown) =>
 	error instanceof ApiError &&
 	(error.isNetwork || error.status >= SERVER_ERROR);
 
+const isUnauthenticated = (error: unknown) =>
+	error instanceof ApiError && error.status === 401;
+
 export function makeQueryClient() {
-	return new QueryClient({
+	// A 401 anywhere (expired, revoked or invalid session) re-checks the session; the app
+	// gate then sends the visitor to /login instead of leaving an error on the page.
+	const recheckSession = (error: unknown, queryKey?: QueryKey) => {
+		const isSessionQuery =
+			queryKey?.join("/") === sessionKeys.permissions.join("/");
+		if (isUnauthenticated(error) && !isSessionQuery) {
+			client.invalidateQueries({ queryKey: sessionKeys.permissions });
+		}
+	};
+	const client: QueryClient = new QueryClient({
 		defaultOptions: {
 			mutations: { retry: false },
 			queries: { retry: shouldRetry, staleTime: 10_000 },
 		},
-		mutationCache: new MutationCache(),
+		mutationCache: new MutationCache({
+			onError: (error) => recheckSession(error),
+		}),
+		queryCache: new QueryCache({
+			onError: (error, query) => recheckSession(error, query.queryKey),
+		}),
 	});
+	return client;
 }
 
 const DETAILED_CODES = new Set(["VALIDATION", "BOOKING_RULE", "CONFLICT"]);

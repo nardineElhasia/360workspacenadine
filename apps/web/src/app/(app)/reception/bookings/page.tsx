@@ -11,11 +11,13 @@ import {
 } from "@360workspacenadine/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 import {
 	ConfirmButton,
 	FormDialog,
+	LoadingBlock,
 	PageHeader,
 	QueryView,
 	Section,
@@ -50,6 +52,9 @@ type Status =
 	| "cancelled"
 	| "expired"
 	| "no_show";
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_SPANS = new Set([1, 7, 31]);
+
 const STATUSES: Status[] = [
 	"confirmed",
 	"checked_in",
@@ -282,16 +287,69 @@ function RowActions({
 	return null;
 }
 
-export default function ReceptionBookings() {
+/**
+ * Date, span and status live in the URL (`?date=…&days=…&status=…`), so refreshing or
+ * sharing the link restores the same view. Invalid values fall back to the defaults.
+ */
+function useBookingFilters(today: string) {
+	const params = useSearchParams();
+	const pathname = usePathname();
+	const rawDate = params.get("date") ?? "";
+	const rawDays = Number(params.get("days"));
+	const rawStatus = params.get("status") ?? "";
+	const date = DAY_KEY.test(rawDate) ? rawDate : today;
+	const days = DAY_SPANS.has(rawDays) ? rawDays : 1;
+	const status = (STATUSES as string[]).includes(rawStatus)
+		? (rawStatus as Status)
+		: "";
+	const set = (
+		key: "date" | "days" | "status",
+		value: string,
+		initial: string
+	) => {
+		// Start from the live URL: two quick changes must not overwrite each other.
+		const next = new URLSearchParams(window.location.search);
+		if (value && value !== initial) {
+			next.set(key, value);
+		} else {
+			next.delete(key);
+		}
+		const query = next.toString();
+		// Native history update: synchronous, and Next.js keeps useSearchParams in step.
+		window.history.replaceState(
+			null,
+			"",
+			`${pathname}${query ? `?${query}` : ""}`
+		);
+	};
+	return {
+		date,
+		days,
+		setDate: (value: string) => set("date", value, today),
+		setDays: (value: number) => set("days", String(value), "1"),
+		setStatus: (value: Status | "") => set("status", value, ""),
+		status,
+	};
+}
+
+export default function ReceptionBookingsPage() {
+	return (
+		<Suspense fallback={<LoadingBlock />}>
+			<ReceptionBookings />
+		</Suspense>
+	);
+}
+
+function ReceptionBookings() {
 	const t = useText(bookingsText);
 	const c = useText(commonText);
 	const e = useText(enumText);
 	const f = useFormat();
 	const localName = useLocalName();
 	const session = useAppSession();
-	const [date, setDate] = useState(() => f.dayKey(new Date()));
-	const [days, setDays] = useState(1);
-	const [status, setStatus] = useState<Status | "">("");
+	const { date, days, setDate, setDays, setStatus, status } = useBookingFilters(
+		f.dayKey(new Date())
+	);
 	const [person, setPerson] = useState<Person | null>(null);
 	const [showForm, setShowForm] = useState(false);
 

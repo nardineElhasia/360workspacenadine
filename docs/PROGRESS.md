@@ -16,6 +16,7 @@ Last update: 2026-12-07
 | 6 closure (quality gate) | ✅ Done | 9 approved decisions: guest tariffs with history, mandatory overtime cap, per-staff discount ceilings, unpaid-charges policy, closing review of open visits, guest anonymization; 31 → 34 tables, migration `phase6_closure`; DB 62, server 101 tests |
 | 7 Interface (functional MVP) | ✅ Functional screens done | 28 screens (member 8, reception 7, admin 13) plus sign-in/sign-up wired to the real API: Arabic/English, RTL/LTR, light/dark, phone/tablet/desktop, loading/empty/error/offline states, role and grant gating; 6 read endpoints; DB 64, server 166, browser E2E 28 (functionally closed 2026-12-08). **Visual identity, logo, final design and motion are deferred** (owner instruction, T57) |
 | Day 10 Authentication and security review | ✅ Done | Auth reviewed and verified over real HTTP; all 81 staff routes locked (401/403 matrix generated from the router); 1 low issue fixed (charge actions validated the body before auth); JWT tamper lab (test-only); +20 API, +6 Chrome tests; DB 64, server 186, E2E 34. `docs/day-10/README.md` |
+| Day 10 cycle 2: dashboard and security review | ✅ Done | Desk dashboard: 4 states verified in Chrome, filters in the URL, staff action persisted; OWASP A01/A02/A05/A07 review: 6 findings fixed (sign-in brute-force limit bypassed via `X-Forwarded-For` (Medium), no web security headers (Medium), 401 mid-session, `.env.*` not ignored, no Claude deny rules), 1 accepted (sign-up email enumeration); secrets scan of all 48 commits clean; XSS bonus passes. DB 64, server 189, E2E 42 (40 in the final run, 2 failing only at night). `docs/day-10/README.md` §12–16 |
 | 8 Notifications and reporting | ☐ | |
 | 9 Final quality audit | ☐ | |
 | 10 Production readiness | ☐ | No deployment without approval |
@@ -35,6 +36,9 @@ Last update: 2026-12-07
 
 - `@emnapi/runtime` extraneous in node_modules (harmless; `npm prune` clears it).
 - API rate limiter is in-memory (single server process); move to a shared store if the server is ever scaled out.
+- Client IP for limits and audit: `TRUSTED_PROXY_HOPS` (default 0) must match the reverse proxies in production (Phase 10).
+- Two older Chrome journeys (reschedule, extend) fail after 23:00 Tripoli time (time-of-day dependency in the tests; fix pending).
+- No full script Content-Security-Policy yet (needs Next.js nonces); `frame-ancestors 'none'` is set.
 - Real doors/turnstiles/scanners not tested (simulator only); `door-confirmed` exists for verified hardware.
 - Closing time never auto-exits (approved): open visits are flagged for review; staff record the departure.
 - Guest anonymization runs in `dry_run` mode until the admin sets `retention.guestAnonymization` to `apply` (irreversible; never run on real data without approval).
