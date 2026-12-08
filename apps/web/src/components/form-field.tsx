@@ -4,21 +4,22 @@ import type { AnyFieldApi } from "@tanstack/react-form";
 import { type ChangeEvent, useCallback } from "react";
 
 import { useText } from "@/lib/i18n";
-import { authText } from "@/lib/messages/auth";
+import { translateRules, validationText } from "@/lib/messages/validation";
 
 interface TextFieldProps {
 	field: AnyFieldApi;
+	hint?: string;
 	label: string;
 	type?: "text" | "email" | "password" | "tel";
 }
 
-const translate = (text: Record<string, unknown>, message = "") => {
-	const known = text[message];
-	return typeof known === "string" ? known : message;
-};
-
-export function TextField({ field, label, type = "text" }: TextFieldProps) {
-	const t = useText(authText);
+export function TextField({
+	field,
+	hint,
+	label,
+	type = "text",
+}: TextFieldProps) {
+	const t = useText(validationText);
 	const { handleChange: setValue } = field;
 	const handleChange = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => {
@@ -31,17 +32,26 @@ export function TextField({ field, label, type = "text" }: TextFieldProps) {
 		<div className="space-y-2">
 			<Label htmlFor={field.name}>{label}</Label>
 			<Input
+				aria-describedby={hint ? `${field.name}-hint` : undefined}
+				autoComplete={type === "tel" ? "tel" : undefined}
+				dir={type === "tel" || type === "email" ? "ltr" : undefined}
 				id={field.name}
+				inputMode={type === "tel" ? "tel" : undefined}
 				name={field.name}
 				onBlur={field.handleBlur}
 				onChange={handleChange}
 				type={type}
 				value={field.state.value as string}
 			/>
+			{hint ? (
+				<p className="text-muted-foreground text-xs" id={`${field.name}-hint`}>
+					{hint}
+				</p>
+			) : null}
 			{field.state.meta.errors.map(
 				(error: { message?: string } | undefined) => (
 					<p className="text-red-500" key={error?.message}>
-						{translate(t, error?.message)}
+						{translateRules(t, error?.message ?? "")}
 					</p>
 				)
 			)}

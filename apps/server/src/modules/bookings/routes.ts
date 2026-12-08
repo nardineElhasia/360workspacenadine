@@ -1,3 +1,7 @@
+import {
+	emailSchema,
+	personNameSchema,
+} from "@360workspacenadine/auth/validation";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -93,8 +97,8 @@ const rangeQuery = z
 
 const guestBody = z
 	.object({
-		email: z.email().max(200).optional(),
-		fullName: z.string().trim().min(2).max(120),
+		email: emailSchema.optional(),
+		fullName: personNameSchema,
 		notes: z.string().trim().max(500).optional(),
 		phone: phoneSchema.optional(),
 	})

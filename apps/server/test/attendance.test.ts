@@ -28,6 +28,7 @@ import {
 	createGuest,
 	pgError,
 	resetTestDatabase,
+	testName,
 } from "@360workspacenadine/db/testing";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -120,7 +121,7 @@ async function account(
 	const response = await app.request("/api/auth/sign-up/email", {
 		body: JSON.stringify({
 			email: `att${counter}@example.test`,
-			name: `Person ${counter}`,
+			name: testName("Person", counter),
 			password: PASSWORD,
 			phone: `+21894${String(counter).padStart(7, "0")}`,
 		}),

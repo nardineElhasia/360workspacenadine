@@ -1,6 +1,12 @@
 "use client";
 
 import {
+	isLibyanPhone,
+	isValidPersonName,
+	NAME_MESSAGE,
+	PHONE_MESSAGE,
+} from "@360workspacenadine/auth/validation";
+import {
 	AlertDialog,
 	AlertDialogAction,
 	AlertDialogCancel,
@@ -47,6 +53,7 @@ import {
 
 import { useText } from "@/lib/i18n";
 import { commonText } from "@/lib/messages/common";
+import { validationText } from "@/lib/messages/validation";
 import { useErrorText } from "@/lib/query";
 import { useOnline } from "@/lib/use-online";
 
@@ -308,6 +315,52 @@ export function TextInput({
 		<Field hint={hint} label={label}>
 			{(id) => <Input id={id} {...props} />}
 		</Field>
+	);
+}
+
+type RuleInputProps = Omit<ComponentProps<typeof Input>, "type"> & {
+	hint?: ReactNode;
+	label: ReactNode;
+};
+
+/** Browser-side check before submit; the server applies the same rule. */
+const ruleCheck =
+	(isValid: (value: string) => boolean, message: string) =>
+	(event: FormEvent<HTMLInputElement>) => {
+		const input = event.currentTarget;
+		const value = input.value.trim();
+		input.setCustomValidity(value === "" || isValid(value) ? "" : message);
+	};
+
+/** Libyan mobile (091–095): local or international form, stored as +2189XXXXXXXX. */
+export function PhoneInput({ hint, ...props }: RuleInputProps) {
+	const rules = useText(validationText);
+	return (
+		<TextInput
+			autoComplete="tel"
+			dir="ltr"
+			hint={hint ?? rules.phoneHint}
+			inputMode="tel"
+			maxLength={40}
+			onInput={ruleCheck(isLibyanPhone, rules[PHONE_MESSAGE])}
+			placeholder="09XXXXXXXX"
+			type="tel"
+			{...props}
+		/>
+	);
+}
+
+/** A person's name: letters (Arabic or Latin), spaces, dots, hyphens, apostrophes. */
+export function PersonNameInput(props: RuleInputProps) {
+	const rules = useText(validationText);
+	return (
+		<TextInput
+			autoComplete="name"
+			maxLength={120}
+			minLength={2}
+			onInput={ruleCheck(isValidPersonName, rules[NAME_MESSAGE])}
+			{...props}
+		/>
 	);
 }
 

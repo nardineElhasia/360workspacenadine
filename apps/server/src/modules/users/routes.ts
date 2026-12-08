@@ -1,3 +1,7 @@
+import {
+	libyanPhoneSchema,
+	personNameSchema,
+} from "@360workspacenadine/auth/validation";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -16,18 +20,13 @@ import {
 	updateProfile,
 } from "./service";
 
-const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
-
-export const phoneSchema = z
-	.string()
-	.trim()
-	.transform((value) => value.replaceAll(/[\s-]/g, ""))
-	.pipe(z.string().regex(PHONE_PATTERN, "Invalid phone number"));
+/** Libyan mobile, normalized to +2189XXXXXXXX (shared rule, also a database check). */
+export const phoneSchema = libyanPhoneSchema;
 
 const profileUpdate = z
 	.object({
 		locale: z.enum(["ar", "en"]).optional(),
-		name: z.string().trim().min(2).max(120).optional(),
+		name: personNameSchema.optional(),
 		phone: phoneSchema.optional(),
 	})
 	.strict()

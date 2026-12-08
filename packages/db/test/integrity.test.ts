@@ -9,6 +9,7 @@ import { creditLedger, subscriptions } from "../src/schema/billing";
 import { bookings } from "../src/schema/bookings";
 import { plans } from "../src/schema/catalog";
 import {
+	createGuest,
 	createSpace,
 	createSpaceType,
 	createSubscriberDevice,
@@ -521,5 +522,28 @@ describe("user constraints", () => {
 				})
 			)
 		).toMatchObject({ code: UNIQUE_VIOLATION });
+	});
+
+	it("accepts only Libyan mobiles in canonical form (+2189[1-5]XXXXXXX)", async () => {
+		const userId = await createUser(db);
+		for (const phone of [
+			"0912345678",
+			"+218212345678",
+			"+218962345678",
+			"+21891234567",
+		]) {
+			expect(
+				// biome-ignore lint/performance/noAwaitInLoops: one update at a time on the same row.
+				await pgError(db.update(user).set({ phone }).where(eq(user.id, userId)))
+			).toMatchObject({
+				code: CHECK_VIOLATION,
+				constraint: "user_phone_libyan_mobile_check",
+			});
+		}
+		expect(await pgError(createGuest(db, "+447700900123"))).toMatchObject({
+			code: CHECK_VIOLATION,
+			constraint: "guests_phone_libyan_mobile_check",
+		});
+		await expect(createGuest(db)).resolves.toBeTypeOf("string");
 	});
 });

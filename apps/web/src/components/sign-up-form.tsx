@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useText } from "@/lib/i18n";
 import { authText } from "@/lib/messages/auth";
+import { translateRules, validationText } from "@/lib/messages/validation";
 
 import { selectSubmitState, TextField } from "./form-field";
 import Loader from "./loader";
@@ -26,18 +27,12 @@ interface AuthError {
 	status?: number;
 }
 
-/** Server validation messages are joined with ". "; known ones are shown in the interface language. */
-const translateServerMessage = (message: string, t: typeof authText.en) =>
-	message
-		.split(". ")
-		.map((part) => {
-			const known = (t as Record<string, string>)[part];
-			return known ?? part;
-		})
-		.join(" · ");
-
 /** Maps a Better Auth error response to a form status (4xx: input, 5xx/429: server, none: network). */
-function errorStatus(error: AuthError, t: typeof authText.en): Status {
+function errorStatus(
+	error: AuthError,
+	t: typeof authText.en,
+	rules: typeof validationText.en
+): Status {
 	const status = error.status ?? 0;
 	if (status === 0) {
 		return { kind: "network", message: t.network };
@@ -51,14 +46,13 @@ function errorStatus(error: AuthError, t: typeof authText.en): Status {
 	if (error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
 		return {
 			kind: "validation",
-			message:
-				"An account with this email already exists. Sign in instead, or use another email.",
+			message: t.alreadyExists,
 		};
 	}
 	return {
 		kind: "validation",
 		message: error.message
-			? translateServerMessage(error.message, t)
+			? translateRules(rules, error.message)
 			: t.checkDetails,
 	};
 }
@@ -70,6 +64,7 @@ export default function SignUpForm({
 }) {
 	const router = useRouter();
 	const t = useText(authText);
+	const rules = useText(validationText);
 	const { isPending } = authClient.useSession();
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
 	// Second guard besides the disabled button: one request at a time, even on Enter or double click.
@@ -100,7 +95,7 @@ export default function SignUpForm({
 					phone: value.phone.trim(),
 				});
 				if (error) {
-					setStatus(errorStatus(error, t));
+					setStatus(errorStatus(error, t, rules));
 					return;
 				}
 				setStatus({ kind: "success" });
@@ -152,7 +147,14 @@ export default function SignUpForm({
 
 				<div>
 					<form.Field name="phone">
-						{(field) => <TextField field={field} label={t.phone} type="tel" />}
+						{(field) => (
+							<TextField
+								field={field}
+								hint={rules.phoneHint}
+								label={t.phone}
+								type="tel"
+							/>
+						)}
 					</form.Field>
 				</div>
 

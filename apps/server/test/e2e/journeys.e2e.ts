@@ -119,7 +119,7 @@ async function api<T>(
 async function createAccount(role: Role, approved: boolean) {
 	const { email, phone } = ACCOUNTS[role];
 	const created = await stack.auth.api.signUpEmail({
-		body: { email, name: `E2E ${role}`, password: PASSWORD, phone },
+		body: { email, name: `Demo ${role}`, password: PASSWORD, phone },
 	});
 	await stack.db
 		.update(user)
@@ -331,8 +331,8 @@ describe("cross-role journey", () => {
 		// Staff land on their own area (redirect from /home).
 		await page.waitForFunction(() => location.pathname === "/reception");
 		const pick = async () => {
-			await page.type('[data-testid="person-search"]', "E2E member");
-			await page.locator('[data-person="E2E member"]').click();
+			await page.type('[data-testid="person-search"]', "Demo member");
+			await page.locator('[data-person="Demo member"]').click();
 		};
 		await pick();
 		await page.locator('[data-testid="manual-entry"]').click();

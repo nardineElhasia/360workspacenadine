@@ -24,6 +24,8 @@ import { toast } from "sonner";
 import {
 	FormDialog,
 	PageHeader,
+	PersonNameInput,
+	PhoneInput,
 	QueryView,
 	Section,
 	SelectInput,
@@ -259,15 +261,9 @@ export default function AdminStaffPage() {
 						title={t.createTitle}
 						trigger={t.create}
 					>
-						<TextInput label={t.name} minLength={2} name="name" required />
+						<PersonNameInput label={t.name} name="name" required />
 						<TextInput label={t.email} name="email" required type="email" />
-						<TextInput
-							dir="ltr"
-							label={t.phone}
-							name="phone"
-							required
-							type="tel"
-						/>
+						<PhoneInput label={t.phone} name="phone" required />
 						<TextInput
 							autoComplete="new-password"
 							label={t.password}

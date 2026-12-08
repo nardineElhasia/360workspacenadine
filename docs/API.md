@@ -21,7 +21,7 @@ Status: Phases 3–6 (and the Phase 6 closure) implemented and tested; the remai
 | `GET /admin/users` | `user:list` (admin, receptionist) | `?approval=&role=&limit=&cursor=`; newest first |
 | `POST /admin/users/:id/approve` · `/reject` | `user:update` (admin) | Optional `{reason}`; allowed: pending→approved/rejected, rejected→approved; else 409. Writes notification + audit row |
 
-Sign-up: `POST /api/auth/sign-up/email` with `{name,email,password,phone,locale?}`; phone is normalized (spaces/dashes removed) and must match `+?[0-9]{7,15}`; `role`/`approvalStatus` in the body are refused (400).
+Sign-up: `POST /api/auth/sign-up/email` with `{name,email,password,phone,locale?}`; phone must be a Libyan mobile (091–095; local, +218 or 00218 form, separators and Arabic-Indic digits accepted) and is stored as `+2189XXXXXXXX`; name is letters only (Arabic/Latin, spaces . - ') with ≥ 2 letters; password 10–128, not only spaces. The same rules apply to `/api/auth/admin/create-user`, `PATCH /me` and guests; `role`/`approvalStatus` in the body are refused (400).
 
 Better Auth endpoints (`/api/auth/*`) are part of the attack surface: `admin/create-user` and `admin/set-role` require `user:set-role` (admin only); users created by staff start `pending` unless created by an admin as staff; `update-user` cannot change role or approval (tested).
 
@@ -134,7 +134,7 @@ Error codes (all `{error: {code, message, details?}}`): `VALIDATION`, `BAD_REQUE
 | `GET /admin/insights/overview` | `report:read` (admin) | Pending approvals, subscriptions by status, people inside, bookings today (business day), open charges and outstanding dirhams, charges in review |
 | `GET /admin/insights/usage?from=&to=` | `report:read` | Bookings by space type and status (count, minutes), visits per business day (members, guests), active spaces |
 | `GET /admin/audit?action=&entityType=&actorId=&before=&limit=` | `audit:read` (admin) | Newest first, `nextBefore` cursor; read-only |
-| `GET /admin/users?q=` | `user:list` | Adds a search on name, email or phone (wildcards matched literally) |
+| `GET /admin/users?q=` | `user:list` | Adds a search on name, email or phone (wildcards matched literally; a typed Libyan number such as 0912345678 also matches its stored form) |
 | `POST /api/auth/admin/create-user` (Better Auth) | receptionist without `role` | Creates a `pending` subscriber at the desk; with `role` → 403 (needs `user:set-role`) |
 
 ## Phase 7 UI contract index (screens → endpoints)

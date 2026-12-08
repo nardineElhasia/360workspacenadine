@@ -1,3 +1,4 @@
+import { normalizeLibyanPhone } from "@360workspacenadine/auth/validation";
 import { user } from "@360workspacenadine/db/schema/auth";
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
 
@@ -36,12 +37,15 @@ export async function listUsers(
 	const pattern = filter.q
 		? `%${filter.q.replaceAll(LIKE_SPECIAL, (m) => `\\${m}`)}%`
 		: null;
+	// "0912345678" finds the stored "+218912345678".
+	const phoneQuery = filter.q ? normalizeLibyanPhone(filter.q) : null;
 	const conditions = [
 		pattern
 			? or(
 					ilike(user.name, pattern),
 					ilike(user.email, pattern),
-					ilike(user.phone, pattern)
+					ilike(user.phone, pattern),
+					phoneQuery ? eq(user.phone, phoneQuery) : undefined
 				)
 			: undefined,
 		filter.approval ? eq(user.approvalStatus, filter.approval) : undefined,

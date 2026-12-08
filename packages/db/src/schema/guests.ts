@@ -37,6 +37,11 @@ export const guests = pgTable(
 		...timestamps,
 	},
 	(table) => [
+		// Libyan mobile in canonical form (packages/auth/src/validation.ts).
+		check(
+			"guests_phone_libyan_mobile_check",
+			sql`${table.phone} is null or ${table.phone} ~ '^\\+2189[1-5][0-9]{7}$'`
+		),
 		check(
 			"guests_not_merged_into_self",
 			sql`${table.mergedIntoId} is null or ${table.mergedIntoId} <> ${table.id}`

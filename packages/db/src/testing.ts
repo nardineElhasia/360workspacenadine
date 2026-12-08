@@ -1,6 +1,6 @@
 import "varlock/auto-load";
 
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -49,6 +49,26 @@ export async function resetTestDatabase(
 	return db;
 }
 
+const PHONE_SUBSCRIBERS = 10_000_000;
+const MOBILE_PREFIXES = ["91", "92", "93", "94", "95"] as const;
+
+/** A random valid Libyan mobile number (+2189[1-5]XXXXXXX). */
+export function testPhone(): string {
+	const prefix = MOBILE_PREFIXES[randomInt(MOBILE_PREFIXES.length)];
+	const subscriber = String(randomInt(PHONE_SUBSCRIBERS)).padStart(7, "0");
+	return `+218${prefix}${subscriber}`;
+}
+
+const NAME_LETTERS = "abcdefghij";
+
+/** A unique person name with no digits (names are letters only): testName("Person", 12) → "Person Bc". */
+export function testName(prefix: string, counter: number): string {
+	const suffix = [...String(counter)]
+		.map((digit) => NAME_LETTERS[Number(digit)])
+		.join("");
+	return `${prefix} ${suffix.charAt(0).toUpperCase()}${suffix.slice(1)}`;
+}
+
 export async function createUser(
 	db: Database,
 	role: "admin" | "receptionist" | "subscriber" = "subscriber"
@@ -58,7 +78,7 @@ export async function createUser(
 		email: `${id}@example.test`,
 		id,
 		name: `Test ${role}`,
-		phone: `+2189${id.replaceAll(/\D/g, "").slice(0, 8)}`,
+		phone: testPhone(),
 		role,
 	});
 	return id;

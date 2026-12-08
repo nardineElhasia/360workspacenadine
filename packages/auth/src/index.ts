@@ -15,7 +15,14 @@ import {
 	MAX_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,
 	signUpBodySchema,
+	signUpSchema,
 } from "./sign-up-schema";
+import {
+	isValidPersonName,
+	NAME_MESSAGE,
+	normalizeLibyanPhone,
+	PHONE_MESSAGE,
+} from "./validation";
 
 export interface AuthConfig {
 	BETTER_AUTH_SECRET: string;
@@ -23,19 +30,31 @@ export interface AuthConfig {
 	CORS_ORIGIN: string;
 }
 
-const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
-const PHONE_SEPARATORS = /[\s-]/g;
+const EXTRA_SPACES = /\s+/g;
 const LOCALES = new Set(["ar", "en"]);
 
+/** Every path that creates or updates a user ends here: Libyan mobile, stored canonical. */
 function normalizePhone(value: unknown): string {
-	const phone =
-		typeof value === "string"
-			? value.trim().replaceAll(PHONE_SEPARATORS, "")
-			: "";
-	if (!PHONE_PATTERN.test(phone)) {
-		throw new APIError("BAD_REQUEST", { message: "Invalid phone number" });
+	const phone = typeof value === "string" ? normalizeLibyanPhone(value) : null;
+	if (!phone) {
+		throw new APIError("BAD_REQUEST", {
+			code: "VALIDATION_ERROR",
+			fields: { phone: PHONE_MESSAGE },
+			message: PHONE_MESSAGE,
+		});
 	}
 	return phone;
+}
+
+function checkName(value: unknown): string {
+	if (typeof value !== "string" || !isValidPersonName(value)) {
+		throw new APIError("BAD_REQUEST", {
+			code: "VALIDATION_ERROR",
+			fields: { name: NAME_MESSAGE },
+			message: NAME_MESSAGE,
+		});
+	}
+	return value.trim().replaceAll(EXTRA_SPACES, " ");
 }
 
 function checkLocale(value: unknown): string {
@@ -48,6 +67,7 @@ function checkLocale(value: unknown): string {
 /** Normalizes and validates the extra profile fields Better Auth accepts on sign-up. */
 const validateProfileInput = (input: Record<string, unknown>) => ({
 	locale: checkLocale(input.locale ?? "ar"),
+	name: checkName(input.name),
 	phone: normalizePhone(input.phone),
 });
 
@@ -57,6 +77,9 @@ function validateProfileUpdate<T extends Record<string, unknown>>(data: T): T {
 	if ("phone" in data) {
 		checked.phone = normalizePhone(data.phone);
 	}
+	if ("name" in data) {
+		checked.name = checkName(data.name);
+	}
 	if ("locale" in data) {
 		checked.locale = checkLocale(data.locale);
 	}
@@ -64,14 +87,26 @@ function validateProfileUpdate<T extends Record<string, unknown>>(data: T): T {
 }
 
 /**
- * Zod gate for self-registration: runs before Better Auth touches the database, so invalid
+ * Zod gate for self-registration and staff-created accounts: runs before Better Auth touches the database, so invalid
  * input never reaches it. Errors list every invalid field (`fields`) for the form.
  */
 const validateSignUp = createAuthMiddleware(async (ctx) => {
-	if (ctx.path !== "/sign-up/email") {
+	let parsed: Awaited<ReturnType<typeof signUpBodySchema.safeParseAsync>>;
+	if (ctx.path === "/sign-up/email") {
+		parsed = await signUpBodySchema.safeParseAsync(ctx.body ?? {});
+	} else if (ctx.path === "/admin/create-user") {
+		// Staff-created accounts (desk registration, new staff): same rules, phone in `data`.
+		const body = (ctx.body ?? {}) as Record<string, unknown>;
+		const data = (body.data ?? {}) as Record<string, unknown>;
+		parsed = await signUpSchema.safeParseAsync({
+			email: body.email,
+			name: body.name,
+			password: body.password,
+			phone: data.phone,
+		});
+	} else {
 		return;
 	}
-	const parsed = await signUpBodySchema.safeParseAsync(ctx.body ?? {});
 	if (parsed.success) {
 		return;
 	}
