@@ -80,34 +80,43 @@ export const adminChargeRoutes = new Hono<AppEnv>()
 	.get("/:id", requireFinancial("payment.read"), async (c) =>
 		c.json(await getCharge(c.var.deps.db, uuidParam(c, "Charge")))
 	)
-	.post("/:id/:kind{payments|refunds}", async (c) => {
-		const input = paymentBody.parse(await c.req.json());
-		return c.json(
-			await recordChargePayment(
-				c.var.deps,
-				uuidParam(c, "Charge"),
-				{
-					...input,
-					kind: c.req.param("kind") === "payments" ? "payment" : "refund",
-				},
-				await chargeActor(c)
-			),
-			201
-		);
-	})
-	.post("/:id/adjustments", async (c) => {
-		const input = adjustmentBody.parse(await c.req.json());
-		return c.json(
-			await adjustCharge(
-				c.var.deps,
-				uuidParam(c, "Charge"),
-				input,
-				await chargeActor(c)
-			),
-			201
-		);
-	})
-	.post("/:id/approve", async (c) => {
+	// Coarse guard first (401/403 before the body is read); the service checks the exact permission.
+	.post(
+		"/:id/:kind{payments|refunds}",
+		requireFinancial("payment.record", "payment.installment", "payment.refund"),
+		async (c) => {
+			const input = paymentBody.parse(await c.req.json());
+			return c.json(
+				await recordChargePayment(
+					c.var.deps,
+					uuidParam(c, "Charge"),
+					{
+						...input,
+						kind: c.req.param("kind") === "payments" ? "payment" : "refund",
+					},
+					await chargeActor(c)
+				),
+				201
+			);
+		}
+	)
+	.post(
+		"/:id/adjustments",
+		requireFinancial("charge.adjust", "charge.discount", "charge.waive"),
+		async (c) => {
+			const input = adjustmentBody.parse(await c.req.json());
+			return c.json(
+				await adjustCharge(
+					c.var.deps,
+					uuidParam(c, "Charge"),
+					input,
+					await chargeActor(c)
+				),
+				201
+			);
+		}
+	)
+	.post("/:id/approve", requireFinancial("charge.approve"), async (c) => {
 		const body = z
 			.object({ reason: reason.optional() })
 			.strict()
