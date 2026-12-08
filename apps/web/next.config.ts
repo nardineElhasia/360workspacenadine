@@ -4,7 +4,34 @@ const withVarlock = varlockNextConfigPlugin();
 
 import type { NextConfig } from "next";
 
+/**
+ * Baseline security headers for every page (Day 10 review, A02). The reception scanner
+ * needs the camera on this origin only. A full script CSP is not set yet (Next.js inline
+ * scripts need nonces); `frame-ancestors` already blocks clickjacking.
+ */
+const SECURITY_HEADERS = [
+	{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+	{ key: "X-Frame-Options", value: "DENY" },
+	{ key: "X-Content-Type-Options", value: "nosniff" },
+	{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+	{
+		key: "Permissions-Policy",
+		value: "camera=(self), microphone=(), geolocation=(), payment=()",
+	},
+	...(process.env.NODE_ENV === "production"
+		? [
+				{
+					key: "Strict-Transport-Security",
+					value: "max-age=31536000; includeSubDomains",
+				},
+			]
+		: []),
+];
+
 const nextConfig: NextConfig = {
+	headers: () =>
+		Promise.resolve([{ headers: SECURITY_HEADERS, source: "/:path*" }]),
+	poweredByHeader: false,
 	reactCompiler: true,
 	typedRoutes: true,
 };
