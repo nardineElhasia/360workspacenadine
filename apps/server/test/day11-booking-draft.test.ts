@@ -13,6 +13,7 @@ import {
 	bookingDraftJsonSchema,
 	type DemoError,
 	extractBookingDraft,
+	looseJsonSchema,
 	validateDraft,
 } from "../demo/day11/booking-draft";
 
@@ -198,6 +199,9 @@ describe("Day 11 BookingDraft demo (offline)", () => {
 			required: string[];
 		};
 		expect(schema.additionalProperties).toBe(false);
+		// The CLI's validator rejects the draft 2020-12 meta-schema URI (found in the live run).
+		expect(schema).not.toHaveProperty("$schema");
+		expect(looseJsonSchema()).not.toHaveProperty("$schema");
 		expect(schema.required.sort()).toEqual([
 			"date",
 			"endsAt",

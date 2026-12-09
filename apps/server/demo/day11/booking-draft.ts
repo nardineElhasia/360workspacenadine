@@ -18,6 +18,18 @@ import { z } from "zod";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * JSON Schema for the SDK, without the `$schema` URI: the Claude Code CLI's validator
+ * rejects the draft 2020-12 meta-schema reference that `z.toJSONSchema` adds.
+ */
+function toSdkSchema(schema: z.ZodType): Record<string, unknown> {
+	const { $schema: _meta, ...body } = z.toJSONSchema(schema) as Record<
+		string,
+		unknown
+	>;
+	return body;
+}
+
 /** The fields of the booking contract (`modules/bookings/routes.ts`) a sentence can fill. */
 export const BOOKING_FIELDS = ["space", "date", "startsAt", "endsAt"] as const;
 
@@ -86,18 +98,14 @@ export const BookingDraft = z
 export type BookingDraft = z.infer<typeof BookingDraft>;
 
 /** JSON Schema handed to the SDK's structured output. */
-export const bookingDraftJsonSchema = () =>
-	z.toJSONSchema(BookingDraft, { target: "draft-2020-12" }) as Record<
-		string,
-		unknown
-	>;
+export const bookingDraftJsonSchema = () => toSdkSchema(BookingDraft);
 
 /**
  * Deliberately loose schema for the failure demo: every field is free text, so the
  * model can answer in words ("tomorrow afternoon") and the Zod guard must catch it.
  */
 export const looseJsonSchema = () =>
-	z.toJSONSchema(
+	toSdkSchema(
 		z.object({
 			date: z.string().describe("The day, in words"),
 			endsAt: z.string().describe("The end time, in words"),
@@ -105,7 +113,7 @@ export const looseJsonSchema = () =>
 			spaceHint: z.string(),
 			startsAt: z.string().describe("The start time, in words"),
 		})
-	) as Record<string, unknown>;
+	);
 
 export class DemoError extends Error {
 	readonly kind:

@@ -79,6 +79,40 @@ exit=3
 
 Success with the locked-down options asserted; nullable fields with `missingFields`; schema failure (words instead of ISO values, so `date`, `startsAt` and `endsAt` issues); `missingFields` consistency, end after start, no extra keys; missing or blank token refused before the SDK starts; SDK errors wrapped (`spawn failed`, `error_max_turns`, no output); timeout cancels through the `AbortController` (300 ms); the JSON Schema is strict with every field required.
 
-### Live runs with a token
+### Live runs with a token (2026-12-09)
 
-Pending until `.env.day11` is created (see Authentication).
+`.env.day11` is present and git-ignored. Its value was never printed; only its shape was checked: `sk-ant-oat01-` prefix, valid characters, no whitespace or quotes, one line, **79 characters**.
+
+**Run 1, success sentence, first attempt (actual), a real defect found:**
+
+```
+❌ sdk_error: Claude Agent SDK error: Claude Code process exited with code 1. stderr: Error: --json-schema is not a valid JSON Schema: no schema with key or ref "https://json-schema.org/draft/2020-12/schema"
+exit=1
+```
+
+**Fix:** `z.toJSONSchema` adds a draft 2020-12 `$schema` URI that the Claude Code CLI's validator does not know. Both schemas are now sent without `$schema` (`toSdkSchema()`), and an offline test asserts it.
+
+**Run 1, after the fix (actual), authentication refused:**
+
+```
+❌ sdk_error: Claude Agent SDK error: Claude Code returned an error result: Failed to authenticate. API Error: 401 OAuth access token is invalid.
+exit=1
+```
+
+The schema is now accepted, and the SDK error guard reports the API refusal cleanly. The configured token is rejected by the API: at 79 characters it is most likely truncated (the `claude setup-token` output wraps across terminal lines) or it has been revoked. **Pending:** a new token from `claude setup-token`, then rerun the success demo and the `--invalid` failure demo.
+
+**Run 3, 1-second timeout (actual):**
+
+```
+$ npm run demo:day11 -- --timeout-ms 1000
+Sentence : Book me a meeting room tomorrow from 2pm to 4pm for a team workshop.
+Today    : 2026-12-09 (Africa/Tripoli)
+Timeout  : 1000 ms
+Schema   : BookingDraft
+
+❌ timeout: Cancelled after 1000 ms (timeout)
+real 3.31     (includes Node/tsx start-up)
+exit=4
+```
+
+**Run 2, `--invalid` schema failure:** pending a valid token. The same validation path is proven offline (words instead of ISO values: `date`, `startsAt` and `endsAt` rejected with readable messages).
