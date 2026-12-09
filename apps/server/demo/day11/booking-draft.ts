@@ -287,16 +287,21 @@ export function lockedDownOptions(
 	};
 }
 
-/** Extracts a BookingDraft from one sentence, with credential, SDK, schema and timeout guards. */
-export async function extractBookingDraft(
-	sentence: string,
-	options: ExtractOptions
-): Promise<{ draft: BookingDraft; raw: unknown; costUsd: number }> {
-	const token = requireCredentials(options.env ?? process.env);
+/** One structured-output run of the locked-down agent, with the SDK, timeout and output guards. */
+export async function runStructured<T>(input: {
+	env?: NodeJS.ProcessEnv;
+	prompt: string;
+	queryFn?: typeof sdkQuery;
+	schema: Record<string, unknown>;
+	systemPrompt: string;
+	timeoutMs: number;
+	validate: (raw: unknown) => T;
+}): Promise<{ costUsd: number; raw: unknown; value: T }> {
+	const token = requireCredentials(input.env ?? process.env);
 	const queryFn =
-		options.queryFn ?? (await import("@anthropic-ai/claude-agent-sdk")).query;
+		input.queryFn ?? (await import("@anthropic-ai/claude-agent-sdk")).query;
 	const abortController = new AbortController();
-	const timer = setTimeout(() => abortController.abort(), options.timeoutMs);
+	const timer = setTimeout(() => abortController.abort(), input.timeoutMs);
 	let raw: unknown;
 	let costUsd = 0;
 	try {
@@ -304,11 +309,10 @@ export async function extractBookingDraft(
 			options: lockedDownOptions(
 				token,
 				abortController,
-				options.schema ?? bookingDraftJsonSchema(),
-				systemPrompt(options.spaceKinds)
+				input.schema,
+				input.systemPrompt
 			),
-			// Delimited so instructions inside the member's text stay data (Day 11 eval, case 10).
-			prompt: `Today is ${options.today}.\n<sentence>\n${sentence.replaceAll("</sentence>", "")}\n</sentence>`,
+			prompt: input.prompt,
 		});
 		for await (const message of run as AsyncIterable<SDKMessage>) {
 			if (message.type !== "result") {
@@ -324,7 +328,7 @@ export async function extractBookingDraft(
 		}
 	} catch (error) {
 		if (abortController.signal.aborted || error instanceof AbortError) {
-			throw new DemoError(`Cancelled after ${options.timeoutMs} ms (timeout)`, {
+			throw new DemoError(`Cancelled after ${input.timeoutMs} ms (timeout)`, {
 				cause: error,
 				kind: "timeout",
 			});
@@ -344,7 +348,25 @@ export async function extractBookingDraft(
 			kind: "no_structured_output",
 		});
 	}
-	return { costUsd, draft: validateDraft(raw), raw };
+	return { costUsd, raw, value: input.validate(raw) };
+}
+
+/** Extracts a BookingDraft from one sentence, with credential, SDK, schema and timeout guards. */
+export async function extractBookingDraft(
+	sentence: string,
+	options: ExtractOptions
+): Promise<{ draft: BookingDraft; raw: unknown; costUsd: number }> {
+	const result = await runStructured({
+		env: options.env,
+		// Delimited so instructions inside the member's text stay data (Day 11 eval, case 10).
+		prompt: `Today is ${options.today}.\n<sentence>\n${sentence.replaceAll("</sentence>", "")}\n</sentence>`,
+		queryFn: options.queryFn,
+		schema: options.schema ?? bookingDraftJsonSchema(),
+		systemPrompt: systemPrompt(options.spaceKinds),
+		timeoutMs: options.timeoutMs,
+		validate: validateDraft,
+	});
+	return { costUsd: result.costUsd, draft: result.value, raw: result.raw };
 }
 
 /** Guard 3: the model's output is data until Zod accepts it. */

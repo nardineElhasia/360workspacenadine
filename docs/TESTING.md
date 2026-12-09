@@ -52,7 +52,7 @@ DB package total: 53/53 passed; hardening suite stable over 3 runs (2026-12-07).
 
 Runs the real Hono app + Better Auth in-process (`app.request`) against its own database `workspace360_api_test` (so it can run in parallel with the DB suite). Covers: health, JSON 404, security headers, 429 rate limit, sign-up → pending subscriber, injected `role`/`approvalStatus` refused, phone required/validated/normalized/unique, 401 anonymous, 403 pending/banned/wrong role, receptionist can list but not approve, approve → notification + audit + 409 on repeat, reject → approve, 404 unknown user, keyset pagination + filters, validation errors (limit, cursor, unknown fields).
 
-One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`, `workspace360_insights_test`, `workspace360_e2e_test`).
+One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`, `workspace360_insights_test`, `workspace360_e2e_test`, `workspace360_day11_test`, `workspace360_assistant_test`).
 
 Hardening additions: Better Auth endpoints (receptionist cannot create an admin or set roles, staff-created subscribers stay pending, `update-user` cannot self-approve, ban revokes the session).
 

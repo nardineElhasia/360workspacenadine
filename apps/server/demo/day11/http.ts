@@ -5,6 +5,7 @@
  * follow. It creates no booking and never touches the database.
  *
  * POST /api/v1/dev/ai/booking-draft   { sentence, timeoutMs?, schema?: "strict" | "loose" }
+ * POST /api/v1/dev/ai/assistant-turn  { message, current, history }  (360 Assistant)
  */
 import { spaceTypes } from "@360workspacenadine/db/schema/catalog";
 import { eq } from "drizzle-orm";
@@ -14,6 +15,13 @@ import { z } from "zod";
 import type { AppEnv } from "../../src/context";
 import { AppError, errorBody } from "../../src/lib/errors";
 import { loadSession, requirePermission } from "../../src/middleware/auth";
+import {
+	assistantTurn,
+	HistoryEntry,
+	KnownBooking,
+	MAX_HISTORY,
+	MAX_MESSAGE,
+} from "./assistant";
 import {
 	DemoError,
 	type ExtractOptions,
@@ -64,7 +72,38 @@ const assistantBody = z
 	.object({ sentence: z.string().trim().min(3).max(500) })
 	.strict();
 
+const turnBody = z
+	.object({
+		current: KnownBooking,
+		history: z.array(HistoryEntry).max(MAX_HISTORY).default([]),
+		message: z.string().trim().min(1).max(MAX_MESSAGE),
+	})
+	.strict();
+
+/** Per-member turn budget (each turn spends real tokens): a sliding window, in memory. */
+const TURN_LIMIT = 30;
+const TURN_WINDOW_MS = 10 * 60_000;
+const turnLog = new Map<string, number[]>();
+
+function takeTurn(userId: string, limit: number, now = Date.now()): boolean {
+	const recent = (turnLog.get(userId) ?? []).filter(
+		(at) => now - at < TURN_WINDOW_MS
+	);
+	if (recent.length >= limit) {
+		turnLog.set(userId, recent);
+		return false;
+	}
+	recent.push(now);
+	turnLog.set(userId, recent);
+	return true;
+}
+
 type DraftInput = z.infer<typeof body>;
+
+const tripoliToday = () =>
+	new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tripoli" }).format(
+		new Date()
+	);
 
 /** The workspace's active space types (read-only), so the prompt never hard-codes them. */
 function activeSpaceKinds(c: Context<AppEnv>): Promise<SpaceKind[]> {
@@ -100,9 +139,13 @@ export function createDay11PlaygroundRoutes(
 		extract?: typeof extractBookingDraft;
 		credentials?: () => NodeJS.ProcessEnv;
 		nodeEnv?: string;
+		turn?: typeof assistantTurn;
+		turnLimit?: number;
 	} = {}
 ) {
 	const extract = options.extract ?? extractBookingDraft;
+	const turn = options.turn ?? assistantTurn;
+	const turnLimit = options.turnLimit ?? TURN_LIMIT;
 	const credentials = options.credentials ?? credentialEnv;
 
 	/** Runs the guarded extraction once for the signed-in user; never books or writes. */
@@ -118,9 +161,7 @@ export function createDay11PlaygroundRoutes(
 		running.add(userId);
 		const started = Date.now();
 		try {
-			const today = new Intl.DateTimeFormat("en-CA", {
-				timeZone: "Africa/Tripoli",
-			}).format(new Date());
+			const today = tripoliToday();
 			const extractOptions: ExtractOptions = {
 				env: credentials(),
 				schema: input.schema === "loose" ? looseJsonSchema() : undefined,
@@ -133,6 +174,46 @@ export function createDay11PlaygroundRoutes(
 				...shape(result),
 				durationMs: Date.now() - started,
 				today,
+			});
+		} catch (error) {
+			if (error instanceof DemoError) {
+				return errorResponse(c, error, started);
+			}
+			throw error;
+		} finally {
+			running.delete(userId);
+		}
+	}
+
+	/** One guarded 360 Assistant turn for the signed-in member; never books or writes. */
+	async function runTurn(c: Context<AppEnv>, input: z.infer<typeof turnBody>) {
+		const userId = c.var.user?.id ?? "";
+		if (running.has(userId)) {
+			throw new AppError(409, "CONFLICT", "A reply is already being prepared");
+		}
+		if (!takeTurn(userId, turnLimit)) {
+			return c.json(
+				errorBody(
+					"RATE_LIMITED",
+					"Too many assistant messages; wait a few minutes"
+				),
+				429
+			);
+		}
+		running.add(userId);
+		const started = Date.now();
+		try {
+			const today = tripoliToday();
+			const result = await turn(input, {
+				env: credentials(),
+				spaceKinds: await activeSpaceKinds(c),
+				timeoutMs: MAX_TIMEOUT_MS,
+				today,
+			});
+			return c.json({
+				durationMs: Date.now() - started,
+				today,
+				turn: result.turn,
 			});
 		} catch (error) {
 			if (error instanceof DemoError) {
@@ -182,6 +263,16 @@ export function createDay11PlaygroundRoutes(
 						{ schema: "strict", sentence, timeoutMs: MAX_TIMEOUT_MS },
 						(result) => ({ draft: result.draft })
 					);
+				}
+			)
+			// 360 Assistant: one conversation turn. Same guards; the reply is a validated
+			// draft and an intent. Availability, credits and booking stay with the existing APIs.
+			.post(
+				"/assistant-turn",
+				requirePermission({ booking: ["create-own"] }),
+				async (c) => {
+					const input = turnBody.parse(await c.req.json().catch(() => ({})));
+					return await runTurn(c, input);
 				}
 			)
 	);
