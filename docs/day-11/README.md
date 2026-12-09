@@ -195,3 +195,45 @@ exit=2
 | Isolated from the production booking flow | Demo imports only the SDK, Zod and Node built-ins; 0 imports from `src/`; 0 references in the production bundle; no database access | ✅ |
 
 **Automated tests (2026-12-09):** Day 11 offline suite 9/9; server package 198/198 (189 + 9). The DB package passed 64/64 when run on its own. In the combined `npm test` run, PostgreSQL raised `out of shared memory` (`max_locks_per_transaction`) while the DB and server suites ran migrations in parallel on this machine. One separate DB run also had 1 transient failure that was not captured; the next run passed 64/64. Lint is clean and TypeScript passes 5/5. The same validation path is proven offline (words instead of ISO values: `date`, `startsAt` and `endsAt` rejected with readable messages).
+
+## AI Booking Playground (development only)
+
+A small staff page that runs the same Day 11 extraction from the browser. It reuses the `BookingDraft` schema, `extractBookingDraft()`, all four guards (schema/Zod, missing token, SDK errors, timeout) and `redact()`; nothing was copied or rewritten.
+
+- **URL (dev):** http://localhost:3001/dev/ai-booking (sign in as an admin or receptionist; the sidebar shows "AI Booking Playground" under Reception, in development only).
+- **API (dev):** `POST http://localhost:3000/api/v1/dev/ai/booking-draft` with `{ sentence, timeoutMs?: 1000..60000, schema?: "strict" | "loose" }`.
+
+| File | Purpose |
+|---|---|
+| `apps/server/demo/day11/http.ts` | Dev route: production 404 guard, `loadSession`, `requirePermission({ booking: ["create-any"] })`, body validation, one run per user (409), error mapping |
+| `apps/server/src/app.ts` | Optional `devRoutes` mounted at `/api/v1/dev` with an extra 30/min rate limit |
+| `apps/server/src/index.ts` | `loadDevRoutes()`: skipped in production; the import path is built at runtime so the bundler cannot follow it |
+| `apps/web/src/app/(app)/dev/ai-booking/page.dev.tsx` | Page; `.dev.tsx` is a page extension in development only (`next.config.ts`) |
+| `apps/web/src/app/(app)/dev/ai-booking/playground.tsx`, `text.ts` | UI with the existing components; Arabic/English, RTL, light/dark |
+| `apps/server/test/day11-playground.test.ts` | 10 route tests (real sessions, real guards, fake SDK) |
+| `apps/server/test/lab/day11-playground-live.ts` | Live run through the route on the throwaway `workspace360_day11_test` DB |
+
+**What the page shows:** the sentence box with three examples, timeout (60 s / 10 s / 1 s) and schema (BookingDraft / loose failure demo); a loading state; the readable draft (date, start, end, space, "not provided" for nulls); missing-field badges; the structured JSON; time taken and estimated cost; and errors with a friendly message, the redacted server message and the field-level validation issues.
+
+**Security:** the token stays on the server. The route reads `CLAUDE_CODE_OAUTH_TOKEN` from the git-ignored `.env.day11` into a private object per request; it is never placed in `process.env`, logged or returned. Every error message goes through `redact()`. Only staff (`booking: create-any`: admin, receptionist) may call it; subscribers get 403 and anonymous requests 401. It creates no booking and writes nothing to the database.
+
+**Error mapping:** validation 422 `AI_VALIDATION` (with issues) · missing token 503 `AI_NOT_CONFIGURED` · SDK error 502 `AI_SDK_ERROR` · no structured output 502 `AI_NO_OUTPUT` · timeout 504 `AI_TIMEOUT` · bad input 400 · second run in flight 409.
+
+**Excluded from production (verified 2026-12-09):**
+- Server: `npm run build`, then `grep -rlE 'claude-agent-sdk|BookingDraft|createDay11' apps/server/dist` → 0 files. (A first attempt with a constant import path *was* bundled by tsdown; the path is now built at runtime.) The route also answers 404 if `NODE_ENV=production` (tested).
+- Web: the production route list has no `/dev/ai-booking`; no client chunk contains the playground code; `next start` serves the Next.js "not found" page there. Its HTTP status is 200 because the `(app)` layout has already started streaming; the playground itself is not in the build. Only the nav label string remains in the shared messages.
+
+**Results (2026-12-09, actual):**
+
+Route tests: `npx vitest run test/day11-playground.test.ts` → 10/10 (401 anonymous, 403 subscriber, 404 production, 200 draft with 0 bookings written, missing fields, 400 bad input, 422 with field issues, 504 timeout, 503 no token, token redacted from SDK errors).
+
+Live through the route with the real SDK (`npx tsx test/lab/day11-playground-live.ts`, receptionist session):
+
+| Request | Status | Result |
+|---|---|---|
+| "Book me the meeting room tomorrow from 2pm to 4pm" | 200 | `2026-12-10`, 14:00–16:00 +02:00, meeting room, `missingFields: []`; 4385 ms, ~$0.0094 |
+| "I need a desk sometime next week" | 200 | date/start/end `null`, `missingFields: [date, startsAt, endsAt]`, desk; 3416 ms |
+| loose schema, "next Tuesday 2-4pm" | 422 | `AI_VALIDATION`: `date must be YYYY-MM-DD`, `endsAt`/`startsAt` invalid ISO datetime |
+| 1 s timeout | 504 | `AI_TIMEOUT`, "Cancelled after 1000 ms (timeout)"; the response returned after 3007 ms while the SDK process shut down |
+
+Bookings before 0, after 0. Server suite 208/208; lint clean; web and server types pass; `npm run build` passes.

@@ -51,6 +51,8 @@ const MAX_BODY_BYTES = 100 * 1024;
 
 export interface AppOptions {
 	corsOrigin: string;
+	/** Development-only routes under /api/v1/dev (never passed in production). */
+	devRoutes?: Hono<AppEnv>;
 	logRequests?: boolean;
 	rateLimitPerMinute?: number;
 	/** Reverse proxies whose X-Forwarded-For entries are trusted (default 0: none). */
@@ -91,6 +93,11 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 	app.on(["POST", "GET"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
 
 	const api = createApiRoutes(options.rateLimitPerMinute ?? 300);
+
+	if (options.devRoutes) {
+		app.use("/api/v1/dev/*", rateLimit({ max: 30, windowMs: 60_000 }));
+		app.route("/api/v1/dev", options.devRoutes);
+	}
 
 	app.route("/api/v1", api);
 

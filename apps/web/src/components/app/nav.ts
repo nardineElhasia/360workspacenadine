@@ -21,6 +21,7 @@ import {
 	ScanLine,
 	Settings,
 	ShieldCheck,
+	Sparkles,
 	Tags,
 	Timer,
 	User,
@@ -243,6 +244,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
 		icon: FileClock,
 		label: "navAdminAudit",
 	},
+	// Day 11 AI Booking Playground: development builds only, staff only (server enforces too).
+	...(process.env.NODE_ENV === "production"
+		? []
+		: [
+				{
+					allow: (s: AppSession) => s.can({ booking: ["create-any"] }),
+					area: "reception" as const,
+					href: "/dev/ai-booking",
+					icon: Sparkles,
+					label: "navDevAiBooking" as const,
+				},
+			]),
 ];
 
 /** Landing page per role after sign-in. */
