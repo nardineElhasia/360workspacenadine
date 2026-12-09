@@ -115,6 +115,30 @@ export const looseJsonSchema = () =>
 		})
 	);
 
+const SECRET_PATTERNS = [
+	/sk-ant-[A-Za-z0-9_-]+/g,
+	/(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN)=\S+/g,
+	/(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi,
+];
+
+/** Masks credentials in any text before it is shown or logged. */
+export function redact(text: string): string {
+	return SECRET_PATTERNS.reduce(
+		(result, pattern) =>
+			result.replace(pattern, (match, prefix?: string) => {
+				if (match.startsWith("sk-ant-")) {
+					return "sk-ant-[REDACTED]";
+				}
+				const [name] = match.split("=");
+				if (match.includes("=") && name) {
+					return `${name}=[REDACTED]`;
+				}
+				return `${typeof prefix === "string" ? prefix : ""}[REDACTED]`;
+			}),
+		text
+	);
+}
+
 export class DemoError extends Error {
 	readonly kind:
 		| "missing_credentials"
@@ -132,7 +156,8 @@ export class DemoError extends Error {
 			kind: DemoError["kind"];
 		}
 	) {
-		super(message, { cause: options.cause });
+		// Error text can come from the SDK/CLI; it is masked before anyone sees it.
+		super(redact(message), { cause: options.cause });
 		this.kind = options.kind;
 		this.issues = options.issues;
 	}

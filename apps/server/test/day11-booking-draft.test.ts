@@ -14,6 +14,7 @@ import {
 	type DemoError,
 	extractBookingDraft,
 	looseJsonSchema,
+	redact,
 	validateDraft,
 } from "../demo/day11/booking-draft";
 
@@ -209,5 +210,20 @@ describe("Day 11 BookingDraft demo (offline)", () => {
 			"spaceHint",
 			"startsAt",
 		]);
+	});
+
+	it("redacts credentials from every error message", async () => {
+		const fake = "sk-ant-oat01-FAKEfakeFAKEfake_0123456789-abcdef";
+		expect(redact(`401 for ${fake}`)).toBe("401 for sk-ant-[REDACTED]");
+		expect(redact(`CLAUDE_CODE_OAUTH_TOKEN=${fake}`)).not.toContain("FAKE");
+		expect(redact("Authorization: Bearer abc.def.ghijklmnop")).toBe(
+			"Authorization: Bearer [REDACTED]"
+		);
+		const error = await failure(
+			run(fakeQuery({ error: new Error(`command not found: ${fake}`) }))
+		);
+		expect(error.message).toBe(
+			"Claude Agent SDK error: command not found: sk-ant-[REDACTED]"
+		);
 	});
 });

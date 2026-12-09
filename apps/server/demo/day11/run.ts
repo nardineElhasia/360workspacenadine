@@ -10,6 +10,7 @@ import {
 	DemoError,
 	extractBookingDraft,
 	looseJsonSchema,
+	redact,
 } from "./booking-draft";
 
 const DEFAULT_SENTENCE =
@@ -63,5 +64,9 @@ try {
 		console.error(`\n❌ ${error.kind}: ${error.message}`);
 		process.exit(EXIT[error.kind]);
 	}
-	throw error;
+	// Unexpected errors: print a redacted message only, never the raw error object.
+	console.error(
+		`\n❌ unexpected: ${redact(error instanceof Error ? error.message : String(error))}`
+	);
+	process.exit(1);
 }

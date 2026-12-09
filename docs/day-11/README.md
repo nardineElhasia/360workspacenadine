@@ -46,8 +46,8 @@ claude setup-token                       # browser sign-in; prints a long-lived 
 cd ~/Documents/360workspacenadine-/apps/server
 read -rs "TOKEN?Paste token: "; echo
 print -r -- "CLAUDE_CODE_OAUTH_TOKEN=$TOKEN" > .env.day11; chmod 600 .env.day11; unset TOKEN
-# check (prints only length and prefix): expect "108 true"
-node --env-file=.env.day11 -e 'const t=process.env.CLAUDE_CODE_OAUTH_TOKEN||"";console.log(t.length,t.startsWith("sk-ant-oat01-"))'
+# The person checks the length themselves (108 for a well-formed token). The assistant never
+# sources, prints or inspects .env.day11; the demo loads it only through `node --env-file-if-exists`.
 ```
 
 `npm run demo:day11` loads it with `node --env-file-if-exists=.env.day11`. `.env.day11` is ignored (`apps/server/.gitignore: .env*`, root `.gitignore: .env.*`).
@@ -129,8 +129,69 @@ exit=1
 exit=1
 ```
 
-**Cause:** `.env.day11` held `CLAUDE_CODE_OAUTH_TOKEN=%s <token>`. The `printf` format text was saved with the token, so the value sent was 111 characters (`%s`, a space, then the 108-character token). The setup command above now uses `print -r --` and a length check that prints `108 true` for a well-formed file.
+**Cause:** `.env.day11` held `CLAUDE_CODE_OAUTH_TOKEN=%s <token>`. The `printf` format text was saved with the token, so the value sent was 111 characters (`%s`, a space, then the 108-character token). The setup command above now uses `print -r --`.
 
-**Incident:** while diagnosing, a shell `source` of the malformed file made zsh echo the token value in an error message in the assistant's session output. **The token must be treated as exposed and replaced.** It was never written to any repository file or commit (checked: 0 files, 0 commits with a full-length token). The live success and `--invalid` demos will be rerun with a new token.
+**Incident:** while diagnosing, a shell `source` of the malformed file made zsh echo the token value in an error message in the assistant's session output. **The token must be treated as exposed and replaced.** It was never written to any repository file or commit (checked: 0 files, 0 commits with a full-length token). The live success and `--invalid` demos were rerun with a new token (below).
 
-**Run 2, `--invalid` schema failure:** pending a valid token. The same validation path is proven offline (words instead of ISO values: `date`, `startsAt` and `endsAt` rejected with readable messages).
+**Redaction (added after the incident):** `redact()` masks `sk-ant-…` values, `CLAUDE_CODE_OAUTH_TOKEN=` / `ANTHROPIC_API_KEY=` / `ANTHROPIC_AUTH_TOKEN=` assignments and `Bearer …` values. Every `DemoError` message passes through it, including SDK and CLI error text, and the CLI prints unexpected errors only in redacted form. An offline test covers it. Credentials are loaded only through `node --env-file-if-exists=.env.day11` in the npm script; the file is never sourced, printed or inspected.
+
+### Final live runs (third token, 108 characters as confirmed by the owner), 2026-12-09
+
+**Run 1, successful booking sentence (actual):**
+
+```
+$ npm run demo:day11
+Sentence : Book me a meeting room tomorrow from 2pm to 4pm for a team workshop.
+Today    : 2026-12-09 (Africa/Tripoli)
+Timeout  : 60000 ms
+Schema   : BookingDraft
+
+✅ Valid BookingDraft (5156 ms, ~$0.0212):
+{
+  "date": "2026-12-10",
+  "endsAt": "2026-12-10T16:00:00+02:00",
+  "missingFields": [],
+  "spaceHint": "meeting room",
+  "startsAt": "2026-12-10T14:00:00+02:00"
+}
+
+(Draft only: no booking was created.)
+real 5.48
+exit=0
+```
+
+Verified: "tomorrow" was resolved against today (2026-12-09) to 2026-12-10; 2pm–4pm became 14:00–16:00 at the +02:00 offset; the space hint is taken from the sentence; nothing is missing, so `missingFields` is `[]`. The output passed the Zod `BookingDraft` check (strict object, `missingFields` consistent, end after start).
+
+**Run 2, schema validation failure (actual):** the model is given the deliberately loose schema (free-text fields), and the strict Zod guard rejects its answer:
+
+```
+$ npm run demo:day11 -- --invalid
+Schema   : LOOSE (failure demo)
+
+❌ validation: Structured output failed BookingDraft validation:
+✖ date must be YYYY-MM-DD
+  → at date
+✖ Invalid ISO datetime
+  → at endsAt
+✖ Invalid ISO datetime
+  → at startsAt
+real 6.41
+exit=2
+```
+
+### Day 11 acceptance summary
+
+| Requirement | Evidence | Result |
+|---|---|---|
+| SDK installed, Zod reused | `@anthropic-ai/claude-agent-sdk@0.3.337` (dev dependency), `zod@^4.6.7` | ✅ |
+| Authentication via `claude setup-token`, credentials in an ignored file | `.env.day11` ignored (`.env*` / `.env.*`); 0 files and 0 commits contain a full token | ✅ |
+| BookingDraft schema with nullable fields and `missingFields` | Schema plus offline tests | ✅ |
+| Tools and filesystem disabled | `tools: []`, `settingSources: []`, no MCP, empty temporary `cwd`, `persistSession: false`, minimal `env` (asserted in tests) | ✅ |
+| Successful sentence | Live run 1, exit 0 | ✅ |
+| Schema validation failure shown | Live run 2, exit 2 | ✅ |
+| Execution without a token | Exit 3, SDK never started | ✅ |
+| 1-second timeout with cancellation | Exit 4, `Cancelled after 1000 ms` | ✅ |
+| SDK errors handled | Live: invalid JSON Schema and 401 responses both reported as `sdk_error`; offline: spawn failure, `error_max_turns`, no output | ✅ |
+| Isolated from the production booking flow | Demo imports only the SDK, Zod and Node built-ins; 0 imports from `src/`; 0 references in the production bundle; no database access | ✅ |
+
+**Automated tests (2026-12-09):** Day 11 offline suite 9/9; server package 198/198 (189 + 9). The DB package passed 64/64 when run on its own. In the combined `npm test` run, PostgreSQL raised `out of shared memory` (`max_locks_per_transaction`) while the DB and server suites ran migrations in parallel on this machine. One separate DB run also had 1 transient failure that was not captured; the next run passed 64/64. Lint is clean and TypeScript passes 5/5. The same validation path is proven offline (words instead of ISO values: `date`, `startsAt` and `endsAt` rejected with readable messages).
