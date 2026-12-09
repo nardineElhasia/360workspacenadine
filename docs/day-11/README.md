@@ -259,3 +259,7 @@ Approved subscribers (and staff) can describe a booking in Arabic or English abo
 | Arabic, dark, RTL | "احجز لي غرفة اجتماعات غدًا من الساعة 10 صباحًا إلى 12 ظهرًا" | غرفة اجتماعات, 2026-12-10, 10:00 slot and 2 h selected | 3.6 s / 3.2 s |
 
 In both runs **Review booking** opened the existing confirmation dialog ("Meeting room A · 10 Dec 2026, 14:00 – 16:00", overtime terms, **Confirm booking**). The test closed it without confirming. The Demo Member's bookings were 7 before and 7 after.
+
+## Trainer exercise: evaluation and decision note
+
+Ten booking drafts were scored with the real SDK before and after a prompt/schema fix: **7/10 (3 errors) → 10/10 (0 errors)**, confirmed by a repeat run. Dataset, actual results, method and the decision: [`DECISION.md`](DECISION.md) and [`eval/`](eval/). Runner: `npm run eval:day11 -w server -- <label>`.

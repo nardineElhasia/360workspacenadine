@@ -142,10 +142,25 @@ describe("Day 11 BookingDraft demo (offline)", () => {
 		);
 	});
 
-	it("schema failure: missingFields must match the null fields; end after start; no extra keys", () => {
+	it("schema failure: missingFields must match the contract; end after start; no extra keys", () => {
 		expect(() => validateDraft({ ...VALID, date: null })).toThrow(
-			"date must be listed in missingFields exactly when it is null"
+			"date is empty and must be listed in missingFields"
 		);
+		expect(() =>
+			validateDraft({ ...VALID, missingFields: ["startsAt"] })
+		).toThrow("startsAt is listed in missingFields but has a value");
+		expect(() => validateDraft({ ...VALID, endsAt: null })).toThrow(
+			"endsAt is empty while startsAt is set"
+		);
+		// A whole-day space needs no times: empty and not listed is valid.
+		expect(
+			validateDraft({
+				...VALID,
+				endsAt: null,
+				spaceHint: "Shared seat",
+				startsAt: null,
+			}).missingFields
+		).toEqual([]);
 		expect(() =>
 			validateDraft({ ...VALID, endsAt: "2026-12-10T13:00:00+02:00" })
 		).toThrow("endsAt must be after startsAt");

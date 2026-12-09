@@ -6,9 +6,8 @@
  *
  * POST /api/v1/dev/ai/booking-draft   { sentence, timeoutMs?, schema?: "strict" | "loose" }
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
+import { spaceTypes } from "@360workspacenadine/db/schema/catalog";
+import { eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -21,9 +20,10 @@ import {
 	extractBookingDraft,
 	looseJsonSchema,
 	redact,
+	type SpaceKind,
 } from "./booking-draft";
+import { credentialEnv } from "./credentials";
 
-const ENV_FILE = fileURLToPath(new URL("../../.env.day11", import.meta.url));
 const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 60_000;
 
@@ -40,19 +40,6 @@ const body = z
 			.default(MAX_TIMEOUT_MS),
 	})
 	.strict();
-
-/**
- * Reads the token from the git-ignored `.env.day11` into a private object on each call.
- * It is never copied into `process.env`, logged or returned.
- */
-function credentialEnv(): NodeJS.ProcessEnv {
-	try {
-		const parsed = parseEnv(readFileSync(ENV_FILE, "utf8"));
-		return { CLAUDE_CODE_OAUTH_TOKEN: parsed.CLAUDE_CODE_OAUTH_TOKEN };
-	} catch {
-		return {};
-	}
-}
 
 const STATUS: Record<DemoError["kind"], 422 | 502 | 503 | 504> = {
 	missing_credentials: 503,
@@ -78,6 +65,15 @@ const assistantBody = z
 	.strict();
 
 type DraftInput = z.infer<typeof body>;
+
+/** The workspace's active space types (read-only), so the prompt never hard-codes them. */
+function activeSpaceKinds(c: Context<AppEnv>): Promise<SpaceKind[]> {
+	return c.var.deps.db
+		.select({ bookingMode: spaceTypes.bookingMode, name: spaceTypes.nameEn })
+		.from(spaceTypes)
+		.where(eq(spaceTypes.isActive, true))
+		.orderBy(spaceTypes.nameEn);
+}
 
 function errorResponse(c: Context<AppEnv>, error: DemoError, started: number) {
 	return c.json(
@@ -128,6 +124,7 @@ export function createDay11PlaygroundRoutes(
 			const extractOptions: ExtractOptions = {
 				env: credentials(),
 				schema: input.schema === "loose" ? looseJsonSchema() : undefined,
+				spaceKinds: await activeSpaceKinds(c),
 				timeoutMs: input.timeoutMs,
 				today,
 			};

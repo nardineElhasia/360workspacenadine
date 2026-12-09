@@ -12,6 +12,7 @@
     "dev": "tsx watch src/index.ts",
     "dev:accounts": "tsx src/scripts/dev-accounts.ts",
     "env:generate": "varlock codegen",
+    "eval:day11": "node --import tsx demo/day11/eval/run.ts",
     "simulate:access": "tsx src/scripts/access-simulator.ts",
     "start": "node dist/index.mjs",
     "test": "vitest run",
