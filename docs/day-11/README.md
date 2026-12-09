@@ -1,0 +1,84 @@
+# Day 11: Claude Agent SDK structured output (live demo)
+
+The demo turns one natural-language sentence into a **BookingDraft** using the Claude Agent SDK's structured output. It is **isolated**: it lives in `apps/server/demo/day11/`, is never imported by `src/`, and is not in the production bundle (checked: 0 references in `dist/`). It creates no booking and does not touch the database or the booking API.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `apps/server/demo/day11/booking-draft.ts` | `BookingDraft` Zod schema, locked-down SDK options, guards, `extractBookingDraft()` |
+| `apps/server/demo/day11/run.ts` | CLI (`npm run demo:day11`) |
+| `apps/server/test/day11-booking-draft.test.ts` | 8 offline tests with a fake SDK `query` (no token, no network) |
+| `apps/server/.env.day11` | **Git-ignored**; holds `CLAUDE_CODE_OAUTH_TOKEN` (never committed) |
+
+`@anthropic-ai/claude-agent-sdk@0.3.337` is a dev dependency of `apps/server`. Zod is the existing `zod@^4.6.7`.
+
+## BookingDraft schema
+
+It is based on the booking contract in `apps/server/src/modules/bookings/routes.ts`: `spaceId`, `date` (YYYY-MM-DD, daily spaces), and `startsAt`/`endsAt` (ISO 8601 with offset).
+
+| Field | Type | Note |
+|---|---|---|
+| `spaceHint` | string (1–120) \| null | A sentence names a space, it never contains its UUID |
+| `date` | `YYYY-MM-DD` \| null | |
+| `startsAt` / `endsAt` | ISO 8601 with offset \| null | `endsAt` must be after `startsAt` |
+| `missingFields` | array of `space`, `date`, `startsAt`, `endsAt` | Must list **exactly** the null fields |
+
+The object is strict (no extra keys). The same Zod schema is converted with `z.toJSONSchema` and sent as `outputFormat: { type: "json_schema", schema }`.
+
+## Locked-down agent
+
+`tools: []` (no Bash, Read, Write, Edit, web or subagents), `settingSources: []` (no CLAUDE.md or settings files), `mcpServers: {}` + `strictMcpConfig`, `persistSession: false`, `maxTurns: 3`, `cwd` = a new empty temporary folder. `env` **replaces** the inherited environment with only `PATH`, `HOME`, the client tag and the token. Model: `claude-opus-5-5`. The offline tests assert all of these options.
+
+## Guards
+
+1. **Credentials:** without `CLAUDE_CODE_OAUTH_TOKEN` the run stops before the SDK starts (exit 3).
+2. **SDK errors:** spawn or run failures and non-success results (`error_max_turns` and others) become `sdk_error` (exit 1); a missing structured output becomes `no_structured_output`.
+3. **Zod validation:** the output is data until `BookingDraft.safeParse` accepts it. Errors are shown with `z.prettifyError` (exit 2).
+4. **Timeout:** `--timeout-ms` (or `DAY11_TIMEOUT_MS`, default 60 s) triggers `AbortController.abort()` and the run is reported as `timeout` (exit 4).
+
+## Authentication (`claude setup-token`)
+
+The person runs this in their own terminal; the token is never pasted into chat or committed:
+
+```bash
+claude setup-token                       # browser sign-in; prints a long-lived token
+cd ~/Documents/360workspacenadine-/apps/server
+read -rs "TOKEN?Paste token: " && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$TOKEN" > .env.day11 && chmod 600 .env.day11 && unset TOKEN
+```
+
+`npm run demo:day11` loads it with `node --env-file-if-exists=.env.day11`. `.env.day11` is ignored (`apps/server/.gitignore: .env*`, root `.gitignore: .env.*`).
+
+## Commands
+
+```bash
+cd apps/server
+npm run demo:day11                                    # success sentence
+npm run demo:day11 -- --invalid                       # schema validation failure (loose schema → Zod rejects)
+env -u CLAUDE_CODE_OAUTH_TOKEN npm run demo:day11     # (with no .env.day11) missing token
+npm run demo:day11 -- --timeout-ms 1000               # 1-second timeout
+npx vitest run test/day11-booking-draft.test.ts       # 8 offline tests
+```
+
+## Results
+
+### Without a token (actual)
+
+```
+.env.day11 not found. Continuing without it.
+Sentence : Book me a meeting room tomorrow from 2pm to 4pm for a team workshop.
+Today    : 2026-12-09 (Africa/Tripoli)
+Timeout  : 60000 ms
+Schema   : BookingDraft
+
+❌ missing_credentials: CLAUDE_CODE_OAUTH_TOKEN is not set. Run `claude setup-token` and put the token in apps/server/.env.day11 (git-ignored).
+exit=3
+```
+
+### Offline tests (actual): 8/8 passed
+
+Success with the locked-down options asserted; nullable fields with `missingFields`; schema failure (words instead of ISO values, so `date`, `startsAt` and `endsAt` issues); `missingFields` consistency, end after start, no extra keys; missing or blank token refused before the SDK starts; SDK errors wrapped (`spawn failed`, `error_max_turns`, no output); timeout cancels through the `AbortController` (300 ms); the JSON Schema is strict with every field required.
+
+### Live runs with a token
+
+Pending until `.env.day11` is created (see Authentication).
