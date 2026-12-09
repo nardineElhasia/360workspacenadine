@@ -44,7 +44,10 @@ The person runs this in their own terminal; the token is never pasted into chat 
 ```bash
 claude setup-token                       # browser sign-in; prints a long-lived token
 cd ~/Documents/360workspacenadine-/apps/server
-read -rs "TOKEN?Paste token: " && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$TOKEN" > .env.day11 && chmod 600 .env.day11 && unset TOKEN
+read -rs "TOKEN?Paste token: "; echo
+print -r -- "CLAUDE_CODE_OAUTH_TOKEN=$TOKEN" > .env.day11; chmod 600 .env.day11; unset TOKEN
+# check (prints only length and prefix): expect "108 true"
+node --env-file=.env.day11 -e 'const t=process.env.CLAUDE_CODE_OAUTH_TOKEN||"";console.log(t.length,t.startsWith("sk-ant-oat01-"))'
 ```
 
 `npm run demo:day11` loads it with `node --env-file-if-exists=.env.day11`. `.env.day11` is ignored (`apps/server/.gitignore: .env*`, root `.gitignore: .env.*`).
@@ -114,5 +117,20 @@ Schema   : BookingDraft
 real 3.31     (includes Node/tsx start-up)
 exit=4
 ```
+
+**Second token, runs 1 and 2 (actual), 2026-12-09:**
+
+```
+=== 1) success
+❌ sdk_error: Claude Agent SDK error: Claude Code returned an error result: Failed to authenticate. API Error: 401 Invalid bearer token
+exit=1
+=== 2) schema failure (Schema: LOOSE)
+❌ sdk_error: Claude Agent SDK error: Claude Code returned an error result: Failed to authenticate. API Error: 401 Invalid bearer token
+exit=1
+```
+
+**Cause:** `.env.day11` held `CLAUDE_CODE_OAUTH_TOKEN=%s <token>`. The `printf` format text was saved with the token, so the value sent was 111 characters (`%s`, a space, then the 108-character token). The setup command above now uses `print -r --` and a length check that prints `108 true` for a well-formed file.
+
+**Incident:** while diagnosing, a shell `source` of the malformed file made zsh echo the token value in an error message in the assistant's session output. **The token must be treated as exposed and replaced.** It was never written to any repository file or commit (checked: 0 files, 0 commits with a full-length token). The live success and `--invalid` demos will be rerun with a new token.
 
 **Run 2, `--invalid` schema failure:** pending a valid token. The same validation path is proven offline (words instead of ISO values: `date`, `startsAt` and `endsAt` rejected with readable messages).
