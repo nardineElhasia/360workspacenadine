@@ -237,3 +237,25 @@ Live through the route with the real SDK (`npx tsx test/lab/day11-playground-liv
 | 1 s timeout | 504 | `AI_TIMEOUT`, "Cancelled after 1000 ms (timeout)"; the response returned after 3007 ms while the SDK process shut down |
 
 Bookings before 0, after 0. Server suite 208/208; lint clean; web and server types pass; `npm run build` passes.
+
+## AI Booking Assistant on `/bookings` (members, development only)
+
+Approved subscribers (and staff) can describe a booking in Arabic or English above the existing **New booking** form. The server turns the sentence into a validated `BookingDraft` with the real Claude Agent SDK, and the page **fills the existing form** with it: space type, date, and for slot types the start slot and length in each space that can offer them. The member can change any field, then uses the normal **Review booking** / **Book this day** button and the existing **Confirm booking** dialog. Nothing is booked before that confirmation, and the normal booking API applies every rule as before (window, opening hours, capacity, credits, overlap, permissions).
+
+- **URL (dev):** http://localhost:3001/bookings → "AI Booking Assistant" (Demo Member: `member@360space.test`).
+- **API (dev):** `POST /api/v1/dev/ai/booking-assistant` `{ sentence }` (strict body: no schema or timeout controls; fixed 60 s timeout). Guard: `requirePermission({ booking: ["create-own"] })`, so the user must be signed in, approved and not banned. Returns `{ draft, durationMs, today }` only (no raw output or cost). One run per user (409), plus the 30/min `/api/v1/dev` limit. Production: not mounted, and 404 if it were.
+- **Space matching:** the system prompt now asks for `spaceHint` in English. The page matches it against the space types' English and Arabic names and codes; if nothing matches, it says so and the member picks the type.
+- **Missing information:** fields the draft could not fill are listed as "Complete in the form" badges; daily types do not need times. If the suggested time is not offered that day, the slot picker says so.
+- **Files:** `apps/server/demo/day11/http.ts` (new route, shared runner), `apps/web/src/app/(app)/bookings/ai-assistant.tsx` + `ai-assistant-text.ts`, small additions in `new-booking.tsx` (dev-only dynamic import, form prefill, slot seeding) and `text.ts`.
+- **Production exclusion (verified 2026-12-09):** `new-booking.tsx` loads the assistant with `next/dynamic` inside a branch that is `null` when `NODE_ENV === "production"`. `grep -rlE 'booking-assistant|ai-assistant-generate|AI Booking Assistant|مساعد الحجز' apps/web/.next/{static,server}` → 0 files (an earlier static import still shipped the text dictionary; fixed). Server `dist/`: 0 files with SDK or demo code.
+
+**Results (2026-12-09, actual):**
+- Route tests `test/day11-playground.test.ts`: 16/16 (6 new: 401 anonymous, 200 approved subscriber with only `draft/durationMs/today` and no booking written, 400 for playground fields, 403 not-approved subscriber, playground still 403 for subscribers, 404 in production). Server suite 214/214. Lint clean; web and server types pass; `npm run build` passes.
+- Chrome, real dev app, real SDK, Demo Member (headless puppeteer, run twice):
+
+| Locale / theme | Sentence | Form after the draft | Time |
+|---|---|---|---|
+| English, light, LTR | "Book me a meeting room tomorrow from 2pm to 4pm" | Meeting room, 2026-12-10, 14:00 slot and 2 h selected in each room | 3.8 s / 4.3 s |
+| Arabic, dark, RTL | "احجز لي غرفة اجتماعات غدًا من الساعة 10 صباحًا إلى 12 ظهرًا" | غرفة اجتماعات, 2026-12-10, 10:00 slot and 2 h selected | 3.6 s / 3.2 s |
+
+In both runs **Review booking** opened the existing confirmation dialog ("Meeting room A · 10 Dec 2026, 14:00 – 16:00", overtime terms, **Confirm booking**). The test closed it without confirming. The Demo Member's bookings were 7 before and 7 after.

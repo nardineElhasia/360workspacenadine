@@ -67,6 +67,8 @@ export const bookingsText = defineText({
 		source_self: "حجز ذاتي",
 		space: "المساحة",
 		spaceType: "نوع المساحة",
+		suggestedTimeNotOffered:
+			"الوقت المقترح غير متاح في جدول هذا اليوم. اختر وقتًا من المتاح.",
 		title: "حجوزاتي",
 		todayAtReception: "بدأ هذا اليوم؛ حجز اليوم نفسه يتم لدى الاستقبال.",
 		upcoming: "القادمة",
@@ -139,6 +141,8 @@ export const bookingsText = defineText({
 		source_self: "Self-booked",
 		space: "Space",
 		spaceType: "Space type",
+		suggestedTimeNotOffered:
+			"The suggested time is not in this day's schedule. Pick an available time.",
 		title: "My bookings",
 		todayAtReception:
 			"This day has started; same-day passes are sold at reception.",

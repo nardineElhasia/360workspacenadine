@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import type { AppEnv } from "../../src/context";
@@ -73,6 +73,32 @@ const CODE: Record<DemoError["kind"], string> = {
 /** One run at a time per user: each call spends real tokens. */
 const running = new Set<string>();
 
+const assistantBody = z
+	.object({ sentence: z.string().trim().min(3).max(500) })
+	.strict();
+
+type DraftInput = z.infer<typeof body>;
+
+function errorResponse(c: Context<AppEnv>, error: DemoError, started: number) {
+	return c.json(
+		{
+			error: {
+				code: CODE[error.kind],
+				details: {
+					durationMs: Date.now() - started,
+					issues: error.issues?.map((issue) => ({
+						message: issue.message,
+						path: issue.path.join("."),
+					})),
+					kind: error.kind,
+				},
+				message: redact(error.message),
+			},
+		},
+		STATUS[error.kind]
+	);
+}
+
 export function createDay11PlaygroundRoutes(
 	options: {
 		extract?: typeof extractBookingDraft;
@@ -82,69 +108,84 @@ export function createDay11PlaygroundRoutes(
 ) {
 	const extract = options.extract ?? extractBookingDraft;
 	const credentials = options.credentials ?? credentialEnv;
-	return new Hono<AppEnv>()
-		.use(async (c, next) => {
-			// Defence in depth: even if mounted by mistake, production answers 404.
-			if ((options.nodeEnv ?? process.env.NODE_ENV) === "production") {
-				return c.json(errorBody("NOT_FOUND", "Route not found"), 404);
+
+	/** Runs the guarded extraction once for the signed-in user; never books or writes. */
+	async function run(
+		c: Context<AppEnv>,
+		input: DraftInput,
+		shape: (result: Awaited<ReturnType<typeof extractBookingDraft>>) => object
+	) {
+		const userId = c.var.user?.id ?? "";
+		if (running.has(userId)) {
+			throw new AppError(409, "CONFLICT", "A draft is already being generated");
+		}
+		running.add(userId);
+		const started = Date.now();
+		try {
+			const today = new Intl.DateTimeFormat("en-CA", {
+				timeZone: "Africa/Tripoli",
+			}).format(new Date());
+			const extractOptions: ExtractOptions = {
+				env: credentials(),
+				schema: input.schema === "loose" ? looseJsonSchema() : undefined,
+				timeoutMs: input.timeoutMs,
+				today,
+			};
+			const result = await extract(input.sentence, extractOptions);
+			return c.json({
+				...shape(result),
+				durationMs: Date.now() - started,
+				today,
+			});
+		} catch (error) {
+			if (error instanceof DemoError) {
+				return errorResponse(c, error, started);
 			}
-			await next();
-		})
-		.use(loadSession)
-		.use(requirePermission({ booking: ["create-any"] }))
-		.post("/booking-draft", async (c) => {
-			const input = body.parse(await c.req.json().catch(() => ({})));
-			const userId = c.var.user?.id ?? "";
-			if (running.has(userId)) {
-				throw new AppError(
-					409,
-					"CONFLICT",
-					"A draft is already being generated"
-				);
-			}
-			running.add(userId);
-			const started = Date.now();
-			try {
-				const today = new Intl.DateTimeFormat("en-CA", {
-					timeZone: "Africa/Tripoli",
-				}).format(new Date());
-				const extractOptions: ExtractOptions = {
-					env: credentials(),
-					schema: input.schema === "loose" ? looseJsonSchema() : undefined,
-					timeoutMs: input.timeoutMs,
-					today,
-				};
-				const result = await extract(input.sentence, extractOptions);
-				return c.json({
-					costUsd: result.costUsd,
-					draft: result.draft,
-					durationMs: Date.now() - started,
-					raw: result.raw,
-					today,
-				});
-			} catch (error) {
-				if (error instanceof DemoError) {
-					return c.json(
-						{
-							error: {
-								code: CODE[error.kind],
-								details: {
-									durationMs: Date.now() - started,
-									issues: error.issues?.map((issue) => ({
-										message: issue.message,
-										path: issue.path.join("."),
-									})),
-									kind: error.kind,
-								},
-								message: redact(error.message),
-							},
-						},
-						STATUS[error.kind]
+			throw error;
+		} finally {
+			running.delete(userId);
+		}
+	}
+
+	return (
+		new Hono<AppEnv>()
+			.use(async (c, next) => {
+				// Defence in depth: even if mounted by mistake, production answers 404.
+				if ((options.nodeEnv ?? process.env.NODE_ENV) === "production") {
+					return c.json(errorBody("NOT_FOUND", "Route not found"), 404);
+				}
+				await next();
+			})
+			.use(loadSession)
+			// Staff playground: raw output, cost, timeout and schema controls.
+			.post(
+				"/booking-draft",
+				requirePermission({ booking: ["create-any"] }),
+				async (c) => {
+					const input = body.parse(await c.req.json().catch(() => ({})));
+					return await run(c, input, (result) => ({
+						costUsd: result.costUsd,
+						draft: result.draft,
+						raw: result.raw,
+					}));
+				}
+			)
+			// Member assistant on /bookings: strict schema, fixed timeout, validated draft only.
+			// The draft only fills the booking form; the normal booking API and its rules
+			// still decide, after the member confirms.
+			.post(
+				"/booking-assistant",
+				requirePermission({ booking: ["create-own"] }),
+				async (c) => {
+					const { sentence } = assistantBody.parse(
+						await c.req.json().catch(() => ({}))
+					);
+					return await run(
+						c,
+						{ schema: "strict", sentence, timeoutMs: MAX_TIMEOUT_MS },
+						(result) => ({ draft: result.draft })
 					);
 				}
-				throw error;
-			} finally {
-				running.delete(userId);
-			}
-		});
+			)
+	);
 }

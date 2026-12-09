@@ -261,3 +261,67 @@ describe("Day 11 playground: drafts and guards", () => {
 		expect(text).toContain("AI_SDK_ERROR");
 	});
 });
+
+const ASSISTANT = "/api/v1/dev/ai/booking-assistant";
+
+describe("Day 11 booking assistant (members, /bookings)", () => {
+	it("answers 401 without a session", async () => {
+		const response = await request(ASSISTANT, { body: { sentence: "Book" } });
+		expect(response.status).toBe(401);
+	});
+
+	it("gives an approved subscriber a validated draft only, and books nothing", async () => {
+		behaviour = { output: VALID };
+		const [before] = await db.select({ n: count() }).from(bookings);
+		const response = await request(ASSISTANT, {
+			body: { sentence: "احجز لي غرفة اجتماعات غدًا من 2 إلى 4 مساءً" },
+			cookie: await account("subscriber"),
+		});
+		expect(response.status).toBe(200);
+		const json = (await response.json()) as Record<string, unknown>;
+		expect(json.draft).toEqual(VALID);
+		// No raw model output or cost for members.
+		expect(Object.keys(json).sort()).toEqual(["draft", "durationMs", "today"]);
+		const [after] = await db.select({ n: count() }).from(bookings);
+		expect(after?.n).toBe(before?.n);
+	});
+
+	it("refuses playground controls (strict body) with 400", async () => {
+		const response = await request(ASSISTANT, {
+			body: { schema: "loose", sentence: "Book a room", timeoutMs: 1000 },
+			cookie: await account("subscriber"),
+		});
+		expect(response.status).toBe(400);
+	});
+
+	it("answers 403 to a subscriber who is not approved", async () => {
+		const cookie = await account("subscriber");
+		const [session] = await db
+			.select({ id: user.id })
+			.from(user)
+			.where(eq(user.email, `day11-${counter}@example.test`));
+		await db
+			.update(user)
+			.set({ approvalStatus: "pending" })
+			.where(eq(user.id, session?.id ?? ""));
+		const response = await request(ASSISTANT, {
+			body: { sentence: "Book a room" },
+			cookie,
+		});
+		expect(response.status).toBe(403);
+	});
+
+	it("keeps the staff playground closed to subscribers", async () => {
+		const response = await draft(await account("subscriber"));
+		expect(response.status).toBe(403);
+	});
+
+	it("answers 404 in production", async () => {
+		const response = await request(ASSISTANT, {
+			body: { sentence: "Book a room" },
+			cookie: await account("subscriber"),
+			target: buildApp("production"),
+		});
+		expect(response.status).toBe(404);
+	});
+});

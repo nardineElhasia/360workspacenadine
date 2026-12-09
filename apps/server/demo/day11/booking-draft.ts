@@ -189,7 +189,8 @@ export function requireCredentials(env: NodeJS.ProcessEnv) {
 
 const SYSTEM_PROMPT = `You turn one sentence into a coworking booking draft for 360 Space (Benghazi, timezone Africa/Tripoli, UTC+02:00).
 Rules: fill only what the sentence states or clearly implies; use null for anything else and list it in missingFields (space, date, startsAt, endsAt).
-Resolve relative days against today's date given by the user. Times use the +02:00 offset. Do not invent a space, a date or a time.`;
+Resolve relative days against today's date given by the user. Times use the +02:00 offset. Do not invent a space, a date or a time.
+The sentence may be in Arabic or English; always write spaceHint in English (for example "meeting room", "shared seat", "dedicated desk").`;
 
 /** Builds SDK options with every agent capability that the extraction does not need turned off. */
 export function lockedDownOptions(
