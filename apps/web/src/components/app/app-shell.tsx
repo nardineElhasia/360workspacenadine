@@ -41,8 +41,13 @@ import { commonText, enumLabel, enumText } from "@/lib/messages/common";
 import { type AppSession, useAppSession } from "@/lib/session";
 import { useOnline } from "@/lib/use-online";
 
+import { ProductLockup } from "./brand";
 import { NAV_ITEMS, navItemFor } from "./nav";
 import { OfflineNotice } from "./ui";
+
+/** First letter of a name for the avatar (Arabic or Latin). */
+const initialOf = (name: string) =>
+	Array.from(name.trim())[0]?.toUpperCase() ?? "?";
 
 const AREA_LABEL = {
 	admin: "areaAdmin",
@@ -65,10 +70,10 @@ function NavLinks({
 		visible.some((item) => item.area === area)
 	);
 	return (
-		<nav aria-label={t.menu} className="space-y-4 p-3">
+		<nav aria-label={t.menu} className="space-y-6 p-3">
 			{areas.map((area) => (
 				<div key={area}>
-					<p className="mb-1 px-2 font-medium text-muted-foreground text-xs uppercase">
+					<p className="mb-1.5 px-3 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
 						{t[AREA_LABEL[area]]}
 					</p>
 					<ul className="space-y-0.5">
@@ -82,12 +87,19 @@ function NavLinks({
 										<Link
 											aria-current={current ? "page" : undefined}
 											className={cn(
-												"flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted",
-												current && "bg-muted font-medium"
+												"group relative flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground text-sm transition-colors duration-150 hover:bg-sidebar-accent hover:text-foreground",
+												current &&
+													"bg-brand-soft font-medium text-brand-text hover:bg-brand-soft hover:text-brand-text"
 											)}
 											href={item.href as Route}
 											onClick={onNavigate}
 										>
+											{current ? (
+												<span
+													aria-hidden
+													className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-tanmia-red"
+												/>
+											) : null}
 											<Icon aria-hidden className="size-4 shrink-0" />
 											<span>{t[item.label]}</span>
 										</Link>
@@ -113,13 +125,13 @@ function NotificationBell() {
 	return (
 		<Link
 			aria-label={`${t.navNotifications}${count ? ` (${count})` : ""}`}
-			className="relative inline-flex size-8 items-center justify-center border hover:bg-muted"
+			className="relative inline-flex size-9 items-center justify-center rounded-lg border border-input bg-background transition-colors hover:bg-muted dark:bg-card"
 			href="/notifications"
 		>
 			<Bell aria-hidden className="size-4" />
 			{count ? (
 				<span
-					className="absolute -end-1 -top-1 min-w-4 bg-destructive px-1 text-center text-[10px] text-white"
+					className="absolute -end-1.5 -top-1.5 min-w-5 rounded-full bg-primary px-1 text-center font-medium text-[10px] text-primary-foreground leading-5"
 					data-testid="unread-count"
 				>
 					{count > 99 ? "99+" : String(count)}
@@ -141,7 +153,6 @@ export function LanguageToggle() {
 			aria-label={t.language}
 			data-testid="language-toggle"
 			onClick={toggle}
-			size="sm"
 			variant="outline"
 		>
 			<Languages aria-hidden />
@@ -200,12 +211,17 @@ function AccountMenu({ session }: { session: AppSession }) {
 				data-testid="account-menu"
 				render={
 					<Button
-						className="max-w-24 sm:max-w-40"
-						size="sm"
+						className="max-w-28 gap-2 ps-1.5 sm:max-w-48"
 						variant="outline"
 					/>
 				}
 			>
+				<span
+					aria-hidden
+					className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tanmia-ink font-medium text-[11px] text-white dark:bg-white dark:text-tanmia-ink"
+				>
+					{initialOf(session.me.name)}
+				</span>
 				<span className="truncate">{session.me.name}</span>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="bg-card">
@@ -237,13 +253,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const closeMenu = useCallback(() => setMenuOpen(false), []);
 	return (
-		<div className="min-h-svh md:grid md:grid-cols-[15rem_1fr]">
-			<aside className="sticky top-0 hidden h-svh overflow-y-auto border-e md:block">
-				<div className="border-b px-4 py-3 font-semibold">{t.appName}</div>
+		<div className="min-h-svh md:grid md:grid-cols-[16rem_1fr]">
+			<aside className="sticky top-0 hidden h-svh overflow-y-auto border-sidebar-border border-e bg-sidebar md:block">
+				<div className="flex h-16 items-center border-sidebar-border border-b px-5">
+					<ProductLockup name={t.appName} priority />
+				</div>
 				<NavLinks session={session} />
 			</aside>
 			<div className="min-w-0">
-				<header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur">
+				<header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur-md sm:px-6">
 					<Sheet onOpenChange={setMenuOpen} open={menuOpen}>
 						<SheetTrigger
 							aria-label={t.menu}
@@ -257,12 +275,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 							side={locale === "ar" ? "right" : "left"}
 						>
 							<SheetHeader>
-								<SheetTitle>{t.appName}</SheetTitle>
+								<SheetTitle>
+									<ProductLockup name={t.appName} />
+								</SheetTitle>
 							</SheetHeader>
 							<NavLinks onNavigate={closeMenu} session={session} />
 						</SheetContent>
 					</Sheet>
-					<span className="truncate font-semibold md:hidden">{t.appName}</span>
+					<ProductLockup className="md:hidden" name={t.appName} />
 					<div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
 						{online ? null : (
 							<span
@@ -279,7 +299,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 						<AccountMenu session={session} />
 					</div>
 				</header>
-				<main className="mx-auto w-full max-w-6xl p-3 sm:p-5">
+				<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 					{online ? null : (
 						<div className="mb-3">
 							<OfflineNotice />
