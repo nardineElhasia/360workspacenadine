@@ -49,13 +49,13 @@ export const BOOKING_KEYS = [
 ] as const;
 
 const fetchTypes = () => unwrap(api.spaces.types.$get({ query: {} }));
-const fetchAvailability = (date: string, spaceTypeId: string) => {
+export const fetchAvailability = (date: string, spaceTypeId: string) => {
 	const args = { query: { date, spaceTypeId } };
 	return unwrap(api.spaces.availability.$get(args));
 };
 
 export type SpaceType = Awaited<ReturnType<typeof fetchTypes>>["items"][number];
-type Availability = Awaited<ReturnType<typeof fetchAvailability>>;
+export type Availability = Awaited<ReturnType<typeof fetchAvailability>>;
 type AvailableSpace = Availability["spaces"][number];
 
 interface Draft {
@@ -69,6 +69,13 @@ interface Draft {
 type DateProblem = "invalid" | "past" | "tooFar";
 
 /** Client check of the booking date (the server repeats it): a real date inside the booking window. */
+/** Last bookable day: today plus the type's advance window (default 14 days). */
+export function lastBookingDate(today: string, maxAdvanceDays = 14) {
+	const limit = new Date(`${today}T12:00:00Z`);
+	limit.setUTCDate(limit.getUTCDate() + maxAdvanceDays);
+	return limit.toISOString().slice(0, 10);
+}
+
 export function bookingDateSchema(today: string, last: string) {
 	return z.iso
 		.date({ error: "invalid" })
@@ -154,12 +161,10 @@ export function NewBooking({ today }: { today: string }) {
 		types.data?.items.find((item) => item.id === typeId) ??
 		types.data?.items[0];
 
-	const maxDate = useMemo(() => {
-		const days = type?.maxAdvanceDays ?? 14;
-		const limit = new Date(`${today}T12:00:00Z`);
-		limit.setUTCDate(limit.getUTCDate() + days);
-		return limit.toISOString().slice(0, 10);
-	}, [today, type?.maxAdvanceDays]);
+	const maxDate = useMemo(
+		() => lastBookingDate(today, type?.maxAdvanceDays ?? 14),
+		[today, type?.maxAdvanceDays]
+	);
 	const dateCheck = bookingDateSchema(today, maxDate).safeParse(date);
 	const dateProblem = dateCheck.success
 		? null
@@ -187,7 +192,11 @@ export function NewBooking({ today }: { today: string }) {
 				{({ items }) => (
 					<div className="space-y-4">
 						{AiBookingAssistant ? (
-							<AiBookingAssistant onApply={applySuggestion} types={items} />
+							<AiBookingAssistant
+								onApply={applySuggestion}
+								today={today}
+								types={items}
+							/>
 						) : null}
 						<div className="grid gap-3 sm:grid-cols-2">
 							<Field label={t.spaceType}>
