@@ -29,6 +29,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+	// The floating 360 Assistant launcher uses the bottom corner (end side) in both
+	// directions; the dev route indicator would cover it. Build errors still show.
+	devIndicators: false,
 	headers: () =>
 		Promise.resolve([{ headers: SECURITY_HEADERS, source: "/:path*" }]),
 	// Day 11 AI Booking Playground: `page.dev.tsx` files are routes in development only;

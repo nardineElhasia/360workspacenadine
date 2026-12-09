@@ -136,8 +136,8 @@ describe("subscriber registration form (Chrome → API → PostgreSQL)", () => {
 		expect(await button()).toEqual({ disabled: false, text: "Sign Up" });
 		expect(await page.$("[data-status]")).toBeNull();
 		await submit();
-		await page.waitForSelector("p.text-red-500");
-		const errors = await page.$$eval("p.text-red-500", (nodes) =>
+		await page.waitForSelector("p[data-field-error]");
+		const errors = await page.$$eval("p[data-field-error]", (nodes) =>
 			nodes.map((node) => node.textContent)
 		);
 		expect(errors).toHaveLength(4);
@@ -147,8 +147,8 @@ describe("subscriber registration form (Chrome → API → PostgreSQL)", () => {
 	it("refuses a non-Libyan phone and a name with digits before calling the server", async () => {
 		await fill({ ...valid, name: "Ali 2", phone: "+201001234567" });
 		await submit();
-		await page.waitForSelector("p.text-red-500");
-		const errors = await page.$$eval("p.text-red-500", (nodes) =>
+		await page.waitForSelector("p[data-field-error]");
+		const errors = await page.$$eval("p[data-field-error]", (nodes) =>
 			nodes.map((node) => node.textContent ?? "")
 		);
 		expect(errors).toEqual([

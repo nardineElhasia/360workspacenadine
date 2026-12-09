@@ -170,3 +170,10 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
   - heap after 3 passes through all screens: 25.3→27.6→28.0 MB (member), 25.9→27.5→28.0 (reception), 27.5→30.9→31.6 (admin), levelling off with no sign of a leak;
   - idle polling: unread notifications every 60 s; live attendance on home every 30 s; admin overview every 60 s.
 
+
+## 360 Assistant (development only; see `docs/360-assistant/README.md`)
+
+- Route suite `apps/server/test/day11-assistant.test.ts` (`workspace360_assistant_test`, fake SDK): 15 tests.
+- Web unit tests `npm test -w web` (Vitest, pure conversation engine): 17 tests.
+- Browser `npm run test:e2e -w server -- assistant` (scripted model through the real route; real availability, credits and booking): 4 tests.
+- Live evaluations (spend tokens): `npm run eval:day11 -w server -- <label>` (10 cases) and `npm run eval:assistant -w server -- <label>` (15 multi-turn turns).

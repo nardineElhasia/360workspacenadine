@@ -11,7 +11,6 @@ import {
 } from "@360workspacenadine/ui/components/dialog";
 import { cn } from "@360workspacenadine/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 
@@ -29,18 +28,12 @@ import { useLocalName, useText } from "@/lib/i18n";
 import { enumLabel, enumText } from "@/lib/messages/common";
 import { useApiMutation, useErrorText } from "@/lib/query";
 
-import type { AssistantSuggestion } from "./ai-assistant";
+import {
+	bookingDateSchema,
+	lastBookingDate,
+	lengthOptions,
+} from "./booking-rules";
 import { bookingsText } from "./text";
-
-/**
- * Day 11 AI Booking Assistant: development builds only (the server route is dev-only too).
- * Loaded through a dynamic import in a branch a production build removes, so none of
- * its code or text ships.
- */
-const AiBookingAssistant =
-	process.env.NODE_ENV === "production"
-		? null
-		: dynamic(() => import("./ai-assistant").then((m) => m.AiBookingAssistant));
 
 export const BOOKING_KEYS = [
 	["bookings"],
@@ -67,21 +60,6 @@ interface Draft {
 }
 
 type DateProblem = "invalid" | "past" | "tooFar";
-
-/** Client check of the booking date (the server repeats it): a real date inside the booking window. */
-/** Last bookable day: today plus the type's advance window (default 14 days). */
-export function lastBookingDate(today: string, maxAdvanceDays = 14) {
-	const limit = new Date(`${today}T12:00:00Z`);
-	limit.setUTCDate(limit.getUTCDate() + maxAdvanceDays);
-	return limit.toISOString().slice(0, 10);
-}
-
-export function bookingDateSchema(today: string, last: string) {
-	return z.iso
-		.date({ error: "invalid" })
-		.refine((value) => value >= today, { error: "past" })
-		.refine((value) => value <= last, { error: "tooFar" });
-}
 
 /** The request body, as the server's Zod schema expects it (daily or slot booking). */
 export const bookingRequestSchema = z.union([
@@ -111,28 +89,6 @@ export function useSpaceTypes() {
 	return useQuery({ queryFn: fetchTypes, queryKey: ["spaces", "types"] });
 }
 
-/** Lengths allowed for a slot type starting at `slotIndex`, limited to consecutive free slots. */
-export function lengthOptions(
-	type: SpaceType,
-	slots: AvailableSpace["slots"],
-	slotIndex: number
-) {
-	const step = type.slotMinutes ?? 60;
-	const min = Math.max(step, type.minMinutes ?? step);
-	const max = type.maxMinutes ?? step * slots.length;
-	const options: number[] = [];
-	for (let count = 1; slotIndex + count <= slots.length; count += 1) {
-		const minutes = count * step;
-		if (minutes > max || (slots[slotIndex + count - 1]?.free ?? 0) <= 0) {
-			break;
-		}
-		if (minutes >= min) {
-			options.push(minutes);
-		}
-	}
-	return options;
-}
-
 export function NewBooking({ today }: { today: string }) {
 	const t = useText(bookingsText);
 	const localName = useLocalName();
@@ -140,23 +96,6 @@ export function NewBooking({ today }: { today: string }) {
 	const [typeId, setTypeId] = useState("");
 	const [date, setDate] = useState(today);
 	const [draft, setDraft] = useState<Draft | null>(null);
-	// Latest AI draft, applied to the form below; `round` re-seeds the slot pickers.
-	const [suggestion, setSuggestion] = useState<
-		(AssistantSuggestion & { round: number }) | null
-	>(null);
-	const applySuggestion = (next: AssistantSuggestion) => {
-		if (next.typeId) {
-			setTypeId(next.typeId);
-		}
-		if (next.date) {
-			setDate(next.date);
-		}
-		setDraft(null);
-		setSuggestion((previous) => ({
-			...next,
-			round: (previous?.round ?? 0) + 1,
-		}));
-	};
 	const type =
 		types.data?.items.find((item) => item.id === typeId) ??
 		types.data?.items[0];
@@ -191,13 +130,6 @@ export function NewBooking({ today }: { today: string }) {
 			>
 				{({ items }) => (
 					<div className="space-y-4">
-						{AiBookingAssistant ? (
-							<AiBookingAssistant
-								onApply={applySuggestion}
-								today={today}
-								types={items}
-							/>
-						) : null}
 						<div className="grid gap-3 sm:grid-cols-2">
 							<Field label={t.spaceType}>
 								{(id) => (
@@ -230,12 +162,7 @@ export function NewBooking({ today }: { today: string }) {
 						{type && dateCheck.success ? (
 							<QueryView query={availability} rows={4}>
 								{(data) => (
-									<SpaceList
-										data={data}
-										onPick={setDraft}
-										suggestion={suggestion}
-										type={type}
-									/>
+									<SpaceList data={data} onPick={setDraft} type={type} />
 								)}
 							</QueryView>
 						) : null}
@@ -247,17 +174,13 @@ export function NewBooking({ today }: { today: string }) {
 	);
 }
 
-type Suggestion = (AssistantSuggestion & { round: number }) | null;
-
 function SpaceList({
 	data,
 	onPick,
-	suggestion,
 	type,
 }: {
 	data: Availability;
 	onPick: (draft: Draft) => void;
-	suggestion?: Suggestion;
 	type: SpaceType;
 }) {
 	const t = useText(bookingsText);
@@ -287,11 +210,10 @@ function SpaceList({
 					/>
 				) : (
 					<SlotSpace
-						key={`${space.id}-${suggestion?.round ?? 0}`}
+						key={space.id}
 						name={localName(space)}
 						onPick={onPick}
 						space={space}
-						suggestion={suggestion}
 						type={type}
 					/>
 				)
@@ -337,48 +259,21 @@ function DailySpace({
 	);
 }
 
-/** Start slot and length an AI draft asks for, if this space can offer them. */
-function suggestedSlot(
-	space: AvailableSpace,
-	type: SpaceType,
-	suggestion: Suggestion | undefined
-) {
-	if (!(suggestion?.startsAt && suggestion.endsAt)) {
-		return { index: null, minutes: null, offered: true };
-	}
-	const start = Date.parse(suggestion.startsAt);
-	const index = space.slots.findIndex(
-		(slot) =>
-			Date.parse(slot.startsAt) === start &&
-			slot.free > 0 &&
-			Date.parse(slot.endsAt) > Date.now()
-	);
-	if (index < 0) {
-		return { index: null, minutes: null, offered: false };
-	}
-	const minutes = (Date.parse(suggestion.endsAt) - start) / 60_000;
-	const fits = lengthOptions(type, space.slots, index).includes(minutes);
-	return { index, minutes: fits ? minutes : null, offered: true };
-}
-
 function SlotSpace({
 	name,
 	onPick,
 	space,
-	suggestion,
 	type,
 }: {
 	name: string;
 	onPick: (draft: Draft) => void;
 	space: AvailableSpace;
-	suggestion?: Suggestion;
 	type: SpaceType;
 }) {
 	const t = useText(bookingsText);
 	const f = useFormat();
-	const [seed] = useState(() => suggestedSlot(space, type, suggestion));
-	const [startIndex, setStartIndex] = useState<number | null>(seed.index);
-	const [minutes, setMinutes] = useState<number | null>(seed.minutes);
+	const [startIndex, setStartIndex] = useState<number | null>(null);
+	const [minutes, setMinutes] = useState<number | null>(null);
 	const now = Date.now();
 	const options =
 		startIndex === null ? [] : lengthOptions(type, space.slots, startIndex);
@@ -388,14 +283,6 @@ function SlotSpace({
 		<div className="space-y-2 border p-3 text-sm" data-space={space.code}>
 			<p className="font-medium">{name}</p>
 			<p className="text-muted-foreground text-xs">{t.pickStart}</p>
-			{seed.offered ? null : (
-				<p
-					className="text-muted-foreground text-xs"
-					data-testid="ai-time-not-offered"
-				>
-					{t.suggestedTimeNotOffered}
-				</p>
-			)}
 			<div className="flex flex-wrap gap-1">
 				{space.slots.map((slot, index) => {
 					const past = new Date(slot.endsAt).getTime() <= now;

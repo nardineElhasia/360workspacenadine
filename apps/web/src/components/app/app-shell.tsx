@@ -29,6 +29,7 @@ import {
 	WifiOff,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -44,6 +45,18 @@ import { useOnline } from "@/lib/use-online";
 import { ProductLockup } from "./brand";
 import { NAV_ITEMS, navItemFor } from "./nav";
 import { OfflineNotice } from "./ui";
+
+/**
+ * 360 Assistant: development builds only (its server route is dev-only too). Loaded
+ * through a dynamic import in a branch a production build removes, so none of its code
+ * or text ships.
+ */
+const Assistant =
+	process.env.NODE_ENV === "production"
+		? null
+		: dynamic(() => import("../assistant/assistant").then((m) => m.Assistant), {
+				ssr: false,
+			});
 
 /** First letter of a name for the avatar (Arabic or Latin). */
 const initialOf = (name: string) =>
@@ -307,6 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					{children}
 				</main>
 			</div>
+			{Assistant && session.role === "subscriber" ? <Assistant /> : null}
 		</div>
 	);
 }

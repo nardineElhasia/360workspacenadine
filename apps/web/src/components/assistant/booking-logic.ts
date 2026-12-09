@@ -1,16 +1,15 @@
 /**
- * Pure helpers for the AI Booking Assistant's guided conversation (development only).
+ * Pure booking helpers for 360 Assistant (development only).
  * Everything is derived from the AI draft and the real availability returned by the
  * existing `/spaces/availability` service. Nothing here invents a value: a field the
  * draft did not give stays empty until the member answers.
  */
 import {
-	type Availability,
 	bookingDateSchema,
 	lastBookingDate,
 	lengthOptions,
-	type SpaceType,
-} from "./new-booking";
+} from "@/app/(app)/bookings/booking-rules";
+import type { Availability, SpaceType } from "@/app/(app)/bookings/new-booking";
 
 const TIME_ZONE = "Africa/Tripoli";
 const WORD = /[\p{L}\p{N}]+/gu;
