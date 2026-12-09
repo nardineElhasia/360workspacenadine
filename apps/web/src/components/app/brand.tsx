@@ -76,18 +76,32 @@ export function TanmiaMark({
 /** Tanmia 360 logo with the product name, for the sidebar and the auth header. */
 export function ProductLockup({
 	className,
+	compact,
 	name,
 	priority,
 }: {
 	className?: string;
+	/** Hide the product name on phones (it stays available to screen readers). */
+	compact?: boolean;
 	name: string;
 	priority?: boolean;
 }) {
 	return (
 		<span className={cn("flex min-w-0 items-center gap-3", className)}>
 			<TanmiaLogo height={24} priority={priority} />
-			<span aria-hidden className="h-5 w-px shrink-0 bg-border" />
-			<span className="truncate font-heading font-semibold text-sm tracking-tight">
+			<span
+				aria-hidden
+				className={cn(
+					"h-5 w-px shrink-0 bg-border",
+					compact && "hidden sm:block"
+				)}
+			/>
+			<span
+				className={cn(
+					"truncate font-heading font-semibold text-sm tracking-tight",
+					compact && "sr-only sm:not-sr-only"
+				)}
+			>
 				{name}
 			</span>
 		</span>

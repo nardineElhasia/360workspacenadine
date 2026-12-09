@@ -72,10 +72,15 @@ export default function SignInForm({
 	}
 
 	return (
-		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-bold text-3xl">{t.welcome}</h1>
+		<div className="w-full">
+			<div className="mb-8 space-y-2">
+				<h1 className="font-heading font-semibold text-2xl sm:text-[1.75rem]">
+					{t.welcome}
+				</h1>
+				<p className="text-muted-foreground text-sm">{t.signInSubtitle}</p>
+			</div>
 
-			<form className="space-y-4" onSubmit={handleSubmit}>
+			<form className="space-y-5" onSubmit={handleSubmit}>
 				<div>
 					<form.Field name="email">
 						{(field) => (
@@ -97,6 +102,7 @@ export default function SignInForm({
 						<Button
 							className="w-full"
 							disabled={!canSubmit || isSubmitting}
+							size="lg"
 							type="submit"
 						>
 							{isSubmitting ? t.submitting : t.signIn}
@@ -105,9 +111,9 @@ export default function SignInForm({
 				</form.Subscribe>
 			</form>
 
-			<div className="mt-4 text-center">
+			<div className="mt-6 border-t pt-6 text-center">
 				<Button
-					className="text-indigo-600 hover:text-indigo-800"
+					className="h-auto px-0 font-medium"
 					onClick={onSwitchToSignUp}
 					variant="link"
 				>

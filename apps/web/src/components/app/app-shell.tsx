@@ -210,10 +210,7 @@ function AccountMenu({ session }: { session: AppSession }) {
 			<DropdownMenuTrigger
 				data-testid="account-menu"
 				render={
-					<Button
-						className="max-w-28 gap-2 ps-1.5 sm:max-w-48"
-						variant="outline"
-					/>
+					<Button className="max-w-48 gap-2 px-1.5 sm:pe-3" variant="outline" />
 				}
 			>
 				<span
@@ -222,7 +219,9 @@ function AccountMenu({ session }: { session: AppSession }) {
 				>
 					{initialOf(session.me.name)}
 				</span>
-				<span className="truncate">{session.me.name}</span>
+				<span className="sr-only sm:not-sr-only sm:truncate">
+					{session.me.name}
+				</span>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="bg-card">
 				<DropdownMenuGroup>
@@ -282,11 +281,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 							<NavLinks onNavigate={closeMenu} session={session} />
 						</SheetContent>
 					</Sheet>
-					<ProductLockup className="md:hidden" name={t.appName} />
+					<ProductLockup className="md:hidden" compact name={t.appName} />
 					<div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
 						{online ? null : (
 							<span
-								className="flex items-center gap-1 text-amber-600 text-xs"
+								className="flex items-center gap-1 text-warning text-xs"
 								data-testid="offline-indicator"
 							>
 								<WifiOff aria-hidden className="size-4" />
