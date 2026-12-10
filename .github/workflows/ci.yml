@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [development, main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Non-secret placeholder values: CI never receives real credentials or AI keys.
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3000
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/workspace360_dev
+  NEXT_PUBLIC_SERVER_URL: http://localhost:3001
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  branch-flow:
+    name: Branch flow
+    runs-on: ubuntu-latest
+    steps:
+      - name: PRs into main must come from development
+        if: github.base_ref == 'main' && github.head_ref != 'development'
+        run: |
+          echo "PRs into main must come from development (feature -> development -> main)." >&2
+          exit 1
+
+  quality:
+    name: Lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint and format (Biome via Ultracite)
+        run: npm run check
+      - name: TypeScript
+        run: npm run check-types
+      - name: Create isolated test databases
+        run: |
+          # Every throwaway *_test database the suites reference (plus the default one).
+          { echo workspace360_test; grep -rhoE "workspace360_[a-z0-9_]+_test" apps packages --include="*.ts" --exclude-dir=node_modules; } | sort -u | while read -r db; do
+            PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE $db"
+          done
+      - name: Unit and integration tests (no live AI)
+        run: npm test
+      - name: Build
+        run: npm run build

@@ -7,7 +7,8 @@
     "check-types": "tsc --noEmit",
     "dev": "next dev --port 3001",
     "env:generate": "varlock codegen",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest run"
   },
   "dependencies": {
     "@360workspacenadine/auth": "*",
@@ -37,6 +38,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,7 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarPlus, QrCode } from "lucide-react";
+import {
+	CalendarPlus,
+	Clock,
+	Coins,
+	type LucideIcon,
+	Printer,
+	QrCode,
+	TriangleAlert,
+} from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -20,6 +28,12 @@ import { useAppSession } from "@/lib/session";
 import { homeText } from "./text";
 
 const LIVE_REFRESH_MS = 30_000;
+
+/** Icons for known credit types; unknown (data-driven) types fall back to a coin. */
+const CREDIT_ICONS: Record<string, LucideIcon> = {
+	meeting_minutes: Clock,
+	printing_pages: Printer,
+};
 
 export default function MemberHome() {
 	const t = useText(homeText);
@@ -48,17 +62,19 @@ export default function MemberHome() {
 
 	return (
 		<div>
-			<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-				<div>
-					<h1 className="font-semibold text-xl">{t.greeting(me.name)}</h1>
+			<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+				<div className="space-y-1">
+					<h1 className="font-heading font-semibold text-2xl sm:text-[1.75rem]">
+						{t.greeting(me.name)}
+					</h1>
 					<p className="text-muted-foreground text-sm">{t.intro}</p>
 				</div>
-				<div className="flex gap-2">
-					<LinkButton href="/bookings" size="sm">
+				<div className="flex flex-wrap gap-2">
+					<LinkButton href="/bookings">
 						<CalendarPlus aria-hidden />
 						{t.book}
 					</LinkButton>
-					<LinkButton href="/qr" size="sm" variant="outline">
+					<LinkButton href="/qr" variant="outline">
 						<QrCode aria-hidden />
 						{t.showQr}
 					</LinkButton>
@@ -67,15 +83,26 @@ export default function MemberHome() {
 
 			{standing && standing.outstandingDirham > 0 ? (
 				<div
-					className="mb-4 border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+					className="mb-6 flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm"
 					data-testid="standing-banner"
 					role="status"
 				>
-					<p>{t.standingWarning(f.money(standing.outstandingDirham))}</p>
-					{restricted ? <p className="mt-1">{t.standingBlocked}</p> : null}
-					<Link className="mt-1 inline-block underline" href="/charges">
-						{t.viewCharges}
-					</Link>
+					<TriangleAlert
+						aria-hidden
+						className="mt-0.5 size-4 shrink-0 text-warning"
+					/>
+					<div className="space-y-1">
+						<p className="font-medium">
+							{t.standingWarning(f.money(standing.outstandingDirham))}
+						</p>
+						{restricted ? <p>{t.standingBlocked}</p> : null}
+						<Link
+							className="inline-block font-medium text-brand-text underline-offset-4 hover:underline"
+							href="/charges"
+						>
+							{t.viewCharges}
+						</Link>
+					</div>
 				</div>
 			) : null}
 
@@ -87,8 +114,8 @@ export default function MemberHome() {
 							const current = active ?? items[0];
 							if (!current) {
 								return (
-									<div className="space-y-2 text-sm">
-										<p>{t.noSubscription}</p>
+									<div className="space-y-3 text-sm">
+										<p className="text-muted-foreground">{t.noSubscription}</p>
 										<LinkButton
 											href="/subscriptions"
 											size="sm"
@@ -101,11 +128,11 @@ export default function MemberHome() {
 							}
 							return (
 								<div
-									className="space-y-3 text-sm"
+									className="space-y-4 text-sm"
 									data-testid="current-subscription"
 								>
 									<div className="flex flex-wrap items-center gap-2">
-										<span className="font-medium">
+										<span className="font-heading font-semibold text-lg">
 											{localName(current.planSnapshot)}
 										</span>
 										<StatusBadge
@@ -118,10 +145,11 @@ export default function MemberHome() {
 										{t.endsOn(f.date(current.endsAt))}
 									</p>
 									{current.balances ? (
-										<div className="grid grid-cols-2 gap-2">
+										<div className="grid gap-3 sm:grid-cols-2">
 											{Object.entries(current.balances).map(
 												([type, amount]) => (
 													<StatCard
+														icon={CREDIT_ICONS[type] ?? Coins}
 														key={type}
 														label={enumLabel(e, "credit", type)}
 														value={f.number(amount)}
@@ -139,19 +167,35 @@ export default function MemberHome() {
 				<Section title={t.presence}>
 					<QueryView query={attendance}>
 						{(data) => (
-							<div className="space-y-3 text-sm">
-								<p data-testid="presence">
+							<div className="space-y-4 text-sm">
+								<p
+									className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5"
+									data-testid="presence"
+								>
+									<span
+										aria-hidden
+										className={
+											data.visit
+												? "size-2 shrink-0 rounded-full bg-success"
+												: "size-2 shrink-0 rounded-full bg-muted-foreground/50"
+										}
+									/>
 									{data.visit
 										? t.inside(f.time(data.visit.checkedInAt))
 										: t.outside}
 								</p>
-								<h3 className="font-medium">{t.todayBookings}</h3>
+								<h3 className="font-medium text-muted-foreground text-xs">
+									{t.todayBookings}
+								</h3>
 								{data.bookings.length === 0 ? (
 									<p className="text-muted-foreground">{t.noBookings}</p>
 								) : (
 									<ul className="space-y-2">
 										{data.bookings.map((booking) => (
-											<li className="border p-2" key={booking.id}>
+											<li
+												className="space-y-1 rounded-lg border p-3"
+												key={booking.id}
+											>
 												<div className="flex flex-wrap items-center justify-between gap-2">
 													<span className="font-medium">
 														{booking.spaceCode}
@@ -166,7 +210,7 @@ export default function MemberHome() {
 														{enumLabel(e, "booking", booking.status)}
 													</StatusBadge>
 												</div>
-												<p className="text-muted-foreground">
+												<p className="text-muted-foreground tabular-nums">
 													{f.dateTime(booking.startsAt)} –{" "}
 													{f.time(booking.endsAt)}
 												</p>
@@ -176,7 +220,7 @@ export default function MemberHome() {
 													</p>
 												) : null}
 												{booking.overtime?.status === "running" ? (
-													<p className="text-amber-700 dark:text-amber-300">
+													<p className="text-warning">
 														{t.overtimeRunning(
 															f.money(booking.overtime.estimatedAmountDirham)
 														)}

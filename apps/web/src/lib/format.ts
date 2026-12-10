@@ -11,6 +11,39 @@ const MINUTES_PER_HOUR = 60;
 
 type DateInput = string | Date | null | undefined;
 
+/**
+ * Natural durations: "ساعتان", "ساعة و30 دقيقة", "30 دقيقة"; "2 hours", "1 hr 30 min",
+ * "30 min". Never "2 h 0 min".
+ */
+export function formatDuration(
+	totalMinutes: number,
+	locale: string,
+	tag: string
+): string {
+	const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+	const minutes = Math.round(totalMinutes % MINUTES_PER_HOUR);
+	if (locale !== "ar") {
+		const h = hours === 1 ? "1 hour" : `${hours} hours`;
+		if (hours === 0) {
+			return `${minutes} min`;
+		}
+		return minutes === 0 ? h : `${hours} hr ${minutes} min`;
+	}
+	// Arabic plural and dual forms come from Intl ("ساعة", "ساعتان", "3 ساعات").
+	const unit = (value: number, kind: "hour" | "minute") =>
+		new Intl.NumberFormat(tag, {
+			style: "unit",
+			unit: kind,
+			unitDisplay: "long",
+		}).format(value);
+	if (hours === 0) {
+		return unit(minutes, "minute");
+	}
+	return minutes === 0
+		? unit(hours, "hour")
+		: `${unit(hours, "hour")} و${unit(minutes, "minute")}`;
+}
+
 const toDate = (value: DateInput) => {
 	if (!value) {
 		return null;
@@ -59,13 +92,8 @@ export function useFormat() {
 			dateTime: fmt(dateTime),
 			/** YYYY-MM-DD of an instant on the business clock. */
 			dayKey: (value: Date) => dayKey.format(value),
-			duration: (totalMinutes: number) => {
-				const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-				const minutes = Math.round(totalMinutes % MINUTES_PER_HOUR);
-				return locale === "ar"
-					? `${hours ? `${hours} س ` : ""}${minutes} د`
-					: `${hours ? `${hours} h ` : ""}${minutes} min`;
-			},
+			duration: (totalMinutes: number) =>
+				formatDuration(totalMinutes, locale, tag),
 			money: (dirhams: number | null | undefined) =>
 				`${money.format((dirhams ?? 0) / DIRHAMS_PER_DINAR)} ${currency}`,
 			number: (value: number | null | undefined) => number.format(value ?? 0),

@@ -28,6 +28,11 @@ import { useLocalName, useText } from "@/lib/i18n";
 import { enumLabel, enumText } from "@/lib/messages/common";
 import { useApiMutation, useErrorText } from "@/lib/query";
 
+import {
+	bookingDateSchema,
+	lastBookingDate,
+	lengthOptions,
+} from "./booking-rules";
 import { bookingsText } from "./text";
 
 export const BOOKING_KEYS = [
@@ -37,13 +42,13 @@ export const BOOKING_KEYS = [
 ] as const;
 
 const fetchTypes = () => unwrap(api.spaces.types.$get({ query: {} }));
-const fetchAvailability = (date: string, spaceTypeId: string) => {
+export const fetchAvailability = (date: string, spaceTypeId: string) => {
 	const args = { query: { date, spaceTypeId } };
 	return unwrap(api.spaces.availability.$get(args));
 };
 
 export type SpaceType = Awaited<ReturnType<typeof fetchTypes>>["items"][number];
-type Availability = Awaited<ReturnType<typeof fetchAvailability>>;
+export type Availability = Awaited<ReturnType<typeof fetchAvailability>>;
 type AvailableSpace = Availability["spaces"][number];
 
 interface Draft {
@@ -55,14 +60,6 @@ interface Draft {
 }
 
 type DateProblem = "invalid" | "past" | "tooFar";
-
-/** Client check of the booking date (the server repeats it): a real date inside the booking window. */
-export function bookingDateSchema(today: string, last: string) {
-	return z.iso
-		.date({ error: "invalid" })
-		.refine((value) => value >= today, { error: "past" })
-		.refine((value) => value <= last, { error: "tooFar" });
-}
 
 /** The request body, as the server's Zod schema expects it (daily or slot booking). */
 export const bookingRequestSchema = z.union([
@@ -92,28 +89,6 @@ export function useSpaceTypes() {
 	return useQuery({ queryFn: fetchTypes, queryKey: ["spaces", "types"] });
 }
 
-/** Lengths allowed for a slot type starting at `slotIndex`, limited to consecutive free slots. */
-export function lengthOptions(
-	type: SpaceType,
-	slots: AvailableSpace["slots"],
-	slotIndex: number
-) {
-	const step = type.slotMinutes ?? 60;
-	const min = Math.max(step, type.minMinutes ?? step);
-	const max = type.maxMinutes ?? step * slots.length;
-	const options: number[] = [];
-	for (let count = 1; slotIndex + count <= slots.length; count += 1) {
-		const minutes = count * step;
-		if (minutes > max || (slots[slotIndex + count - 1]?.free ?? 0) <= 0) {
-			break;
-		}
-		if (minutes >= min) {
-			options.push(minutes);
-		}
-	}
-	return options;
-}
-
 export function NewBooking({ today }: { today: string }) {
 	const t = useText(bookingsText);
 	const localName = useLocalName();
@@ -125,12 +100,10 @@ export function NewBooking({ today }: { today: string }) {
 		types.data?.items.find((item) => item.id === typeId) ??
 		types.data?.items[0];
 
-	const maxDate = useMemo(() => {
-		const days = type?.maxAdvanceDays ?? 14;
-		const limit = new Date(`${today}T12:00:00Z`);
-		limit.setUTCDate(limit.getUTCDate() + days);
-		return limit.toISOString().slice(0, 10);
-	}, [today, type?.maxAdvanceDays]);
+	const maxDate = useMemo(
+		() => lastBookingDate(today, type?.maxAdvanceDays ?? 14),
+		[today, type?.maxAdvanceDays]
+	);
 	const dateCheck = bookingDateSchema(today, maxDate).safeParse(date);
 	const dateProblem = dateCheck.success
 		? null

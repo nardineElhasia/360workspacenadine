@@ -127,10 +127,15 @@ export default function SignUpForm({
 	}
 
 	return (
-		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-bold text-3xl">{t.createAccount}</h1>
+		<div className="w-full">
+			<div className="mb-8 space-y-2">
+				<h1 className="font-heading font-semibold text-2xl sm:text-[1.75rem]">
+					{t.createAccount}
+				</h1>
+				<p className="text-muted-foreground text-sm">{t.signUpSubtitle}</p>
+			</div>
 
-			<form className="space-y-4" onSubmit={handleSubmit}>
+			<form className="space-y-5" onSubmit={handleSubmit}>
 				<div>
 					<form.Field name="name">
 						{(field) => <TextField field={field} label={t.name} />}
@@ -174,6 +179,7 @@ export default function SignUpForm({
 							aria-busy={isSubmitting}
 							className="w-full"
 							disabled={!canSubmit || isSubmitting || status.kind === "success"}
+							size="lg"
 							type="submit"
 						>
 							{submitLabel(isSubmitting, status, t)}
@@ -182,9 +188,9 @@ export default function SignUpForm({
 				</form.Subscribe>
 			</form>
 
-			<div className="mt-4 text-center">
+			<div className="mt-6 border-t pt-6 text-center">
 				<Button
-					className="text-indigo-600 hover:text-indigo-800"
+					className="h-auto px-0 font-medium"
 					onClick={onSwitchToSignIn}
 					variant="link"
 				>
@@ -216,14 +222,22 @@ function submitLabel(
 function FormStatus({ status, t }: { status: Status; t: typeof authText.en }) {
 	if (status.kind === "success") {
 		return (
-			<p data-status="success" role="status">
+			<p
+				className="rounded-lg bg-success/10 px-3 py-2.5 text-sm text-success"
+				data-status="success"
+				role="status"
+			>
 				{t.accountCreatedRedirect}
 			</p>
 		);
 	}
 	if ("message" in status) {
 		return (
-			<p className="text-red-500" data-status={status.kind} role="alert">
+			<p
+				className="rounded-lg bg-brand-soft px-3 py-2.5 text-brand-text text-sm"
+				data-status={status.kind}
+				role="alert"
+			>
 				{status.message}
 			</p>
 		);

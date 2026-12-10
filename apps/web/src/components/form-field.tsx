@@ -50,7 +50,11 @@ export function TextField({
 			) : null}
 			{field.state.meta.errors.map(
 				(error: { message?: string } | undefined) => (
-					<p className="text-red-500" key={error?.message}>
+					<p
+						className="text-destructive text-xs"
+						data-field-error
+						key={error?.message}
+					>
 						{translateRules(t, error?.message ?? "")}
 					</p>
 				)
