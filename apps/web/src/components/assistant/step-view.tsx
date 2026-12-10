@@ -9,14 +9,13 @@ import {
 	Clock,
 	Coins,
 	LoaderCircle,
-	MapPin,
 	Pencil,
 	TriangleAlert,
 	Users,
 	Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
 	fetchAvailability,
@@ -36,6 +35,7 @@ import {
 	nextDays,
 	type Step,
 } from "./conversation";
+import { SpaceVisual } from "./space-visual";
 import { assistantText } from "./text";
 
 const NEARBY_DAYS = 5;
@@ -73,37 +73,30 @@ export function TypeCards({
 	const localName = useLocalName();
 	return (
 		<div className="grid gap-2" data-testid="assistant-type-options">
-			{options.map((type) => {
-				const Icon = type.bookingMode === "daily" ? CalendarDays : Clock;
-				return (
-					<button
-						className={card}
-						data-type={type.code}
-						key={type.id}
-						onClick={() => onType(type)}
-						type="button"
-					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
-							<Icon aria-hidden className="size-4" />
+			{options.map((type) => (
+				<button
+					className={card}
+					data-type={type.code}
+					key={type.id}
+					onClick={() => onType(type)}
+					type="button"
+				>
+					<SpaceVisual code={type.code} daily={type.bookingMode === "daily"} />
+					<span className="min-w-0 space-y-0.5">
+						<span className="block font-medium text-sm">{localName(type)}</span>
+						<span className="block text-muted-foreground text-xs">
+							{type.bookingMode === "daily"
+								? t.modeDaily
+								: t.modeSlot(type.slotMinutes ?? 60)}
 						</span>
-						<span className="min-w-0 space-y-0.5">
-							<span className="block font-medium text-sm">
-								{localName(type)}
-							</span>
+						{type.consumesCredit ? (
 							<span className="block text-muted-foreground text-xs">
-								{type.bookingMode === "daily"
-									? t.modeDaily
-									: t.modeSlot(type.slotMinutes ?? 60)}
+								{t.consumes(enumLabel(e, "credit", type.consumesCredit))}
 							</span>
-							{type.consumesCredit ? (
-								<span className="block text-muted-foreground text-xs">
-									{t.consumes(enumLabel(e, "credit", type.consumesCredit))}
-								</span>
-							) : null}
-						</span>
-					</button>
-				);
-			})}
+						) : null}
+					</span>
+				</button>
+			))}
 		</div>
 	);
 }
@@ -174,14 +167,22 @@ export function TimeChips({
 	options: TimeOption[];
 }) {
 	const t = useText(assistantText);
-	// Grouped by part of the day so a long list scans quickly.
 	const periods = [
-		{ label: t.periodMorning, test: (hour: number) => hour < NOON },
 		{
+			id: "morning",
+			label: t.periodMorning,
+			test: (hour: number) => hour < NOON,
+		},
+		{
+			id: "afternoon",
 			label: t.periodAfternoon,
 			test: (hour: number) => hour >= NOON && hour < EVENING,
 		},
-		{ label: t.periodEvening, test: (hour: number) => hour >= EVENING },
+		{
+			id: "evening",
+			label: t.periodEvening,
+			test: (hour: number) => hour >= EVENING,
+		},
 	]
 		.map((period) => ({
 			...period,
@@ -190,29 +191,58 @@ export function TimeChips({
 			),
 		}))
 		.filter((period) => period.times.length > 0);
+	// One part of the day at a time keeps the list short (at most about ten times).
+	// End times are few, so they are shown together.
+	const [picked, setPicked] = useState<string | null>(null);
+	const active =
+		periods.find((period) => period.id === picked) ?? periods[0] ?? null;
+	const shown =
+		kind === "end" || periods.length < 2 ? options : (active?.times ?? []);
 	return (
-		<div className="space-y-3" data-testid={`assistant-${kind}-options`}>
-			{periods.map((period) => (
-				<fieldset className="space-y-1.5" key={period.label}>
-					<legend className="mb-1.5 text-muted-foreground text-xs">
-						{period.label}
-					</legend>
-					<div className="grid grid-cols-4 gap-1.5">
-						{period.times.map((option) => (
-							<button
-								className={cn(chip, "h-9 rounded-lg px-0 py-0")}
-								data-time={option.time}
-								dir="ltr"
-								key={option.time}
-								onClick={() => onPick(option.time)}
-								type="button"
-							>
-								{option.time}
-							</button>
-						))}
-					</div>
-				</fieldset>
-			))}
+		<div className="space-y-2.5" data-testid={`assistant-${kind}-options`}>
+			{kind === "start" && periods.length > 1 ? (
+				<div
+					aria-label={t.pickPeriod}
+					className="inline-flex rounded-xl bg-muted p-1"
+					role="tablist"
+				>
+					{periods.map((period) => (
+						<button
+							aria-selected={period.id === active?.id}
+							className={cn(
+								"rounded-lg px-3 py-1.5 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+								period.id === active?.id
+									? "bg-background text-foreground shadow-xs"
+									: "text-muted-foreground hover:text-foreground"
+							)}
+							data-period={period.id}
+							key={period.id}
+							onClick={() => setPicked(period.id)}
+							role="tab"
+							type="button"
+						>
+							{period.label}
+							<span className="ms-1 text-muted-foreground tabular-nums">
+								{period.times.length}
+							</span>
+						</button>
+					))}
+				</div>
+			) : null}
+			<div className="grid grid-cols-4 gap-1.5">
+				{shown.map((option) => (
+					<button
+						className={cn(chip, "h-9 rounded-lg px-0 py-0")}
+						data-time={option.time}
+						dir="ltr"
+						key={option.time}
+						onClick={() => onPick(option.time)}
+						type="button"
+					>
+						{option.time}
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }
@@ -276,9 +306,11 @@ export function NearbyDays({
 export function SpaceCards({
 	onSpace,
 	options,
+	type,
 }: {
 	onSpace: StepHandlers["onSpace"];
 	options: AvailableSpace[];
+	type?: SpaceType;
 }) {
 	const t = useText(assistantText);
 	const localName = useLocalName();
@@ -292,9 +324,11 @@ export function SpaceCards({
 					onClick={() => onSpace(space)}
 					type="button"
 				>
-					<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-						<MapPin aria-hidden className="size-4" />
-					</span>
+					<SpaceVisual
+						className="size-12"
+						code={type?.code}
+						daily={type?.bookingMode === "daily"}
+					/>
 					<span className="min-w-0">
 						<span className="block truncate font-medium text-sm">
 							{localName(space)}

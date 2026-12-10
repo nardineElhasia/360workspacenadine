@@ -207,11 +207,22 @@ export function dbWorkspaceData(
 			const from = new Date();
 			const to = new Date(from.getTime() + BOOKING_WINDOW_DAYS * 86_400_000);
 			const rows = await listBookings(deps, { from, to, userId });
+			const { timeZone } = await businessClock(db);
+			// Local day and clock time (like availability), so the model never converts UTC.
+			const day = new Intl.DateTimeFormat("en-CA", { timeZone });
+			const clock = new Intl.DateTimeFormat("en-GB", {
+				hour: "2-digit",
+				hourCycle: "h23",
+				minute: "2-digit",
+				timeZone,
+			});
 			return {
+				timeZone,
 				upcoming: rows.map((row) => ({
-					endsAt: row.endsAt,
+					date: day.format(row.startsAt),
+					endsAt: clock.format(row.endsAt),
 					space: row.spaceCode,
-					startsAt: row.startsAt,
+					startsAt: clock.format(row.startsAt),
 					status: row.status,
 				})),
 			};

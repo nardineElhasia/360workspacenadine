@@ -11,7 +11,7 @@ import {
 	Banknote,
 	CalendarClock,
 	CalendarDays,
-	Clock,
+	Check,
 	CreditCard,
 	Landmark,
 	Sparkles,
@@ -78,19 +78,107 @@ function Frame({
 	);
 }
 
-function PlansCard({ card }: { card: AnswerCard }) {
+type Plan = Awaited<ReturnType<typeof fetchPlans>>["items"][number];
+
+const fetchPlans = () => unwrap(api.plans.$get({ query: {} }));
+
+/** One plan: badges, price per billing unit, then what it includes. */
+function PlanTile({
+	current,
+	plan,
+	recommended,
+}: {
+	current: boolean;
+	plan: Plan;
+	recommended: boolean;
+}) {
 	const t = useText(assistantText);
 	const s = useText(subscriptionsText);
 	const e = useText(enumText);
 	const f = useFormat();
 	const localName = useLocalName();
-	const plans = useQuery({
-		queryFn: () => unwrap(api.plans.$get({ query: {} })),
-		queryKey: ["plans"],
+	return (
+		<div
+			className={cn(
+				"relative flex flex-col gap-2.5 overflow-hidden rounded-xl border bg-background p-3",
+				recommended && "col-span-2 border-primary/50 bg-brand-soft/30"
+			)}
+			data-plan={plan.code}
+			data-recommended={recommended || undefined}
+		>
+			{recommended ? (
+				<span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />
+			) : null}
+			<div className="flex flex-wrap items-center gap-1.5">
+				<p className="me-auto font-heading font-semibold leading-tight">
+					{localName(plan)}
+				</p>
+				{recommended ? (
+					<span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 font-medium text-[11px] text-primary-foreground">
+						<Sparkles aria-hidden className="size-3" />
+						{t.recommended}
+					</span>
+				) : null}
+				{current ? (
+					<span className="rounded-full border px-2 py-0.5 font-medium text-[11px] text-muted-foreground">
+						{t.currentPlan}
+					</span>
+				) : null}
+			</div>
+			<p className="font-heading font-semibold text-xl tabular-nums leading-none">
+				{f.money(plan.priceDirham)}
+				<span className="mt-1 block font-normal font-sans text-muted-foreground text-xs">
+					{s[`perUnit_${plan.billingUnit}`]}
+				</span>
+			</p>
+			<ul
+				className={cn(
+					"grid gap-1 border-t pt-2.5 text-xs",
+					recommended && "sm:grid-cols-2"
+				)}
+			>
+				{plan.credits.length === 0 ? (
+					<li className="text-muted-foreground">{s.noCredits}</li>
+				) : null}
+				{plan.credits.map((credit) => (
+					<li className="flex items-start gap-1.5" key={credit.creditType}>
+						<Check
+							aria-hidden
+							className="mt-0.5 size-3.5 shrink-0 text-success"
+						/>
+						{s.credit(
+							f.number(credit.amount),
+							enumLabel(e, "credit", credit.creditType)
+						)}
+					</li>
+				))}
+				{plan.internetMbps ? (
+					<li className="flex items-start gap-1.5">
+						<Wifi
+							aria-hidden
+							className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+						/>
+						{s.internet(plan.internetMbps)}
+					</li>
+				) : null}
+			</ul>
+		</div>
+	);
+}
+
+function PlansCard({ card }: { card: AnswerCard }) {
+	const t = useText(assistantText);
+	const plans = useQuery({ queryFn: fetchPlans, queryKey: ["plans"] });
+	const subscriptions = useQuery({
+		queryFn: () => unwrap(api.me.subscriptions.$get()),
+		queryKey: ["me", "subscriptions"],
 	});
 	if (!plans.data) {
 		return <Spinner />;
 	}
+	const currentCode = subscriptions.data?.items.find(
+		(item) => item.status === "active"
+	)?.planSnapshot.code;
 	const wanted =
 		card.ids.length > 0 ? card.ids : plans.data.items.map((p) => p.id);
 	const items = wanted
@@ -114,56 +202,14 @@ function PlansCard({ card }: { card: AnswerCard }) {
 				className={cn("grid gap-2", items.length > 1 && "grid-cols-2")}
 				data-testid="assistant-plan-grid"
 			>
-				{items.map((plan) => {
-					const recommended = plan.id === card.highlightId;
-					return (
-						<div
-							className={cn(
-								"flex flex-col gap-2 rounded-xl border bg-background p-3",
-								recommended &&
-									"border-primary/60 bg-brand-soft/40 ring-1 ring-primary/30"
-							)}
-							data-plan={plan.code}
-							data-recommended={recommended || undefined}
-							key={plan.id}
-						>
-							{recommended ? (
-								<span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2 py-0.5 font-medium text-[11px] text-primary-foreground">
-									<Sparkles aria-hidden className="size-3" />
-									{t.recommended}
-								</span>
-							) : null}
-							<p className="font-medium leading-tight">{localName(plan)}</p>
-							<p className="font-heading font-semibold text-lg tabular-nums leading-tight">
-								{f.money(plan.priceDirham)}
-								<span className="block font-normal font-sans text-muted-foreground text-xs">
-									{s[`perUnit_${plan.billingUnit}`]}
-								</span>
-							</p>
-							<ul className="space-y-1 text-muted-foreground text-xs">
-								{plan.credits.length === 0 ? <li>{s.noCredits}</li> : null}
-								{plan.credits.map((credit) => (
-									<li
-										className="flex items-center gap-1.5"
-										key={credit.creditType}
-									>
-										<Clock aria-hidden className="mt-0.5 size-3 shrink-0" />
-										{s.credit(
-											f.number(credit.amount),
-											enumLabel(e, "credit", credit.creditType)
-										)}
-									</li>
-								))}
-								{plan.internetMbps ? (
-									<li className="flex items-center gap-1.5">
-										<Wifi aria-hidden className="mt-0.5 size-3 shrink-0" />
-										{s.internet(plan.internetMbps)}
-									</li>
-								) : null}
-							</ul>
-						</div>
-					);
-				})}
+				{items.map((plan) => (
+					<PlanTile
+						current={plan.code === currentCode}
+						key={plan.id}
+						plan={plan}
+						recommended={plan.id === card.highlightId}
+					/>
+				))}
 			</div>
 		</Frame>
 	);

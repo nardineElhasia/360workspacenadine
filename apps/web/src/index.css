@@ -1,1 +1,77 @@
 @import "@360workspacenadine/ui/globals.css";
+
+/*
+ * Subscriber typography (approved): Alexandria for Arabic, Bespoke Stencil for English,
+ * each falling back to the other for text in the other script, so mixed content stays
+ * consistent. Scoped to subscribers by the app shell (html[data-typography]); admin and
+ * reception are untouched. Written outside Tailwind layers so it wins over the inlined
+ * `font-sans` / `font-heading` utilities.
+ */
+html[data-typography="subscriber"] body,
+html[data-typography="subscriber"]
+	:is(h1, h2, h3, h4, h5, h6, .font-sans, .font-heading) {
+	font-family: var(--subscriber-font);
+}
+html[data-typography="subscriber"] body {
+	line-height: var(--subscriber-leading);
+}
+html[data-typography="subscriber"] :is(h1, h2, h3, h4, .font-heading) {
+	line-height: var(--subscriber-heading-leading);
+}
+/* Arabic letters join: any tracking breaks the connections. */
+html[data-typography="subscriber"][lang="ar"] * {
+	letter-spacing: 0;
+}
+/* Free text may mix scripts: let each line pick its own direction. */
+html[data-typography="subscriber"]
+:is(textarea, input[type="text"], input[type="search"]) {
+	unicode-bidi: plaintext;
+}
+
+/* Self-hosted subscriber faces: original files in /public/fonts (see src/fonts/README.md). */
+@font-face {
+	font-family: "Bespoke Stencil";
+	src: url("/fonts/BespokeStencil-Variable.woff2") format("woff2");
+	font-weight: 300 800;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Alexandria Subscriber";
+	src: url("/fonts/Alexandria-Variable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+/* Alexandria limited to Arabic script: English text never takes its Latin glyphs. */
+@font-face {
+	font-family: "Alexandria Arabic";
+	src: url("/fonts/Alexandria-Variable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+	unicode-range:
+		U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+/* English digits 0-9 only: plain lining figures instead of Bespoke's old-style ones. */
+@font-face {
+	font-family: "Subscriber Figures";
+	src: url("/fonts/Alexandria-Variable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+	unicode-range: U+0030-0039;
+}
+html[data-typography="subscriber"][lang="en"] body {
+	--subscriber-font:
+		"Subscriber Figures", "Bespoke Stencil", "Alexandria Arabic", system-ui,
+		sans-serif;
+	--subscriber-leading: 1.6;
+	--subscriber-heading-leading: 1.2;
+}
+html[data-typography="subscriber"][lang="ar"] body {
+	--subscriber-font:
+		"Alexandria Subscriber", "Bespoke Stencil", system-ui, sans-serif;
+	--subscriber-leading: 1.75;
+	--subscriber-heading-leading: 1.4;
+}

@@ -5,7 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { type AssistantTurn, groundTurn } from "../demo/day11/assistant";
+import {
+	type AssistantTurn,
+	groundTurn,
+	keepDraft,
+} from "../demo/day11/assistant";
 import {
 	ALLOWED_TOOLS,
 	TOOL_NAMES,
@@ -141,5 +145,45 @@ describe("360 Assistant grounding guard", () => {
 		expect(ok.answerStatus).toBe("ok");
 		expect(ok.turn.cards[0]?.highlightId).toBe(PLAN_A);
 		expect(groundTurn(turn(null), [], []).answerStatus).toBe("none");
+	});
+});
+
+describe("informational turns keep the draft (application logic)", () => {
+	const kinds = [
+		{ bookingMode: "slot" as const, name: "Meeting room" },
+		{ bookingMode: "daily" as const, name: "Shared seat" },
+	];
+	const empty = { date: null, endsAt: null, spaceHint: null, startsAt: null };
+
+	it("lists every field for an empty booking", () => {
+		expect(keepDraft(empty, kinds)).toEqual({
+			...empty,
+			missingFields: ["space", "date", "startsAt", "endsAt"],
+		});
+	});
+
+	it("keeps known values and needs no times for a daily space", () => {
+		expect(
+			keepDraft(
+				{ ...empty, date: "2026-12-11", spaceHint: "shared seat" },
+				kinds
+			)
+		).toEqual({
+			date: "2026-12-11",
+			endsAt: null,
+			missingFields: [],
+			spaceHint: "shared seat",
+			startsAt: null,
+		});
+	});
+
+	it("returns a complete time-range booking untouched", () => {
+		const full = {
+			date: "2026-12-11",
+			endsAt: "2026-12-11T12:00:00+02:00",
+			spaceHint: "Meeting room",
+			startsAt: "2026-12-11T10:00:00+02:00",
+		};
+		expect(keepDraft(full, kinds)).toEqual({ ...full, missingFields: [] });
 	});
 });

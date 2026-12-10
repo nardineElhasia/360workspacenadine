@@ -258,6 +258,34 @@ export function groundTurn(
 	return { answerStatus: "ok", turn: { ...turn, cards }, unsupported: [] };
 }
 
+/** Intents that answer or redirect: they never change the booking in progress. */
+const INFORMATIONAL = new Set<string>(["question", "help", "unrelated"]);
+
+/**
+ * The draft an informational turn returns, decided by the application, not by the
+ * model: the member's current booking, unchanged, with missingFields from the
+ * BookingDraft rule (space and date always; times unless the space is booked per day).
+ */
+export function keepDraft(
+	current: KnownBooking,
+	spaceKinds: SpaceKind[] = []
+): AssistantTurn["draft"] {
+	const hint = current.spaceHint?.toLowerCase();
+	const daily =
+		spaceKinds.find((kind) => kind.name.toLowerCase() === hint)?.bookingMode ===
+		"daily";
+	const missingFields = [
+		current.spaceHint === null ? ("space" as const) : null,
+		current.date === null ? ("date" as const) : null,
+		!daily && current.startsAt === null ? ("startsAt" as const) : null,
+		!daily && current.endsAt === null ? ("endsAt" as const) : null,
+	].filter(
+		(field): field is AssistantTurn["draft"]["missingFields"][number] =>
+			field !== null
+	);
+	return { ...current, missingFields };
+}
+
 /** Runs one guarded conversation turn. Creates nothing and only reads through the tools. */
 export async function assistantTurn(
 	input: { current: KnownBooking; history: HistoryEntry[]; message: string },
@@ -280,18 +308,21 @@ export async function assistantTurn(
 		timeoutMs: options.timeoutMs,
 		validate: validateTurn,
 	});
+	const value: AssistantTurn = INFORMATIONAL.has(result.value.intent)
+		? { ...result.value, draft: keepDraft(input.current, options.spaceKinds) }
+		: result.value;
 	const sources = [
 		// The product's own name ("360 Space", "Tanmia 360") and the validated draft
 		// (a resolved date such as "Sunday 13") are known, not invented.
 		PRODUCT_NAMES,
-		JSON.stringify(result.value.draft),
-		bookingLength(result.value.draft),
+		JSON.stringify(value.draft),
+		bookingLength(value.draft),
 		input.message,
 		JSON.stringify(input.current),
 		...input.history.map((entry) => entry.text),
 		options.today,
 	];
-	const grounded = groundTurn(result.value, calls, sources);
+	const grounded = groundTurn(value, calls, sources);
 	return {
 		answerStatus: grounded.answerStatus,
 		costUsd: result.costUsd,

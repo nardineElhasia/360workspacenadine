@@ -26,6 +26,7 @@ import {
 	SendHorizontal,
 	Tag,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import {
 	type FormEvent,
@@ -36,6 +37,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { toast } from "sonner";
 
 import { lastBookingDate } from "@/app/(app)/bookings/booking-rules";
 import {
@@ -47,10 +49,11 @@ import {
 } from "@/app/(app)/bookings/new-booking";
 import { ApiError, api, json, unwrap } from "@/lib/api";
 import { useFormat } from "@/lib/format";
-import { useLocalName, useText } from "@/lib/i18n";
+import { useLocale, useLocalName, useText } from "@/lib/i18n";
 import { useErrorText } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
 import { type AnswerCard, AnswerCards } from "./answer-cards";
+import { AssistantAvatar } from "./assistant-avatar";
 import { clearChat, loadChat, saveChat } from "./chat-store";
 import {
 	type AvailableSpace,
@@ -63,6 +66,7 @@ import {
 	type TurnDraft,
 	toKnown,
 } from "./conversation";
+import { WELCOME_PHOTO } from "./media";
 import {
 	DatePicker,
 	dayInstant,
@@ -169,6 +173,10 @@ export function Assistant() {
 	const close = useCallback(() => setOpen(false), []);
 	const toggle = () => {
 		setMounted(true);
+		if (!open) {
+			// A leftover notification (such as "Signed in") must not sit on the chat header.
+			toast.dismiss();
+		}
 		setOpen((value) => !value);
 	};
 	return (
@@ -203,24 +211,8 @@ export function Assistant() {
 }
 
 /** Branded avatar: the "360" numerals in the heading face on brand red (not a logo). */
-const AVATAR_SIZES = {
-	lg: "size-14 text-base",
-	md: "size-9 text-xs",
-	sm: "size-7 text-[10px]",
-} as const;
-
-function Avatar({ size = "sm" }: { size?: keyof typeof AVATAR_SIZES }) {
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"flex shrink-0 items-center justify-center rounded-full bg-primary font-bold font-heading text-primary-foreground tracking-tight",
-				AVATAR_SIZES[size]
-			)}
-		>
-			360
-		</span>
-	);
+function Avatar({ size = "sm" }: { size?: "lg" | "md" | "sm" }) {
+	return <AssistantAvatar size={size} />;
 }
 
 function stepQuestion(
@@ -432,6 +424,10 @@ function ChatPanel({ onClose, open }: { onClose: () => void; open: boolean }) {
 		).matches;
 		const behavior = reduce ? "auto" : "smooth";
 		// An answer with cards is long: show its start, not the bottom of the last card.
+		// The welcome screen opens at its top.
+		if (messages.length === 1) {
+			return;
+		}
 		const latest = messages.at(-1);
 		if (!busy && latest?.cards?.length) {
 			document
@@ -739,6 +735,71 @@ function ChatPanel({ onClose, open }: { onClose: () => void; open: boolean }) {
 const SUGGESTION_CARD =
 	"group flex min-h-20 flex-col items-start gap-2 rounded-2xl border bg-card p-3 text-start transition-[border-color,background-color,transform] duration-200 ease-out-soft hover:border-primary/40 hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]";
 
+/**
+ * Welcome band: the 360 Space photo when one is provided (`media.ts`), otherwise a
+ * branded near-black panel with the orbit motif. Text always sits on a dark surface.
+ */
+function WelcomeHero({ name }: { name: string }) {
+	const t = useText(assistantText);
+	const { locale } = useLocale();
+	return (
+		<div className="relative isolate overflow-hidden rounded-3xl bg-neutral-950 px-5 pt-6 pb-5 text-white dark:border dark:border-white/10">
+			{WELCOME_PHOTO ? (
+				<>
+					<Image
+						alt={WELCOME_PHOTO.alt[locale]}
+						className="-z-10 object-cover"
+						fill
+						priority
+						sizes="(min-width: 640px) 26rem, 100vw"
+						src={WELCOME_PHOTO.src}
+					/>
+					<span
+						aria-hidden
+						className="absolute inset-0 -z-10 bg-gradient-to-t from-neutral-950/90 via-neutral-950/50 to-neutral-950/10"
+					/>
+				</>
+			) : (
+				<svg
+					aria-hidden
+					className="absolute -end-20 -bottom-24 -z-10 size-52 text-primary"
+					fill="none"
+					viewBox="0 0 200 200"
+				>
+					<circle
+						cx="100"
+						cy="100"
+						opacity="0.85"
+						r="70"
+						stroke="currentColor"
+						strokeDasharray="370 70"
+						strokeLinecap="round"
+						strokeWidth="12"
+					/>
+					<circle
+						cx="100"
+						cy="100"
+						opacity="0.35"
+						r="96"
+						stroke="currentColor"
+						strokeWidth="2"
+					/>
+					<circle cx="162" cy="62" fill="currentColor" r="11" />
+				</svg>
+			)}
+			<div className="relative space-y-3">
+				<AssistantAvatar className="ring-4 ring-white/10" size="lg" />
+				<div className="space-y-1">
+					<p className="font-heading font-semibold text-2xl">
+						{t.greeting(name)}
+					</p>
+					<p className="max-w-56 text-sm text-white/75">{t.greetingSub}</p>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 /** First screen: a personal greeting and the four most common starts. */
 function Welcome({
 	name,
@@ -785,17 +846,7 @@ function Welcome({
 			className="motion-safe:fade-in space-y-5 pt-2 pb-1 motion-safe:animate-in motion-safe:duration-300"
 			data-testid="assistant-suggestions"
 		>
-			<div className="flex flex-col items-center gap-3 text-center">
-				<Avatar size="lg" />
-				<div className="space-y-1">
-					<p className="font-heading font-semibold text-xl">
-						{t.greeting(name)}
-					</p>
-					<p className="mx-auto max-w-72 text-muted-foreground text-sm">
-						{t.greetingSub}
-					</p>
-				</div>
-			</div>
+			<WelcomeHero name={name} />
 			<div className="grid grid-cols-2 gap-2">
 				{cards.map((card) => (
 					<button
@@ -988,7 +1039,11 @@ function ActiveStep({
 		case "space":
 			control =
 				step.options.length > 0 ? (
-					<SpaceCards onSpace={handlers.onSpace} options={step.options} />
+					<SpaceCards
+						onSpace={handlers.onSpace}
+						options={step.options}
+						type={type}
+					/>
 				) : (
 					<Button onClick={handlers.onEdit} size="sm" variant="outline">
 						{t.edit}

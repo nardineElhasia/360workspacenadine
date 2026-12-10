@@ -33,7 +33,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { api, unwrap } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -261,6 +261,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const t = useText(commonText);
 	const session = useAppSession();
 	const withAssistant = Boolean(Assistant) && session.role === "subscriber";
+	const subscriber = session.role === "subscriber";
+	// Subscriber typography is scoped to the document while a subscriber is signed in
+	// (dialogs and menus render outside the shell), and removed for anyone else.
+	useEffect(() => {
+		if (!subscriber) {
+			return;
+		}
+		document.documentElement.dataset.typography = "subscriber";
+		return () => {
+			delete document.documentElement.dataset.typography;
+		};
+	}, [subscriber]);
 	const { locale } = useLocale();
 	const online = useOnline();
 	const [menuOpen, setMenuOpen] = useState(false);

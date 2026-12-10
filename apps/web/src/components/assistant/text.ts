@@ -44,6 +44,7 @@ export const assistantText = defineText({
 			"رصيدك لا يكفي لهذا الحجز، وسيرفضه النظام. يمكنك اختيار مدة أقصر.",
 		creditUse: (amount: string, credit: string) =>
 			`يستهلك ${amount} من ${credit}`,
+		currentPlan: "اشتراكك الحالي",
 		dateInvalid: "لم أفهم التاريخ. اختره من التقويم.",
 		datePast: "هذا اليوم مضى. اختر اليوم أو يومًا قادمًا.",
 		dateTooFar: (last: string) =>
@@ -93,6 +94,7 @@ export const assistantText = defineText({
 		pickedDate: (date: string) => `يوم ${date}`,
 		pickedEnd: (time: string) => `حتى ${time}`,
 		pickedStart: (time: string) => `من ${time}`,
+		pickPeriod: "اختر فترة اليوم",
 		plansTitle: "خطط الاشتراك",
 		recommended: "مقترح لك",
 		send: "إرسال",
@@ -163,6 +165,7 @@ export const assistantText = defineText({
 			"Your balance does not cover this booking, so the system will refuse it. Try a shorter time.",
 		creditUse: (amount: string, credit: string) =>
 			`Uses ${amount} of ${credit}`,
+		currentPlan: "Your plan",
 		dateInvalid: "I couldn't read that date. Please pick it from the calendar.",
 		datePast: "That day has passed. Pick today or a later day.",
 		dateTooFar: (last: string) =>
@@ -213,6 +216,7 @@ export const assistantText = defineText({
 		pickedDate: (date: string) => date,
 		pickedEnd: (time: string) => `Until ${time}`,
 		pickedStart: (time: string) => `From ${time}`,
+		pickPeriod: "Pick a part of the day",
 		plansTitle: "Subscription plans",
 		recommended: "Recommended",
 		send: "Send",

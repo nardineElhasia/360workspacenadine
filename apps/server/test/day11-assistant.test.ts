@@ -273,10 +273,12 @@ describe("360 Assistant turn: conversation and guards", () => {
 		expect(text).not.toContain("4321 LYD");
 		const json = JSON.parse(text) as {
 			answerStatus: string;
-			turn: { answer: string | null };
+			turn: { answer: string | null; draft: Record<string, unknown> };
 		};
 		expect(json.answerStatus).toBe("unverified");
 		expect(json.turn.answer).toBeNull();
+		// The model also tried to move the time; a question never changes the draft.
+		expect(json.turn.draft).toMatchObject(KNOWN);
 	});
 
 	it("refuses an unknown intent (422)", async () => {

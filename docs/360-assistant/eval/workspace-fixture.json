@@ -39,7 +39,11 @@
     "unpaidCharges": {
       "graceDays": 7,
       "mode": "block_bookings",
-      "threshold": { "dirham": 50000, "lyd": 50, "text": "50.000 LYD" }
+      "threshold": {
+        "dirham": 50000,
+        "lyd": 50,
+        "text": "50.000 LYD"
+      }
     }
   },
   "myAccount": {
@@ -48,34 +52,55 @@
         "createdAt": "2026-12-01T10:00:00.000Z",
         "description": "Printing",
         "kind": "service",
-        "remaining": { "dirham": 35000, "lyd": 35, "text": "35.000 LYD" }
+        "remaining": {
+          "dirham": 35000,
+          "lyd": 35,
+          "text": "35.000 LYD"
+        }
       }
     ],
     "standing": {
       "bookingsPaused": false,
       "entryPaused": false,
       "exempt": false,
-      "outstanding": { "dirham": 35000, "lyd": 35, "text": "35.000 LYD" },
-      "overdue": { "dirham": 0, "lyd": 0, "text": "0.000 LYD" }
+      "outstanding": {
+        "dirham": 35000,
+        "lyd": 35,
+        "text": "35.000 LYD"
+      },
+      "overdue": {
+        "dirham": 0,
+        "lyd": 0,
+        "text": "0.000 LYD"
+      }
     },
     "subscriptions": [
       {
-        "creditsRemaining": { "meeting_minutes": 135, "printing_pages": 22 },
+        "creditsRemaining": {
+          "meeting_minutes": 135,
+          "printing_pages": 22
+        },
         "endsAt": "2026-12-31T22:00:00.000Z",
         "plan": "Pro",
         "planAr": "برو",
-        "price": { "dirham": 480000, "lyd": 480, "text": "480.000 LYD" },
+        "price": {
+          "dirham": 480000,
+          "lyd": 480,
+          "text": "480.000 LYD"
+        },
         "startsAt": "2026-12-01T22:00:00.000Z",
         "status": "active"
       }
     ]
   },
   "myBookings": {
+    "timeZone": "Africa/Tripoli",
     "upcoming": [
       {
-        "endsAt": "2026-12-11T12:00:00.000Z",
+        "date": "2026-12-11",
+        "endsAt": "14:00",
         "space": "ROOM-A",
-        "startsAt": "2026-12-11T10:00:00.000Z",
+        "startsAt": "12:00",
         "status": "confirmed"
       }
     ]
@@ -86,7 +111,10 @@
     "opensAt": "08:00",
     "timeZone": "Africa/Tripoli"
   },
-  "overtimeTerms": { "billed": false, "spaceType": "Meeting room" },
+  "overtimeTerms": {
+    "billed": false,
+    "spaceType": "Meeting room"
+  },
   "paymentMethods": {
     "bankAccountDetails": {
       "configured": false,
@@ -106,31 +134,55 @@
         "internetMbps": 10,
         "name": "Day pass",
         "nameAr": "يومي",
-        "price": { "dirham": 45000, "lyd": 45, "text": "45.000 LYD" }
+        "price": {
+          "dirham": 45000,
+          "lyd": 45,
+          "text": "45.000 LYD"
+        }
       },
       {
         "billingUnit": "month",
         "credits": [
-          { "amount": 180, "type": "meeting_minutes" },
-          { "amount": 30, "type": "printing_pages" }
+          {
+            "amount": 180,
+            "type": "meeting_minutes"
+          },
+          {
+            "amount": 30,
+            "type": "printing_pages"
+          }
         ],
         "id": "a0000000-0000-4000-8000-000000000002",
         "internetMbps": 20,
         "name": "Pro",
         "nameAr": "برو",
-        "price": { "dirham": 480000, "lyd": 480, "text": "480.000 LYD" }
+        "price": {
+          "dirham": 480000,
+          "lyd": 480,
+          "text": "480.000 LYD"
+        }
       },
       {
         "billingUnit": "month",
         "credits": [
-          { "amount": 600, "type": "meeting_minutes" },
-          { "amount": 80, "type": "printing_pages" }
+          {
+            "amount": 600,
+            "type": "meeting_minutes"
+          },
+          {
+            "amount": 80,
+            "type": "printing_pages"
+          }
         ],
         "id": "a0000000-0000-4000-8000-000000000003",
         "internetMbps": 40,
         "name": "Advanced",
         "nameAr": "متقدم",
-        "price": { "dirham": 720000, "lyd": 720, "text": "720.000 LYD" }
+        "price": {
+          "dirham": 720000,
+          "lyd": 720,
+          "text": "720.000 LYD"
+        }
       }
     ]
   },
