@@ -7,6 +7,12 @@ export const authText = defineText({
 		accountCreatedRedirect: "تم إنشاء الحساب. سيراجعه المدير؛ جارٍ التحويل…",
 		alreadyExists:
 			"يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول أو استخدم بريدًا آخر.",
+		brandBody:
+			"احجز مساحتك، وتابع اشتراكك ورصيدك، وسجّل حضورك برمز QR — في مكان واحد.",
+		brandFeatureAttendance: "حضور سريع برمز QR",
+		brandFeatureBookings: "حجوزات حسب التوفر الفعلي",
+		brandFeaturePlans: "اشتراكات ورصيد واضح",
+		brandTitle: "مساحة عمل مشتركة من تنمية 360",
 		checkDetails: "يرجى مراجعة البيانات المدخلة.",
 		createAccount: "إنشاء حساب",
 		email: "البريد الإلكتروني",
@@ -21,8 +27,10 @@ export const authText = defineText({
 		rateLimited: "محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.",
 		server: "تعذر على الخادم إكمال التسجيل. أعد المحاولة بعد قليل.",
 		signIn: "تسجيل الدخول",
+		signInSubtitle: "سجّل الدخول لإدارة حجوزاتك واشتراكك.",
 		signInSuccess: "تم تسجيل الدخول",
 		signUp: "إنشاء الحساب",
+		signUpSubtitle: "أنشئ حسابك؛ سيراجعه المدير قبل التفعيل.",
 		submitting: "جارٍ الإرسال...",
 		tryAgain: "إعادة المحاولة",
 		welcome: "مرحبًا بعودتك",
@@ -34,6 +42,12 @@ export const authText = defineText({
 			"Account created. An administrator will review it; redirecting…",
 		alreadyExists:
 			"An account with this email already exists. Sign in instead, or use another email.",
+		brandBody:
+			"Book a space, follow your plan and credits, and check in with a QR code — all in one place.",
+		brandFeatureAttendance: "Fast QR check-in",
+		brandFeatureBookings: "Bookings by live availability",
+		brandFeaturePlans: "Clear plans and credits",
+		brandTitle: "A coworking space by Tanmia 360",
 		checkDetails: "Please check the highlighted details.",
 		createAccount: "Create Account",
 		email: "Email",
@@ -49,8 +63,11 @@ export const authText = defineText({
 		server:
 			"The server could not complete the registration. Please try again in a moment.",
 		signIn: "Sign In",
+		signInSubtitle: "Sign in to manage your bookings and plan.",
 		signInSuccess: "Sign in successful",
 		signUp: "Sign Up",
+		signUpSubtitle:
+			"Create your account; an administrator reviews it before activation.",
 		submitting: "Submitting...",
 		tryAgain: "Try again",
 		welcome: "Welcome Back",

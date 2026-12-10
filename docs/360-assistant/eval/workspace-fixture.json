@@ -1,0 +1,230 @@
+{
+  "note": "Test values for the 360 Assistant evaluation only (not business data). They differ from the seeded plans on purpose, so an answer can only be right if it came from the tools.",
+  "availability": {
+    "bookingMode": "slot",
+    "closesAt": "22:00",
+    "opensAt": "08:00",
+    "spaces": [
+      {
+        "freeStartTimes": ["09:00", "09:30", "14:00", "14:30"],
+        "name": "Room A"
+      }
+    ],
+    "spaceType": "Meeting room"
+  },
+  "centerPolicies": {
+    "booking": {
+      "checkInEarlyMinutes": 15,
+      "noShowGraceMinutes": 20,
+      "perSpaceType": [
+        {
+          "cancellationDeadlineMinutes": 180,
+          "lateCancellationRestoresCredit": false,
+          "maxAdvanceDays": 21,
+          "name": "Meeting room"
+        },
+        {
+          "cancellationDeadlineMinutes": 60,
+          "lateCancellationRestoresCredit": true,
+          "maxAdvanceDays": 14,
+          "name": "Shared seat"
+        }
+      ],
+      "selfServiceRule": "Members book their own spaces in the app; a booking cannot start in the past."
+    },
+    "overtime": {
+      "enabled": false,
+      "note": "Overtime terms differ per space and plan; use get_overtime_terms."
+    },
+    "unpaidCharges": {
+      "graceDays": 7,
+      "mode": "block_bookings",
+      "threshold": {
+        "dirham": 50000,
+        "lyd": 50,
+        "text": "50.000 LYD"
+      }
+    }
+  },
+  "myAccount": {
+    "openCharges": [
+      {
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "description": "Printing",
+        "kind": "service",
+        "remaining": {
+          "dirham": 35000,
+          "lyd": 35,
+          "text": "35.000 LYD"
+        }
+      }
+    ],
+    "standing": {
+      "bookingsPaused": false,
+      "entryPaused": false,
+      "exempt": false,
+      "outstanding": {
+        "dirham": 35000,
+        "lyd": 35,
+        "text": "35.000 LYD"
+      },
+      "overdue": {
+        "dirham": 0,
+        "lyd": 0,
+        "text": "0.000 LYD"
+      }
+    },
+    "subscriptions": [
+      {
+        "creditsRemaining": {
+          "meeting_minutes": 135,
+          "printing_pages": 22
+        },
+        "endsAt": "2026-12-31T22:00:00.000Z",
+        "plan": "Pro",
+        "planAr": "برو",
+        "price": {
+          "dirham": 480000,
+          "lyd": 480,
+          "text": "480.000 LYD"
+        },
+        "startsAt": "2026-12-01T22:00:00.000Z",
+        "status": "active"
+      }
+    ]
+  },
+  "myBookings": {
+    "timeZone": "Africa/Tripoli",
+    "upcoming": [
+      {
+        "date": "2026-12-11",
+        "endsAt": "14:00",
+        "space": "ROOM-A",
+        "startsAt": "12:00",
+        "status": "confirmed"
+      }
+    ]
+  },
+  "openingHours": {
+    "closedDatesAhead": ["2026-12-24"],
+    "closesAt": "22:00",
+    "opensAt": "08:00",
+    "timeZone": "Africa/Tripoli"
+  },
+  "overtimeTerms": {
+    "billed": false,
+    "spaceType": "Meeting room"
+  },
+  "paymentMethods": {
+    "bankAccountDetails": {
+      "configured": false,
+      "note": "Bank account details for transfers is not configured in the system."
+    },
+    "memberBookings": "Member bookings take no payment: they are covered by the subscription (credit where the space type uses it).",
+    "methods": ["cash", "bank_transfer", "card_terminal"],
+    "onlinePayment": false,
+    "where": "Subscriptions and charges are paid at reception."
+  },
+  "plans": {
+    "plans": [
+      {
+        "billingUnit": "day",
+        "credits": [],
+        "id": "a0000000-0000-4000-8000-000000000001",
+        "internetMbps": 10,
+        "name": "Day pass",
+        "nameAr": "يومي",
+        "price": {
+          "dirham": 45000,
+          "lyd": 45,
+          "text": "45.000 LYD"
+        }
+      },
+      {
+        "billingUnit": "month",
+        "credits": [
+          {
+            "amount": 180,
+            "type": "meeting_minutes"
+          },
+          {
+            "amount": 30,
+            "type": "printing_pages"
+          }
+        ],
+        "id": "a0000000-0000-4000-8000-000000000002",
+        "internetMbps": 20,
+        "name": "Pro",
+        "nameAr": "برو",
+        "price": {
+          "dirham": 480000,
+          "lyd": 480,
+          "text": "480.000 LYD"
+        }
+      },
+      {
+        "billingUnit": "month",
+        "credits": [
+          {
+            "amount": 600,
+            "type": "meeting_minutes"
+          },
+          {
+            "amount": 80,
+            "type": "printing_pages"
+          }
+        ],
+        "id": "a0000000-0000-4000-8000-000000000003",
+        "internetMbps": 40,
+        "name": "Advanced",
+        "nameAr": "متقدم",
+        "price": {
+          "dirham": 720000,
+          "lyd": 720,
+          "text": "720.000 LYD"
+        }
+      }
+    ]
+  },
+  "spaceTypes": {
+    "memberPricing": "Members pay no money per booking. A space type with consumesCredit uses that subscription credit (one unit per minute booked); others are included in the subscription. Overtime may be billed (get_overtime_terms). Guest tariffs are not shown to members.",
+    "spaceTypes": [
+      {
+        "bookingMode": "slot",
+        "cancellationDeadlineMinutes": 180,
+        "consumesCredit": "meeting_minutes",
+        "id": "b0000000-0000-4000-8000-000000000001",
+        "maxAdvanceDays": 21,
+        "maxMinutes": 240,
+        "minMinutes": 30,
+        "name": "Meeting room",
+        "nameAr": "غرفة اجتماعات",
+        "slotMinutes": 30,
+        "spaces": 2,
+        "totalCapacity": 14
+      },
+      {
+        "bookingMode": "daily",
+        "cancellationDeadlineMinutes": 60,
+        "consumesCredit": null,
+        "id": "b0000000-0000-4000-8000-000000000002",
+        "maxAdvanceDays": 14,
+        "name": "Shared seat",
+        "nameAr": "مقعد مشترك",
+        "spaces": 1,
+        "totalCapacity": 30
+      },
+      {
+        "bookingMode": "daily",
+        "cancellationDeadlineMinutes": 60,
+        "consumesCredit": null,
+        "id": "b0000000-0000-4000-8000-000000000003",
+        "maxAdvanceDays": 30,
+        "name": "Dedicated desk",
+        "nameAr": "مكتب مخصص",
+        "spaces": 6,
+        "totalCapacity": 6
+      }
+    ]
+  }
+}

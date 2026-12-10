@@ -39,7 +39,13 @@ import { Input } from "@360workspacenadine/ui/components/input";
 import { Label } from "@360workspacenadine/ui/components/label";
 import { Skeleton } from "@360workspacenadine/ui/components/skeleton";
 import { cn } from "@360workspacenadine/ui/lib/utils";
-import { AlertCircle, Inbox, RefreshCw, WifiOff } from "lucide-react";
+import {
+	AlertCircle,
+	Inbox,
+	type LucideIcon,
+	RefreshCw,
+	WifiOff,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import {
@@ -67,11 +73,15 @@ export function PageHeader({
 	title: ReactNode;
 }) {
 	return (
-		<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+		<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
 			<div className="min-w-0">
-				<h1 className="font-semibold text-xl">{title}</h1>
+				<h1 className="font-heading font-semibold text-2xl tracking-tight sm:text-[1.75rem]">
+					{title}
+				</h1>
 				{description ? (
-					<p className="mt-1 text-muted-foreground text-sm">{description}</p>
+					<p className="mt-1.5 max-w-2xl text-muted-foreground text-sm">
+						{description}
+					</p>
 				) : null}
 			</div>
 			{actions ? (
@@ -116,11 +126,14 @@ export function Section({
 
 export function StatCard({
 	hint,
+	icon: Icon,
 	label,
 	tone,
 	value,
 }: {
 	hint?: ReactNode;
+	/** Optional Lucide icon shown beside the label. */
+	icon?: LucideIcon;
 	label: ReactNode;
 	tone?: "warning" | "danger";
 	value: ReactNode;
@@ -128,13 +141,31 @@ export function StatCard({
 	return (
 		<Card
 			className={cn(
-				tone === "danger" && "ring-destructive/40",
-				tone === "warning" && "ring-amber-500/40"
+				"gap-3",
+				tone === "danger" && "border-destructive/40",
+				tone === "warning" && "border-warning/40"
 			)}
+			data-tone={tone}
 		>
-			<CardContent className="space-y-1">
-				<p className="text-muted-foreground text-xs">{label}</p>
-				<p className="font-semibold text-2xl tabular-nums" data-stat>
+			<CardContent className="space-y-2">
+				<div className="flex items-center justify-between gap-2">
+					<p className="font-medium text-muted-foreground text-xs">{label}</p>
+					{Icon ? (
+						<span
+							className={cn(
+								"inline-flex size-8 items-center justify-center rounded-lg bg-muted text-foreground",
+								tone === "danger" && "bg-brand-soft text-brand-text",
+								tone === "warning" && "bg-warning/10 text-warning"
+							)}
+						>
+							<Icon aria-hidden className="size-4" />
+						</span>
+					) : null}
+				</div>
+				<p
+					className="font-heading font-semibold text-2xl tabular-nums tracking-tight"
+					data-stat
+				>
 					{value}
 				</p>
 				{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
@@ -154,7 +185,7 @@ export function ErrorNotice({
 	const errorText = useErrorText();
 	return (
 		<div
-			className="flex flex-wrap items-center gap-3 border border-destructive/40 bg-destructive/5 p-3 text-sm"
+			className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-brand-soft p-4 text-sm"
 			data-state="error"
 			role="alert"
 		>
@@ -177,10 +208,12 @@ export function EmptyNotice({ children }: { children?: ReactNode }) {
 	const t = useText(commonText);
 	return (
 		<div
-			className="flex flex-col items-center gap-2 border border-dashed p-6 text-center text-muted-foreground text-sm"
+			className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center text-muted-foreground text-sm"
 			data-state="empty"
 		>
-			<Inbox aria-hidden className="size-5" />
+			<span className="inline-flex size-10 items-center justify-center rounded-full bg-muted">
+				<Inbox aria-hidden className="size-5" />
+			</span>
 			<p>{children ?? t.emptyDefault}</p>
 		</div>
 	);
@@ -192,7 +225,7 @@ export function LoadingBlock({ rows = 3 }: { rows?: number }) {
 		<div aria-busy="true" className="space-y-2" data-state="loading">
 			<span className="sr-only">{t.loading}</span>
 			{Array.from({ length: rows }, (_, index) => `row-${index}`).map((key) => (
-				<Skeleton className="h-8 w-full" key={key} />
+				<Skeleton className="h-10 w-full rounded-lg" key={key} />
 			))}
 		</div>
 	);
@@ -202,7 +235,7 @@ export function OfflineNotice() {
 	const t = useText(commonText);
 	return (
 		<div
-			className="flex items-center gap-2 border border-amber-500/40 bg-amber-500/10 p-2 text-sm"
+			className="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"
 			data-state="offline"
 			role="status"
 		>
@@ -265,11 +298,11 @@ export function QueryView<T>({
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const toneClass: Record<Tone, string> = {
-	danger: "bg-destructive/10 text-destructive",
-	info: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+	danger: "bg-brand-soft text-brand-text",
+	info: "bg-info/10 text-info",
 	neutral: "bg-muted text-muted-foreground",
-	success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-	warning: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+	success: "bg-success/10 text-success",
+	warning: "bg-warning/10 text-warning",
 };
 
 export function StatusBadge({
@@ -390,7 +423,7 @@ export function PersonNameInput(props: RuleInputProps) {
 }
 
 const selectClass =
-	"h-8 w-full min-w-0 rounded-none border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30";
+	"h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:opacity-50 dark:bg-card";
 
 export function NativeSelect({
 	className,

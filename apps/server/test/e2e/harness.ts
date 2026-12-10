@@ -69,7 +69,10 @@ async function waitForPortFree(port: number, deadline: number): Promise<void> {
 	await waitForPortFree(port, deadline);
 }
 
-export async function startStack(): Promise<Stack> {
+/** `devRoutes`: development-only routes to mount (e.g. 360 Assistant with a scripted model). */
+export async function startStack(
+	options: { devRoutes?: Parameters<typeof createApp>[1]["devRoutes"] } = {}
+): Promise<Stack> {
 	if (!existsSync(CHROME)) {
 		throw new Error(`Chrome not found at ${CHROME}; set CHROME_PATH`);
 	}
@@ -90,7 +93,12 @@ export async function startStack(): Promise<Stack> {
 	);
 	const app = createApp(
 		{ auth, db },
-		{ corsOrigin: WEB, logRequests: false, rateLimitPerMinute: 10_000 }
+		{
+			corsOrigin: WEB,
+			devRoutes: options.devRoutes,
+			logRequests: false,
+			rateLimitPerMinute: 10_000,
+		}
 	);
 	const api = serve({ fetch: app.fetch, port: API_PORT });
 	const web: ChildProcess = spawn(

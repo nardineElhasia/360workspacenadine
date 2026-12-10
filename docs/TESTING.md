@@ -52,7 +52,7 @@ DB package total: 53/53 passed; hardening suite stable over 3 runs (2026-12-07).
 
 Runs the real Hono app + Better Auth in-process (`app.request`) against its own database `workspace360_api_test` (so it can run in parallel with the DB suite). Covers: health, JSON 404, security headers, 429 rate limit, sign-up → pending subscriber, injected `role`/`approvalStatus` refused, phone required/validated/normalized/unique, 401 anonymous, 403 pending/banned/wrong role, receptionist can list but not approve, approve → notification + audit + 409 on repeat, reject → approve, 404 unknown user, keyset pagination + filters, validation errors (limit, cursor, unknown fields).
 
-One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`, `workspace360_insights_test`, `workspace360_e2e_test`).
+One-time setup: `createdb workspace360_api_test` (and `workspace360_hardening_test`, `workspace360_migration_test`, `workspace360_jobs_test`, `workspace360_subscriptions_test`, `workspace360_insights_test`, `workspace360_e2e_test`, `workspace360_day11_test`, `workspace360_assistant_test`).
 
 Hardening additions: Better Auth endpoints (receptionist cannot create an admin or set roles, staff-created subscribers stay pending, `update-user` cannot self-approve, ban revokes the session).
 
@@ -170,3 +170,11 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
   - heap after 3 passes through all screens: 25.3→27.6→28.0 MB (member), 25.9→27.5→28.0 (reception), 27.5→30.9→31.6 (admin), levelling off with no sign of a leak;
   - idle polling: unread notifications every 60 s; live attendance on home every 30 s; admin overview every 60 s.
 
+
+## 360 Assistant (development only; see `docs/360-assistant/README.md`)
+
+- Route suite `apps/server/test/day11-assistant.test.ts` (`workspace360_assistant_test`, fake SDK): 16 tests.
+- Tools and grounding `apps/server/test/day11-assistant-tools.test.ts` (no DB, no SDK): 8 tests.
+- Web unit tests `npm test -w web` (Vitest, pure conversation engine): 17 tests.
+- Browser `npm run test:e2e -w server -- assistant` (scripted model through the real route; real availability, credits and booking): 6 tests.
+- Live evaluations (spend tokens): `npm run eval:day11 -w server -- <label>` (10 cases) and `npm run eval:assistant -w server -- <label>` (29 multi-turn turns, booking and questions; tools on `docs/360-assistant/eval/workspace-fixture.json`).
