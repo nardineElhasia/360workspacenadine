@@ -61,8 +61,9 @@ jobs:
         run: npm run check-types
       - name: Create isolated test databases
         run: |
-          for db in api hardening migration jobs subscriptions insights e2e day11 assistant bookings; do
-            PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE workspace360_${db}_test"
+          # Every throwaway *_test database the suites reference (plus the default one).
+          { echo workspace360_test; grep -rhoE "workspace360_[a-z0-9_]+_test" apps packages --include="*.ts" --exclude-dir=node_modules; } | sort -u | while read -r db; do
+            PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE $db"
           done
       - name: Unit and integration tests (no live AI)
         run: npm test
