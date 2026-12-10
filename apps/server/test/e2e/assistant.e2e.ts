@@ -47,7 +47,21 @@ const at = (time: string) => `${tomorrow}T${time}:00+02:00`;
 
 /** The scripted model: one validated turn per known message (unknown → help). */
 const SCRIPT: Record<string, AssistantTurn | "timeout"> = {
+	"How much are the plans?": {
+		answer: "The Monthly plan costs 100 LYD and includes meeting minutes.",
+		cards: [{ highlightId: null, ids: [], kind: "plans" }],
+		draft: {
+			date: null,
+			endsAt: null,
+			missingFields: ["space", "date"],
+			spaceHint: null,
+			startsAt: null,
+		},
+		intent: "question",
+	},
 	"Meeting room tomorrow from 10 to 12": {
+		answer: null,
+		cards: [],
 		draft: {
 			date: tomorrow,
 			endsAt: at("12:00"),
@@ -58,6 +72,8 @@ const SCRIPT: Record<string, AssistantTurn | "timeout"> = {
 		intent: "book",
 	},
 	"make it 11 to 1": {
+		answer: null,
+		cards: [],
 		draft: {
 			date: tomorrow,
 			endsAt: at("13:00"),
@@ -68,8 +84,22 @@ const SCRIPT: Record<string, AssistantTurn | "timeout"> = {
 		intent: "change",
 	},
 	slow: "timeout",
+	"أريد حجز مساحة": {
+		answer: null,
+		cards: [],
+		draft: {
+			date: null,
+			endsAt: null,
+			missingFields: ["space", "date"],
+			spaceHint: null,
+			startsAt: null,
+		},
+		intent: "book",
+	},
 };
 const HELP: AssistantTurn = {
+	answer: null,
+	cards: [],
 	draft: {
 		date: null,
 		endsAt: null,
@@ -94,9 +124,12 @@ function scriptedTurn(input: { current: unknown; message: string }) {
 		);
 	}
 	return Promise.resolve({
+		answerStatus: scripted.answer ? ("ok" as const) : ("none" as const),
 		costUsd: 0,
 		raw: scripted,
+		toolsUsed: [],
 		turn: validateTurn(scripted),
+		unsupported: [],
 	});
 }
 
@@ -343,7 +376,7 @@ describe("360 Assistant in the browser", () => {
 	it("finishes with pickers alone after one message (Arabic, RTL, phone)", async () => {
 		const { page, problems } = await openAssistant("ar", 390);
 		const before = turns.length;
-		await say(page, "مرحبا");
+		await say(page, "أريد حجز مساحة");
 		await waitForStep(page, "type");
 		await page.click(
 			'[data-testid="assistant-type-options"] button[data-type="shared-seat"]'
@@ -370,6 +403,25 @@ describe("360 Assistant in the browser", () => {
 		});
 		expect(layout).toEqual({ dir: "rtl", fullScreen: true, overflow: false });
 		expect(await step(page)).toBe("summary");
+		expect(problems).toEqual([]);
+		await page.close();
+	});
+
+	it("answers a pricing question with a live plans card and no booking pickers", async () => {
+		const { page, problems } = await openAssistant("en");
+		await say(page, "How much are the plans?");
+		await page.waitForSelector(
+			'[data-testid="assistant-card-plans"] [data-plan="e2e-assistant"]',
+			{ timeout: LONG_TIMEOUT }
+		);
+		const card = await page.$eval(
+			'[data-testid="assistant-card-plans"]',
+			(n) => n.textContent ?? ""
+		);
+		// The card's price comes from the plans API, not from the model's text.
+		expect(card).toContain("100");
+		expect(card).toContain("Monthly");
+		expect(await page.$('[data-testid="assistant-step"]')).toBeNull();
 		expect(problems).toEqual([]);
 		await page.close();
 	});

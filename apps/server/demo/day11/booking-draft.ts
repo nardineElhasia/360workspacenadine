@@ -290,6 +290,11 @@ export function lockedDownOptions(
 /** One structured-output run of the locked-down agent, with the SDK, timeout and output guards. */
 export async function runStructured<T>(input: {
 	env?: NodeJS.ProcessEnv;
+	/**
+	 * Additions to the locked-down options, for an explicit tool allow-list only
+	 * (`mcpServers`, `allowedTools`, `maxTurns`). Built-in tools stay off (`tools: []`).
+	 */
+	extra?: Pick<Options, "allowedTools" | "maxTurns" | "mcpServers">;
 	prompt: string;
 	queryFn?: typeof sdkQuery;
 	schema: Record<string, unknown>;
@@ -306,12 +311,15 @@ export async function runStructured<T>(input: {
 	let costUsd = 0;
 	try {
 		const run = queryFn({
-			options: lockedDownOptions(
-				token,
-				abortController,
-				input.schema,
-				input.systemPrompt
-			),
+			options: {
+				...lockedDownOptions(
+					token,
+					abortController,
+					input.schema,
+					input.systemPrompt
+				),
+				...input.extra,
+			},
 			prompt: input.prompt,
 		});
 		for await (const message of run as AsyncIterable<SDKMessage>) {

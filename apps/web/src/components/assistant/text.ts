@@ -2,9 +2,14 @@ import { defineText } from "@/lib/i18n";
 
 export const assistantText = defineText({
 	ar: {
+		accountTitle: "اشتراكي ورصيدي",
 		alternativesIntro: (date: string) =>
 			`هذه الأوقات المتاحة الأخرى يوم ${date}. يمكنك أيضًا اختيار يوم آخر.`,
 		ambiguous: "أيّ نوع من هذه المساحات تقصد؟",
+		answerFailed:
+			"لم أستطع التحقق من هذه المعلومة من بيانات المركز. يمكنك السؤال في الاستقبال.",
+		answerUnverified:
+			"لم أستطع التحقق من كل تفاصيل الإجابة من بيانات المركز، لذلك لن أعرضها. هذه المعلومات الموثّقة:",
 		askDate: "في أي يوم؟",
 		askEnd: "حتى أي ساعة؟",
 		askSpace: "اختر المساحة التي تناسبك:",
@@ -16,6 +21,7 @@ export const assistantText = defineText({
 		bookedLink: "عرض حجوزاتي",
 		bookingBlocked:
 			"الحجوزات الجديدة موقوفة حاليًا بسبب مستحقات غير مدفوعة. سيرفض النظام هذا الحجز حتى تُسدَّد.",
+		bookingsTitle: "حجوزاتي القادمة",
 		cancellation: (time: string) => `الإلغاء متاح حتى ${time} قبل البداية.`,
 		cancelled: "حسنًا، ألغيت هذا الطلب. هل تريد حجز شيء آخر؟",
 		capacity: (n: number) => `السعة ${n}`,
@@ -39,6 +45,7 @@ export const assistantText = defineText({
 		dayFullNone: "ولا توجد أيام متاحة قريبة؛ جرّب نوع مساحة آخر.",
 		devPreview: "معاينة للتطوير",
 		edit: "تعديل",
+		endsOn: (date: string) => `ينتهي في ${date}`,
 		error: "تعذّر فهم الرسالة الآن. يمكنك المتابعة بالاختيارات أدناه.",
 		errorBusy: "ما زلت أجهّز الرد السابق، لحظة من فضلك.",
 		errorLimit:
@@ -49,26 +56,38 @@ export const assistantText = defineText({
 		expand: "توسيع",
 		fullDay: (opens: string, closes: string) =>
 			`يوم كامل (${opens} – ${closes})`,
-		help: "أستطيع مساعدتك في حجز مساحة: أخبرني بنوع المساحة واليوم والوقت، أو اختر من الاقتراحات.",
+		help: "أستطيع الإجابة عن الأسعار والخطط وساعات العمل والسياسات وطرق الدفع ورصيدك وحجوزاتك، ومساعدتك في حجز مساحة. اسألني أو اختر من الاقتراحات.",
 		inputLabel: "اكتب رسالتك",
 		inputPlaceholder: "اكتب طلبك…",
 		kept: "فهمت:",
 		newConversation: "محادثة جديدة",
 		noSpaces: "لا توجد مساحة تتسع لهذا الوقت. اختر وقتًا آخر.",
+		noSubscription: "لا يوجد اشتراك نشط.",
+		nothingOwed: "لا توجد مستحقات غير مدفوعة.",
+		noUpcoming: "لا توجد حجوزات قادمة.",
 		open: "افتح مساعد 360",
 		outstanding: (amount: string) => `عليك مستحقات غير مدفوعة: ${amount}`,
 		overtime: "الوقت الإضافي",
+		payAtReception:
+			"يتم الدفع في الاستقبال. لا يوجد دفع إلكتروني داخل التطبيق.",
 		payCharges: "عرض المستحقات",
 		payment:
 			"لا يوجد دفع عند الحجز: الحجز يُغطّى من اشتراكك. تُدفع المستحقات في الاستقبال (نقدًا أو بالبطاقة أو بالتحويل المصرفي).",
+		paymentTitle: "طرق الدفع",
 		pickDay: "اختر يومًا",
 		pickedDate: (date: string) => `يوم ${date}`,
 		pickedEnd: (time: string) => `حتى ${time}`,
 		pickedStart: (time: string) => `من ${time}`,
+		plansTitle: "خطط الاشتراك",
+		recommended: "مقترح لك",
 		send: "إرسال",
+		spacesTitle: "أنواع المساحات",
+		suggestBalance: "كم باقي في رصيدي؟",
 		suggestBook: (name: string) => `أريد حجز ${name} غدًا`,
+		suggestHours: "ما هي ساعات العمل؟",
 		suggestions: "اقتراحات",
 		suggestLibyan: (name: string) => `نبي نحجز ${name} غدوة`,
+		suggestPrices: "قداش أسعار الاشتراكات؟",
 		suggestToday: "ما المتاح اليوم؟",
 		summaryReady: "هذا ملخص حجزك. راجعه ثم أكّد.",
 		summaryTitle: "ملخص الحجز",
@@ -78,13 +97,19 @@ export const assistantText = defineText({
 		tomorrow: "غدًا",
 		unknownSpace: (hint: string) =>
 			`لا تتوفر مساحة باسم «${hint}». هذه المساحات المتاحة:`,
+		viewPlans: "عرض كل الخطط",
 		welcome:
-			"مرحبًا! أنا مساعد 360. أخبرني ماذا تريد أن تحجز ومتى، وسأتحقق من التوفّر الفعلي وأجهّز لك الحجز لتؤكده.",
+			"مرحبًا! أنا مساعد 360. اسألني عن الخطط والأسعار وساعات العمل ورصيدك، أو أخبرني ماذا تريد أن تحجز ومتى وسأجهّز لك الحجز لتؤكده.",
 	},
 	en: {
+		accountTitle: "My subscription and balance",
 		alternativesIntro: (date: string) =>
 			`Here are the other free times on ${date}. You can also pick another day.`,
 		ambiguous: "Which of these did you mean?",
+		answerFailed:
+			"I couldn't verify that against the center's data. Please ask at reception.",
+		answerUnverified:
+			"I couldn't verify every detail of that answer against the center's data, so I won't show it. Here is the verified information:",
 		askDate: "Which day?",
 		askEnd: "Until what time?",
 		askSpace: "Pick the space that suits you:",
@@ -96,6 +121,7 @@ export const assistantText = defineText({
 		bookedLink: "View my bookings",
 		bookingBlocked:
 			"New bookings are paused because of unpaid charges. The system will refuse this booking until they are paid.",
+		bookingsTitle: "My upcoming bookings",
 		cancellation: (time: string) =>
 			`You can cancel up to ${time} before the start.`,
 		cancelled:
@@ -121,6 +147,7 @@ export const assistantText = defineText({
 		dayFullNone: "No nearby day has availability; try another space type.",
 		devPreview: "Development preview",
 		edit: "Edit",
+		endsOn: (date: string) => `Ends on ${date}`,
 		error:
 			"I couldn't understand that right now. You can continue with the options below.",
 		errorBusy: "I'm still preparing the previous reply, one moment.",
@@ -132,26 +159,38 @@ export const assistantText = defineText({
 		expand: "Expand",
 		fullDay: (opens: string, closes: string) =>
 			`Full day (${opens} – ${closes})`,
-		help: "I can help you book a space: tell me the space, the day and the time, or pick a suggestion.",
+		help: "I can answer questions about prices, plans, opening hours, policies, payment methods, your balance and bookings, and help you book a space. Ask me or pick a suggestion.",
 		inputLabel: "Type your message",
 		inputPlaceholder: "Type your request…",
 		kept: "Got it:",
 		newConversation: "New conversation",
 		noSpaces: "No space can take that time. Please pick another time.",
+		noSubscription: "No active subscription.",
+		nothingOwed: "No unpaid charges.",
+		noUpcoming: "No upcoming bookings.",
 		open: "Open 360 Assistant",
 		outstanding: (amount: string) => `You have unpaid charges: ${amount}`,
 		overtime: "Overtime",
+		payAtReception:
+			"Payment is made at reception. There is no online payment in the app.",
 		payCharges: "View charges",
 		payment:
 			"No payment at booking: it is covered by your subscription. Charges are paid at reception (cash, card or bank transfer).",
+		paymentTitle: "Payment methods",
 		pickDay: "Pick a day",
 		pickedDate: (date: string) => date,
 		pickedEnd: (time: string) => `Until ${time}`,
 		pickedStart: (time: string) => `From ${time}`,
+		plansTitle: "Subscription plans",
+		recommended: "Recommended",
 		send: "Send",
+		spacesTitle: "Space types",
+		suggestBalance: "How much balance do I have left?",
 		suggestBook: (name: string) => `Book a ${name.toLowerCase()} tomorrow`,
+		suggestHours: "What are your opening hours?",
 		suggestions: "Suggestions",
 		suggestLibyan: (name: string) => `نبي نحجز ${name} غدوة`,
+		suggestPrices: "How much are the subscription plans?",
 		suggestToday: "What's free today?",
 		summaryReady: "Here's your booking. Please review it, then confirm.",
 		summaryTitle: "Booking summary",
@@ -161,7 +200,8 @@ export const assistantText = defineText({
 		tomorrow: "Tomorrow",
 		unknownSpace: (hint: string) =>
 			`There's no space called “${hint}”. These are available:`,
+		viewPlans: "View all plans",
 		welcome:
-			"Hi! I'm 360 Assistant. Tell me what you'd like to book and when; I'll check real availability and prepare the booking for you to confirm.",
+			"Hi! I'm 360 Assistant. Ask me about plans, prices, opening hours or your balance, or tell me what you'd like to book and when and I'll prepare it for you to confirm.",
 	},
 });

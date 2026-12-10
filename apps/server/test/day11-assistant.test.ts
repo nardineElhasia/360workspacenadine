@@ -43,6 +43,8 @@ const KNOWN = {
 	startsAt: "2026-12-10T10:00:00+02:00",
 };
 const CHANGED = {
+	answer: null,
+	cards: [],
 	draft: {
 		date: "2026-12-10",
 		endsAt: "2026-12-10T13:00:00+02:00",
@@ -250,6 +252,7 @@ describe("360 Assistant turn: conversation and guards", () => {
 	it("refuses a turn that breaks the BookingDraft contract (422)", async () => {
 		behaviour = {
 			output: {
+				...CHANGED,
 				draft: { ...CHANGED.draft, missingFields: ["space"] },
 				intent: "change",
 			},
@@ -258,6 +261,22 @@ describe("360 Assistant turn: conversation and guards", () => {
 		expect(response.status).toBe(422);
 		const json = (await response.json()) as ErrorJson;
 		expect(json.error.code).toBe("AI_VALIDATION");
+	});
+
+	it("withholds an answer citing a figure no tool returned", async () => {
+		behaviour = {
+			output: { ...CHANGED, answer: "Pro costs 4321 LYD", intent: "question" },
+		};
+		const response = await turn(await account("subscriber"));
+		expect(response.status).toBe(200);
+		const text = await response.text();
+		expect(text).not.toContain("4321 LYD");
+		const json = JSON.parse(text) as {
+			answerStatus: string;
+			turn: { answer: string | null };
+		};
+		expect(json.answerStatus).toBe("unverified");
+		expect(json.turn.answer).toBeNull();
 	});
 
 	it("refuses an unknown intent (422)", async () => {
@@ -320,6 +339,7 @@ describe("360 Assistant turn: pure helpers", () => {
 	it("validates a half-given range as incomplete", () => {
 		expect(() =>
 			validateTurn({
+				...CHANGED,
 				draft: { ...CHANGED.draft, endsAt: null, missingFields: [] },
 				intent: "change",
 			})

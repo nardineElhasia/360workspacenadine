@@ -31,6 +31,7 @@ import {
 	type SpaceKind,
 } from "./booking-draft";
 import { credentialEnv } from "./credentials";
+import { dbWorkspaceData } from "./workspace-data";
 
 const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 60_000;
@@ -205,15 +206,20 @@ export function createDay11PlaygroundRoutes(
 		try {
 			const today = tripoliToday();
 			const result = await turn(input, {
+				// Read-only facts bound to this member: the tools take no user id.
+				data: dbWorkspaceData(c.var.deps, userId, today),
 				env: credentials(),
 				spaceKinds: await activeSpaceKinds(c),
 				timeoutMs: MAX_TIMEOUT_MS,
 				today,
 			});
 			return c.json({
+				answerStatus: result.answerStatus,
 				durationMs: Date.now() - started,
 				today,
+				toolsUsed: result.toolsUsed,
 				turn: result.turn,
+				unsupportedNumbers: result.unsupported,
 			});
 		} catch (error) {
 			if (error instanceof DemoError) {

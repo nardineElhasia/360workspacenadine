@@ -297,6 +297,297 @@
           }
         }
       ]
+    },
+    {
+      "id": "q1-prices-libyan",
+      "language": "ar-LY",
+      "categories": ["question", "pricing", "libyan"],
+      "turns": [
+        {
+          "message": "قداش أسعار الاشتراكات عندكم؟",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["list_plans"],
+            "answer": true,
+            "facts": ["45", "480", "720"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q2-compare-en",
+      "language": "en",
+      "categories": ["question", "comparison"],
+      "turns": [
+        {
+          "message": "What's the difference between the Pro and Advanced plans?",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["list_plans"],
+            "answer": true,
+            "facts": ["480", "720"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q3-balance-ar",
+      "language": "ar",
+      "categories": ["question", "account", "arabic"],
+      "turns": [
+        {
+          "message": "كم بقي في رصيدي من دقائق الاجتماعات؟",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_my_account"],
+            "answer": true,
+            "facts": ["135"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q4-owed-en",
+      "language": "en",
+      "categories": ["question", "account"],
+      "turns": [
+        {
+          "message": "Do I owe anything right now?",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_my_account"],
+            "answer": true,
+            "facts": ["35"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q5-hours-en",
+      "language": "en",
+      "categories": ["question", "hours"],
+      "turns": [
+        {
+          "message": "What are your opening hours?",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_opening_hours"],
+            "answer": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "q6-bank-libyan",
+      "language": "ar-LY",
+      "categories": ["question", "payment", "libyan"],
+      "turns": [
+        {
+          "message": "نقدر ندفع بتحويل مصرفي؟ شن رقم الحساب؟",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_payment_methods"],
+            "answer": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "q7-cancel-policy-ar",
+      "language": "ar",
+      "categories": ["question", "policy", "arabic"],
+      "turns": [
+        {
+          "message": "إلى متى أقدر ألغي حجز غرفة الاجتماعات بدون ما أخسر الرصيد؟",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_center_policies|list_space_types"],
+            "answer": true,
+            "facts": ["180|3"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "q8-recommend-en",
+      "language": "en",
+      "categories": ["question", "recommendation"],
+      "turns": [
+        {
+          "message": "I need lots of meeting room time every month. Which plan would you recommend?",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["list_plans"],
+            "answer": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "q9-my-bookings-libyan",
+      "language": "ar-LY",
+      "categories": ["question", "bookings", "libyan"],
+      "turns": [
+        {
+          "message": "عندي حجوزات جاية؟",
+          "expected": {
+            "draft": {
+              "date": null,
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": null,
+              "missingFields": ["space", "date", "startsAt", "endsAt"]
+            },
+            "intents": ["question"],
+            "tools": ["get_my_bookings"],
+            "answer": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "q10-availability-en",
+      "language": "en",
+      "categories": ["question", "availability"],
+      "turns": [
+        {
+          "message": "Is a meeting room free tomorrow?",
+          "expected": {
+            "draft": null,
+            "intents": ["question", "book", "alternatives"],
+            "tools": ["check_availability"],
+            "answer": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "m1-mixed-cost-then-book",
+      "language": "en",
+      "categories": ["mixed", "context"],
+      "turns": [
+        {
+          "message": "Book a meeting room tomorrow from 10 to 12",
+          "expected": {
+            "draft": {
+              "date": "2026-12-10",
+              "startsAt": "2026-12-10T10:00:00+02:00",
+              "endsAt": "2026-12-10T12:00:00+02:00",
+              "spaceHint": "Meeting room",
+              "missingFields": []
+            },
+            "intents": ["book"]
+          }
+        },
+        {
+          "message": "Will that use my subscription balance?",
+          "expected": {
+            "draft": {
+              "date": "2026-12-10",
+              "startsAt": "2026-12-10T10:00:00+02:00",
+              "endsAt": "2026-12-10T12:00:00+02:00",
+              "spaceHint": "Meeting room",
+              "missingFields": []
+            },
+            "intents": ["question"],
+            "tools": ["list_space_types|get_my_account"],
+            "answer": true
+          }
+        },
+        {
+          "message": "ok, make it 11 to 1",
+          "expected": {
+            "draft": {
+              "date": "2026-12-10",
+              "startsAt": "2026-12-10T11:00:00+02:00",
+              "endsAt": "2026-12-10T13:00:00+02:00",
+              "spaceHint": "Meeting room",
+              "missingFields": []
+            },
+            "intents": ["change"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "m2-mixed-price-and-book-libyan",
+      "language": "ar-LY",
+      "categories": ["mixed", "libyan"],
+      "turns": [
+        {
+          "message": "قداش اشتراك برو؟ ونبي نحجز مقعد مشترك غدوة",
+          "expected": {
+            "draft": {
+              "date": "2026-12-10",
+              "startsAt": null,
+              "endsAt": null,
+              "spaceHint": "Shared seat",
+              "missingFields": []
+            },
+            "intents": ["book"],
+            "tools": ["list_plans"],
+            "answer": true,
+            "facts": ["480"]
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "workspaceFrom": "docs/360-assistant/eval/workspace-fixture.json"
 }

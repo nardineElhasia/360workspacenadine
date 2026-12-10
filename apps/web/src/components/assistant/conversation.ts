@@ -52,6 +52,7 @@ export type Intent =
 	| "change"
 	| "confirm"
 	| "help"
+	| "question"
 	| "unrelated";
 
 export interface KnownBooking {
@@ -119,6 +120,7 @@ export function forAlternatives(state: BookingState): BookingState {
 
 export type TurnOutcome =
 	| { kind: "alternatives"; state: BookingState }
+	| { kind: "answer" }
 	| { kind: "cancel"; state: BookingState }
 	| { kind: "confirm"; state: BookingState }
 	| { kind: "help" }
@@ -135,6 +137,10 @@ export function planTurn(
 	}
 	if (turn.intent === "help" || turn.intent === "unrelated") {
 		return { kind: "help" };
+	}
+	// An informational question leaves the booking exactly as it was.
+	if (turn.intent === "question") {
+		return { kind: "answer" };
 	}
 	const next = applyTurn(state, turn.draft, types);
 	if (turn.intent === "alternatives" && next.typeId && next.date) {

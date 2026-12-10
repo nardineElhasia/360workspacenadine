@@ -45,7 +45,7 @@ import { ApiError, api, json, unwrap } from "@/lib/api";
 import { useFormat } from "@/lib/format";
 import { useLocalName, useText } from "@/lib/i18n";
 import { useErrorText } from "@/lib/query";
-
+import { type AnswerCard, AnswerCards } from "./answer-cards";
 import {
 	type AvailableSpace,
 	type BookingState,
@@ -75,11 +75,24 @@ const HISTORY = 8;
 const TIME_ZONE = "Africa/Tripoli";
 
 interface Message {
+	cards?: AnswerCard[];
 	id: number;
 	recap?: string[];
 	role: "assistant" | "member";
+	/** Show the suggestion chips under this message while it is the latest. */
+	suggest?: boolean;
 	text: string;
 	tone?: "error" | "success";
+}
+
+interface TurnResponse {
+	answerStatus: "none" | "ok" | "unverified";
+	turn: {
+		answer: string | null;
+		cards: AnswerCard[];
+		draft: TurnDraft;
+		intent: Intent;
+	};
 }
 
 type AssistantText = typeof assistantText.en;
@@ -88,7 +101,7 @@ const tripoliToday = () =>
 	new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
 
 function requestTurn(body: unknown) {
-	return unwrap<{ turn: { draft: TurnDraft; intent: Intent } }>(
+	return unwrap<TurnResponse>(
 		fetch(ENDPOINT, {
 			body: JSON.stringify(body),
 			credentials: "include",
@@ -96,6 +109,30 @@ function requestTurn(body: unknown) {
 			method: "POST",
 		})
 	);
+}
+
+/**
+ * The assistant's own words for a turn. An answer the server could not ground in a
+ * tool result is never shown: the member gets a plain notice plus the verified cards.
+ */
+function answerMessage(
+	status: TurnResponse["answerStatus"],
+	turn: TurnResponse["turn"],
+	t: AssistantText
+): { cards: AnswerCard[]; role: "assistant"; text: string | null } {
+	const { cards } = turn;
+	if (status === "unverified") {
+		return {
+			cards,
+			role: "assistant",
+			text: cards.length > 0 ? t.answerUnverified : t.answerFailed,
+		};
+	}
+	return {
+		cards,
+		role: "assistant",
+		text: status === "ok" ? turn.answer : null,
+	};
 }
 
 /** A friendly message for a failed AI turn (the API error never reaches the member raw). */
@@ -222,6 +259,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 	const [state, setState] = useState<BookingState>({});
 	const [alternatives, setAlternatives] = useState(false);
 	const [booked, setBooked] = useState(false);
+	// The pickers appear only once the member is actually booking, not after a question.
+	const [bookingActive, setBookingActive] = useState(false);
 	const [draft, setDraft] = useState("");
 	const [expanded, setExpanded] = useState(false);
 	const [bookingError, setBookingError] = useState<string | null>(null);
@@ -257,6 +296,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		setBookingError(null);
 		setAlternatives(false);
 		setBooked(false);
+		setBookingActive(true);
 		setState(next);
 	}, []);
 
@@ -275,21 +315,31 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 	const turn = useMutation({
 		mutationFn: requestTurn,
 		onError: (error) => {
+			// Without the model, the pickers are the way forward (no AI request needed).
+			setBookingActive(true);
 			say({
 				role: "assistant",
 				text: turnErrorText(error, t, errorText(error)),
 				tone: "error",
 			});
 		},
-		onSuccess: ({ turn: result }) => {
+		onSuccess: ({ answerStatus, turn: result }) => {
 			const outcome = planTurn(state, result, typeList);
+			const reply = answerMessage(answerStatus, result, t);
 			if (outcome.kind === "help") {
-				say({ role: "assistant", text: t.help });
+				say({ ...reply, suggest: true, text: reply.text ?? t.help });
+				return;
+			}
+			if (reply.text) {
+				say({ ...reply, text: reply.text });
+			}
+			if (outcome.kind === "answer") {
 				return;
 			}
 			update(outcome.state);
 			setAlternatives(outcome.kind === "alternatives");
 			if (outcome.kind === "cancel") {
+				setBookingActive(false);
 				say({ role: "assistant", text: t.cancelled });
 			} else if (outcome.kind === "confirm") {
 				const ready = step.kind === "summary";
@@ -323,6 +373,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 				)
 			);
 			setBooked(true);
+			setBookingActive(false);
 			setState({});
 			say({ role: "assistant", text: t.booked, tone: "success" });
 		},
@@ -392,6 +443,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		turn.reset();
 		book.reset();
 		update({});
+		setBookingActive(false);
 		setMessages(welcome());
 		inputRef.current?.focus();
 	};
@@ -444,12 +496,15 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 	const suggestions = useMemo(() => {
 		const [first, second] = typeList;
 		return [
+			t.suggestPrices,
+			t.suggestBalance,
+			t.suggestHours,
 			first ? t.suggestBook(localName(first)) : null,
 			second ? t.suggestLibyan(second.nameAr) : null,
-			t.suggestToday,
 		].filter((item): item is string => Boolean(item));
 	}, [typeList, t, localName]);
 	const fresh = messages.length === 1;
+	const showSuggestions = !busy && (fresh || messages.at(-1)?.suggest === true);
 
 	return (
 		<section
@@ -517,7 +572,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 				{messages.map((message) => (
 					<Bubble key={message.id} message={message} />
 				))}
-				{fresh ? (
+				{showSuggestions ? (
 					<div
 						className="flex flex-wrap gap-2 ps-9"
 						data-testid="assistant-suggestions"
@@ -536,7 +591,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 					</div>
 				) : null}
 				{busy ? <Typing label={t.thinking} /> : null}
-				{busy || booked || fresh ? null : (
+				{busy || booked || !bookingActive ? null : (
 					<ActiveStep
 						bookingBusy={book.isPending}
 						bookingError={bookingError}
@@ -610,40 +665,48 @@ function Bubble({ message }: { message: Message }) {
 		);
 	}
 	return (
-		<div className="flex items-end gap-2">
-			<Avatar />
-			<div
-				className={cn(
-					"motion-safe:fade-in max-w-[85%] space-y-2 rounded-2xl rounded-es-md px-3.5 py-2 text-sm motion-safe:animate-in",
-					message.tone === "error" && "bg-brand-soft text-brand-text",
-					message.tone === "success" && "bg-success/10 text-success",
-					message.tone ? "" : "bg-muted"
-				)}
-				data-role="assistant"
-				data-tone={message.tone}
-				role={message.tone === "error" ? "alert" : undefined}
-			>
-				<p className="flex items-start gap-1.5">
-					{message.tone === "success" ? (
-						<CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+		<div className="space-y-2">
+			<div className="flex items-end gap-2">
+				<Avatar />
+				<div
+					className={cn(
+						"motion-safe:fade-in max-w-[85%] space-y-2 rounded-2xl rounded-es-md px-3.5 py-2 text-sm motion-safe:animate-in",
+						message.tone === "error" && "bg-brand-soft text-brand-text",
+						message.tone === "success" && "bg-success/10 text-success",
+						message.tone ? "" : "bg-muted"
+					)}
+					data-role="assistant"
+					data-tone={message.tone}
+					role={message.tone === "error" ? "alert" : undefined}
+				>
+					<p className="flex items-start gap-1.5">
+						{message.tone === "success" ? (
+							<CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+						) : null}
+						<span className="whitespace-pre-wrap" dir="auto">
+							{message.text}
+						</span>
+					</p>
+					{message.recap ? (
+						<ul
+							className="flex flex-wrap gap-1.5"
+							data-testid="assistant-recap"
+						>
+							{message.recap.map((item) => (
+								<li
+									className="flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs"
+									dir="auto"
+									key={item}
+								>
+									<CircleCheck aria-hidden className="size-3 text-success" />
+									{item}
+								</li>
+							))}
+						</ul>
 					) : null}
-					<span>{message.text}</span>
-				</p>
-				{message.recap ? (
-					<ul className="flex flex-wrap gap-1.5" data-testid="assistant-recap">
-						{message.recap.map((item) => (
-							<li
-								className="flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs"
-								dir="auto"
-								key={item}
-							>
-								<CircleCheck aria-hidden className="size-3 text-success" />
-								{item}
-							</li>
-						))}
-					</ul>
-				) : null}
+				</div>
 			</div>
+			{message.cards ? <AnswerCards cards={message.cards} /> : null}
 		</div>
 	);
 }

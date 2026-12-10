@@ -229,6 +229,12 @@ describe("planTurn: intents never book", () => {
 		).toEqual({ kind: "help" });
 	});
 
+	it("a question answers without touching the booking in progress", () => {
+		expect(
+			planTurn(known, { draft: draft({}), intent: "question" }, TYPES)
+		).toEqual({ kind: "answer" });
+	});
+
 	it("confirm keeps the state for the member to press Confirm", () => {
 		expect(planTurn(known, { draft: same, intent: "confirm" }, TYPES)).toEqual({
 			kind: "confirm",

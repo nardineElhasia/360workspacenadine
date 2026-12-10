@@ -18,9 +18,11 @@ import {
 	assistantTurn,
 	type HistoryEntry,
 	type KnownBooking,
+	type TurnResult,
 } from "../assistant";
 import { DemoError, redact, type SpaceKind } from "../booking-draft";
 import { credentialEnv } from "../credentials";
+import type { WorkspaceData } from "../workspace-data";
 
 const ROOT = new URL("../../../../../docs/", import.meta.url);
 const TIMEOUT_MS = 60_000;
@@ -28,8 +30,15 @@ const LABEL = /^[a-z0-9-]+$/;
 const FIELDS = ["date", "startsAt", "endsAt", "spaceHint"] as const;
 
 interface Expected {
-	draft: KnownBooking & { missingFields: string[] };
+	/** The answer must pass the grounding guard (answerStatus "ok"). */
+	answer?: boolean;
+	/** null: any draft is acceptable (an ambiguous question-or-booking turn). */
+	draft: (KnownBooking & { missingFields: string[] }) | null;
+	/** Each entry must appear in the answer ("a|b" = either). */
+	facts?: string[];
 	intents: string[];
+	/** Each entry must have been called ("a|b" = either). */
+	tools?: string[];
 }
 interface Conversation {
 	categories: string[];
@@ -42,6 +51,7 @@ interface Dataset {
 	assistantLine: string;
 	conversations: Conversation[];
 	today: string;
+	workspaceFrom: string;
 }
 
 const label = process.argv[2] ?? "";
@@ -61,6 +71,26 @@ const spaceKinds: SpaceKind[] = catalog.map((type) => ({
 	bookingMode: type.bookingMode,
 	name: type.nameEn,
 }));
+const fixture = read("360-assistant/eval/workspace-fixture.json") as Record<
+	string,
+	unknown
+>;
+/** Fixture data behind the real tools: answers can only be right if they used them. */
+const data: WorkspaceData = {
+	availability: (date) =>
+		Promise.resolve({ ...(fixture.availability as object), date }),
+	centerPolicies: () => Promise.resolve(fixture.centerPolicies),
+	myAccount: () => Promise.resolve(fixture.myAccount),
+	myBookings: () => Promise.resolve(fixture.myBookings),
+	openingHours: () => Promise.resolve(fixture.openingHours),
+	overtimeTerms: () => Promise.resolve(fixture.overtimeTerms),
+	paymentMethods: () => Promise.resolve(fixture.paymentMethods),
+	plans: () => Promise.resolve(fixture.plans),
+	spaceTypes: () => Promise.resolve(fixture.spaceTypes),
+};
+const ARABIC_DIGITS = /[٠-٩]/g;
+const latin = (text: string) =>
+	text.replace(ARABIC_DIGITS, (digit) => String(digit.charCodeAt(0) - 0x06_60));
 const env = credentialEnv();
 const EMPTY: KnownBooking = {
 	date: null,
@@ -83,18 +113,45 @@ const same = (
 	return a.toLowerCase() === b.toLowerCase();
 };
 
-/** Error classes of one turn, compared with the expected result. */
-function score(expected: Expected, actual: AssistantTurn): string[] {
+function draftErrors(
+	expected: KnownBooking & { missingFields: string[] },
+	actual: AssistantTurn
+): string[] {
 	const errors: string[] = [];
 	for (const field of FIELDS) {
-		if (!same(field, expected.draft[field], actual.draft[field])) {
+		if (!same(field, expected[field], actual.draft[field])) {
 			errors.push(`wrong-${field}`);
 		}
 	}
-	const want = [...expected.draft.missingFields].sort().join(",");
+	const want = [...expected.missingFields].sort().join(",");
 	const got = [...actual.draft.missingFields].sort().join(",");
 	if (want !== got) {
 		errors.push("wrong-missing");
+	}
+	return errors;
+}
+
+/** Error classes of one turn, compared with the expected result. */
+function score(expected: Expected, result: TurnResult): string[] {
+	const actual = result.turn;
+	const errors = expected.draft ? draftErrors(expected.draft, actual) : [];
+	const either = (entry: string, test: (option: string) => boolean) =>
+		entry.split("|").some(test);
+	if (result.answerStatus === "unverified") {
+		errors.push("ungrounded");
+	} else if (expected.answer && result.answerStatus !== "ok") {
+		errors.push("no-answer");
+	}
+	for (const entry of expected.tools ?? []) {
+		if (!either(entry, (name) => result.toolsUsed.includes(name))) {
+			errors.push("missing-tool");
+		}
+	}
+	const answer = latin(actual.answer ?? "");
+	for (const entry of expected.facts ?? []) {
+		if (!either(entry, (fact) => answer.includes(fact))) {
+			errors.push("missing-fact");
+		}
 	}
 	if (!expected.intents.includes(actual.intent)) {
 		errors.push("wrong-intent");
@@ -110,7 +167,7 @@ async function runTurn(
 	if (!turn) {
 		throw new Error("missing turn");
 	}
-	const previous = conversation.turns[index - 1]?.expected.draft;
+	const previous = conversation.turns[index - 1]?.expected.draft ?? undefined;
 	const current: KnownBooking = previous
 		? {
 				date: previous.date,
@@ -129,13 +186,16 @@ async function runTurn(
 	try {
 		const result = await assistantTurn(
 			{ current, history, message: turn.message },
-			{ env, spaceKinds, timeoutMs: TIMEOUT_MS, today: dataset.today }
+			{ data, env, spaceKinds, timeoutMs: TIMEOUT_MS, today: dataset.today }
 		);
 		return {
 			actual: result.turn,
+			answerStatus: result.answerStatus,
 			costUsd: result.costUsd,
 			durationMs: Date.now() - started,
-			errors: score(turn.expected, result.turn),
+			errors: score(turn.expected, result),
+			toolsUsed: result.toolsUsed,
+			unsupported: result.unsupported,
 		};
 	} catch (error) {
 		const kind = error instanceof DemoError ? error.kind : "infrastructure";

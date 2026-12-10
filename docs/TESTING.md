@@ -173,7 +173,8 @@ Playwright E2E for RTL/LTR, light/dark, responsive and accessibility checks (Pha
 
 ## 360 Assistant (development only; see `docs/360-assistant/README.md`)
 
-- Route suite `apps/server/test/day11-assistant.test.ts` (`workspace360_assistant_test`, fake SDK): 15 tests.
+- Route suite `apps/server/test/day11-assistant.test.ts` (`workspace360_assistant_test`, fake SDK): 16 tests.
+- Tools and grounding `apps/server/test/day11-assistant-tools.test.ts` (no DB, no SDK): 8 tests.
 - Web unit tests `npm test -w web` (Vitest, pure conversation engine): 17 tests.
-- Browser `npm run test:e2e -w server -- assistant` (scripted model through the real route; real availability, credits and booking): 4 tests.
-- Live evaluations (spend tokens): `npm run eval:day11 -w server -- <label>` (10 cases) and `npm run eval:assistant -w server -- <label>` (15 multi-turn turns).
+- Browser `npm run test:e2e -w server -- assistant` (scripted model through the real route; real availability, credits and booking): 5 tests.
+- Live evaluations (spend tokens): `npm run eval:day11 -w server -- <label>` (10 cases) and `npm run eval:assistant -w server -- <label>` (29 multi-turn turns, booking and questions; tools on `docs/360-assistant/eval/workspace-fixture.json`).
