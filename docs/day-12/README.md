@@ -41,13 +41,6 @@ No secrets are used: env values are non-secret placeholders. Live AI evals (`eva
 
 Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free private repos can't enforce it; public repos can). The script needs a repo-admin token. The check names must have run once before GitHub lets you require them.
 
-## Remaining GitHub steps (after approval)
-
-1. `git push --no-verify -u origin main development` (one-time creation of the protected branches; the guard blocks it, so this is the single intended exception), then `git push -u origin feat/day12-submission`.
-2. Open PR `feat/day12-submission` → `development`; confirm CI is green.
-3. Run `scripts/branch-protection.sh nardineElhasia/360workspacenadine`.
-4. Set `development` as the default target for PRs; later PR `development` → `main`.
-
 ## Verification (local, run on 2026-12-10)
 
 - Valid commit: hooks `block-sensitive-files` + `ultracite` passed.
@@ -55,3 +48,15 @@ Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free
 - Invalid code (`var`, `console.log`): `ultracite check` fails.
 - Push to `main` / `development` (local bare remote): rejected by `block-protected-branches`; push of a feature branch passed.
 - Workflow YAML parses; `lefthook validate` OK; `npm run check` and `npm run check-types` green.
+
+## GitHub evidence
+
+| PR | Branch → base | Content | CI |
+| --- | --- | --- | --- |
+| [#1](https://github.com/nardineElhasia/360workspacenadine/pull/1) | `ci/day12-ship` → `development` | CI, Lefthook guards, branch-protection script, `pr-description` skill | green: lint, types, tests, build, Branch flow ([run](https://github.com/nardineElhasia/360workspacenadine/actions/runs/48578657521)) |
+| [#2](https://github.com/nardineElhasia/360workspacenadine/pull/2) | `feat/day12-submission` → `development` | Day 11 booking assistant, design system, 360 Assistant, subscriber typography (Space Grotesk + Alexandria), eval evidence, Day 12 docs | see PR checks |
+
+- The first CI run failed because the workflow created only a hard-coded list of test databases; fixed by creating every `workspace360_*_test` database referenced by the code (`ci.yml`, "Create isolated test databases").
+- `development` was created from `main` (same commit) and pushed once with `--no-verify`, the single intended exception to the push guard.
+- Fonts in the pushed history: only `Alexandria-Variable.woff2` and `SpaceGrotesk-Variable.woff2` (both SIL OFL). No Bespoke Stencil binary. A scan of `main..HEAD` found no `.env`, credential, key or `.data` files; the only token-shaped strings are fake test fixtures.
+- Why #2 is large: its commits build on each other (Day 11 → design → assistant → typography), so they cannot be reviewed as independent PRs; CI/tooling was split out into #1. #2 also carries #1's content so CI runs on it.
