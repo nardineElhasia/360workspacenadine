@@ -60,3 +60,22 @@ Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free
 - `development` was created from `main` (same commit) and pushed once with `--no-verify`, the single intended exception to the push guard.
 - Fonts in the pushed history: only `Alexandria-Variable.woff2` and `SpaceGrotesk-Variable.woff2` (both SIL OFL). No Bespoke Stencil binary. A scan of `main..HEAD` found no `.env`, credential, key or `.data` files; the only token-shaped strings are fake test fixtures.
 - Why #2 is large: its commits build on each other (Day 11 → design → assistant → typography), so they cannot be reviewed as independent PRs; CI/tooling was split out into #1. #2 also carries #1's content so CI runs on it.
+
+## Official exercise results (2026-12-10)
+
+| Step | Result |
+| --- | --- |
+| Green CI | PR #1 and PR #2: Lint, types, tests, build + Branch flow all pass ([#1 run](https://github.com/nardineElhasia/360workspacenadine/actions/runs/48578657521), [#2 run](https://github.com/nardineElhasia/360workspacenadine/actions/runs/48579474844)) |
+| Red CI | [PR #3](https://github.com/nardineElhasia/360workspacenadine/pull/3), branch `test/ci-red-demo` (deliberate `error TS2322` in `apps/web/src/lib/ci-demo.ts`): TypeScript step failed ([run](https://github.com/nardineElhasia/360workspacenadine/actions/runs/48580359942)) |
+| Failing PR cannot merge | **Not achievable yet.** GitHub reported `mergeStateStatus: UNSTABLE, mergeable: MERGEABLE`: nothing blocked the merge button |
+| Fix to green | Reverted the error: CI green, `mergeStateStatus: CLEAN` ([run](https://github.com/nardineElhasia/360workspacenadine/actions/runs/48580707164)). PR #3 closed without merging |
+| Branch protection | `PUT /branches/{development,main}/protection` and rulesets both return **HTTP 403: Upgrade to GitHub Pro or make this repository public**. Nothing was changed |
+| PR description skill | `.claude/skills/pr-description/SKILL.md` used for #1, #2 and #3 |
+
+Notes: the red commit needed `--no-verify` locally because Lefthook (pre-push types check) would otherwise block it; this bypassed a local hook only, never GitHub protection.
+
+## Remaining blockers
+
+1. **Branch protection / required checks:** needs GitHub Pro (or Team) for this private repo, or making it public. Both are the owner's decision (public would expose the repository). Afterwards run `scripts/branch-protection.sh nardineElhasia/360workspacenadine`, then re-run the red-PR demo to confirm the merge button is blocked.
+2. **"Both repositories":** this project is one monorepo; only `nardineElhasia/360workspacenadine` was configured. The second repository intended by the trainer (probably the course repository) was not touched, per the project rule never to modify it. Please name it if it should be set up.
+3. Merging #1 and #2 into `development` and later `development` → `main` awaits approval.
