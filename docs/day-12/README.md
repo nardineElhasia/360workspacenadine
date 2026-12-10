@@ -74,14 +74,18 @@ Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free
 
 Notes: the red commit needed `--no-verify` locally because Lefthook (pre-push types check) would otherwise block it; this bypassed a local hook only, never GitHub protection.
 
-## Branch protection limitation (HTTP 403)
+## Branch protection (enabled)
 
-`PUT /repos/nardineElhasia/360workspacenadine/branches/{development,main}/protection` and `GET /rulesets` both return **403 "Upgrade to GitHub Pro or make this repository public to enable this feature."** The repository is private on a plan without branch protection. Therefore:
+The repository was first private, where `PUT .../protection` returned **HTTP 403 "Upgrade to GitHub Pro or make this repository public"**. After a history audit, the owner approved making it **public** and protection was then enabled on `main` and `development`:
 
-- `main` and `development` are **not protected**; required checks and "require PR" are **not enforced** by GitHub.
-- A failing PR is **not blocked** from merging (PR #3 showed `MERGEABLE`/`UNSTABLE` while red). This is only avoided by process: merge only green PRs.
-- `scripts/branch-protection.sh` is ready; run it once the account supports it (GitHub Pro/Team, or a public repository, which has not been done and needs the owner's explicit approval). Afterwards re-run a red PR to confirm the merge button is blocked.
-- The local Lefthook pre-push guard blocks direct pushes to `main`/`development` from this machine only.
+- required status checks `Lint, types, tests, build` and `Branch flow` (strict: branch must be up to date), conversations resolved, rules apply to admins;
+- force pushes and branch deletion disabled; changes only through pull requests (required approvals = 0, solo project).
+
+**Verified:** [PR #5](https://github.com/nardineElhasia/360workspacenadine/pull/5) (deliberate type error, base `development`): CI red, `mergeStateStatus: BLOCKED`, and `gh pr merge` was refused ("the base branch policy prohibits the merge"). PR closed unmerged, branch deleted. Earlier, before protection, red PR #3 was `MERGEABLE`.
+
+Note: the `PUT` for `main` returned HTTP 500 repeatedly right after the visibility change, but the settings were applied (read back: same checks, no force push, no deletion, admins enforced). `scripts/branch-protection.sh` remains the source of the configuration.
+
+**History audit before going public** (all remote branches, 84 commits): no real secrets (only fake test tokens, a CI placeholder database URL and `<token>` placeholders in an incident note), no `.env`/credential/key/`.data` files, no Bespoke Stencil binary (only Alexandria and Space Grotesk, OFL), only synthetic test emails/phones. The author email of every commit is the owner's.
 
 ## Merge flow executed
 
@@ -100,5 +104,5 @@ Notes: the red commit needed `--no-verify` locally because Lefthook (pre-push ty
 - [x] PR description skill used (`.claude/skills/pr-description/SKILL.md`)
 - [x] No restricted font binaries (only Alexandria and Space Grotesk, OFL), no secrets in history; repository kept private
 - [x] Nothing deployed; trainer/course repository not touched; no extra repository created
-- [ ] Branch protection enforced: **blocked by HTTP 403 (plan)**
-- [ ] Failed PR blocked from merging: **not demonstrable until protection is enabled**
+- [x] Branch protection enforced on `main` and `development` (after making the repository public)
+- [x] Failed PR blocked from merging (PR #5: BLOCKED)
