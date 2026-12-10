@@ -10,6 +10,9 @@ import { auth, db } from "./services";
 
 const PORT = 3000;
 
+/** On Vercel the app is exported as a fetch handler; jobs run through GET /api/cron/jobs. */
+const ON_VERCEL = Boolean(process.env.VERCEL);
+
 /**
  * Development-only routes (Day 11 AI Booking Playground). The specifier is not a string
  * literal, so the production bundler cannot follow it, and the branch never runs there.
@@ -31,14 +34,19 @@ const app = createApp(
 	{ auth, db },
 	{
 		corsOrigin: ENV.CORS_ORIGIN,
+		cronSecret: ENV.CRON_SECRET,
 		devRoutes: await loadDevRoutes(),
 		trustedProxyHops: ENV.TRUSTED_PROXY_HOPS ?? 0,
 	}
 );
 
-serve({ fetch: app.fetch, port: PORT }, (info) => {
-	console.log(`Server is running on http://localhost:${info.port}`);
-});
+if (!ON_VERCEL) {
+	serve({ fetch: app.fetch, port: PORT }, (info) => {
+		console.log(`Server is running on http://localhost:${info.port}`);
+	});
 
-// Scheduled jobs run in-process; the database queue makes extra instances safe.
-await startWorker(db);
+	// Scheduled jobs run in-process; the database queue makes extra instances safe.
+	await startWorker(db);
+}
+
+export default app;
