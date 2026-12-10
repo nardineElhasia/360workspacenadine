@@ -1,7 +1,7 @@
 @import "@360workspacenadine/ui/globals.css";
 
 /*
- * Subscriber typography (approved): Alexandria for Arabic, Bespoke Stencil for English,
+ * Subscriber typography (approved): Alexandria for Arabic, Space Grotesk for English,
  * each falling back to the other for text in the other script, so mixed content stays
  * consistent. Scoped to subscribers by the app shell (html[data-typography]); admin and
  * reception are untouched. Written outside Tailwind layers so it wins over the inlined
@@ -30,9 +30,9 @@ html[data-typography="subscriber"]
 
 /* Self-hosted subscriber faces: original files in /public/fonts (see src/fonts/README.md). */
 @font-face {
-	font-family: "Bespoke Stencil";
-	src: url("/fonts/BespokeStencil-Variable.woff2") format("woff2");
-	font-weight: 300 800;
+	font-family: "Space Grotesk";
+	src: url("/fonts/SpaceGrotesk-Variable.woff2") format("woff2");
+	font-weight: 300 700;
 	font-style: normal;
 	font-display: swap;
 }
@@ -53,25 +53,15 @@ html[data-typography="subscriber"]
 	unicode-range:
 		U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
-/* English digits 0-9 only: plain lining figures instead of Bespoke's old-style ones. */
-@font-face {
-	font-family: "Subscriber Figures";
-	src: url("/fonts/Alexandria-Variable.woff2") format("woff2");
-	font-weight: 100 900;
-	font-style: normal;
-	font-display: swap;
-	unicode-range: U+0030-0039;
-}
 html[data-typography="subscriber"][lang="en"] body {
 	--subscriber-font:
-		"Subscriber Figures", "Bespoke Stencil", "Alexandria Arabic", system-ui,
-		sans-serif;
+		"Space Grotesk", "Alexandria Arabic", system-ui, sans-serif;
 	--subscriber-leading: 1.6;
 	--subscriber-heading-leading: 1.2;
 }
 html[data-typography="subscriber"][lang="ar"] body {
 	--subscriber-font:
-		"Alexandria Subscriber", "Bespoke Stencil", system-ui, sans-serif;
+		"Alexandria Subscriber", "Space Grotesk", system-ui, sans-serif;
 	--subscriber-leading: 1.75;
 	--subscriber-heading-leading: 1.4;
 }

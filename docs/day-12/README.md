@@ -43,11 +43,10 @@ Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free
 
 ## Remaining GitHub steps (after approval)
 
-1. Decide on the Bespoke Stencil font licence (FFL) before pushing if the repo is public.
-2. `git push -u origin development` (one-time branch creation, with hooks bypassed or via `--no-verify`, since the guard blocks it — creation of the protected branch is the one intended exception), then `git push origin feat/day12-ship`.
-3. Open PR `feat/day12-ship` → `development`; confirm CI is green.
-4. Run `scripts/branch-protection.sh nardineElhasia/360workspacenadine`.
-5. Set `development` as the default target for PRs; later PR `development` → `main`.
+1. `git push --no-verify -u origin main development` (one-time creation of the protected branches; the guard blocks it, so this is the single intended exception), then `git push -u origin feat/day12-submission`.
+2. Open PR `feat/day12-submission` → `development`; confirm CI is green.
+3. Run `scripts/branch-protection.sh nardineElhasia/360workspacenadine`.
+4. Set `development` as the default target for PRs; later PR `development` → `main`.
 
 ## Verification (local, run on 2026-12-10)
 

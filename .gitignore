@@ -61,5 +61,3 @@ coverage
 tmp
 temp
 
-# Bespoke Stencil is FFL-licensed: keep locally, never commit (see apps/web/src/fonts/README.md)
-apps/web/public/fonts/BespokeStencil*
