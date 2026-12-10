@@ -61,7 +61,7 @@ function Frame({
 }) {
 	return (
 		<div
-			className="space-y-3 rounded-xl border bg-card p-3.5 text-sm"
+			className="motion-safe:fade-in space-y-3 rounded-2xl border bg-card p-3.5 text-sm shadow-xs motion-safe:animate-in"
 			data-testid={testId}
 		>
 			<p className="font-heading font-semibold text-sm">{title}</p>
@@ -95,7 +95,12 @@ function PlansCard({ card }: { card: AnswerCard }) {
 		card.ids.length > 0 ? card.ids : plans.data.items.map((p) => p.id);
 	const items = wanted
 		.map((id) => plans.data.items.find((plan) => plan.id === id))
-		.filter((plan) => plan !== undefined);
+		.filter((plan) => plan !== undefined)
+		// The recommended plan leads the comparison.
+		.sort(
+			(a, b) =>
+				Number(b.id === card.highlightId) - Number(a.id === card.highlightId)
+		);
 	if (items.length === 0) {
 		return null;
 	}
@@ -105,31 +110,33 @@ function PlansCard({ card }: { card: AnswerCard }) {
 			testId="assistant-card-plans"
 			title={t.plansTitle}
 		>
-			<div className="grid gap-2">
+			<div
+				className={cn("grid gap-2", items.length > 1 && "grid-cols-2")}
+				data-testid="assistant-plan-grid"
+			>
 				{items.map((plan) => {
 					const recommended = plan.id === card.highlightId;
 					return (
 						<div
 							className={cn(
-								"space-y-2 rounded-lg border p-3",
-								recommended && "border-primary/50 bg-brand-soft/50"
+								"flex flex-col gap-2 rounded-xl border bg-background p-3",
+								recommended &&
+									"border-primary/60 bg-brand-soft/40 ring-1 ring-primary/30"
 							)}
 							data-plan={plan.code}
 							data-recommended={recommended || undefined}
 							key={plan.id}
 						>
-							<div className="flex items-start justify-between gap-2">
-								<p className="font-medium">{localName(plan)}</p>
-								{recommended ? (
-									<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 font-medium text-[11px] text-primary-foreground">
-										<Sparkles aria-hidden className="size-3" />
-										{t.recommended}
-									</span>
-								) : null}
-							</div>
-							<p className="font-heading font-semibold text-lg tabular-nums">
+							{recommended ? (
+								<span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2 py-0.5 font-medium text-[11px] text-primary-foreground">
+									<Sparkles aria-hidden className="size-3" />
+									{t.recommended}
+								</span>
+							) : null}
+							<p className="font-medium leading-tight">{localName(plan)}</p>
+							<p className="font-heading font-semibold text-lg tabular-nums leading-tight">
 								{f.money(plan.priceDirham)}
-								<span className="ms-1 font-normal font-sans text-muted-foreground text-xs">
+								<span className="block font-normal font-sans text-muted-foreground text-xs">
 									{s[`perUnit_${plan.billingUnit}`]}
 								</span>
 							</p>
@@ -140,7 +147,7 @@ function PlansCard({ card }: { card: AnswerCard }) {
 										className="flex items-center gap-1.5"
 										key={credit.creditType}
 									>
-										<Clock aria-hidden className="size-3" />
+										<Clock aria-hidden className="mt-0.5 size-3 shrink-0" />
 										{s.credit(
 											f.number(credit.amount),
 											enumLabel(e, "credit", credit.creditType)
@@ -149,7 +156,7 @@ function PlansCard({ card }: { card: AnswerCard }) {
 								))}
 								{plan.internetMbps ? (
 									<li className="flex items-center gap-1.5">
-										<Wifi aria-hidden className="size-3" />
+										<Wifi aria-hidden className="mt-0.5 size-3 shrink-0" />
 										{s.internet(plan.internetMbps)}
 									</li>
 								) : null}

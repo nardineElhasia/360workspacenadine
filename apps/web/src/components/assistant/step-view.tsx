@@ -39,6 +39,8 @@ import {
 import { assistantText } from "./text";
 
 const NEARBY_DAYS = 5;
+const NOON = 12;
+const EVENING = 17;
 const QUICK_DAYS = 4;
 
 /** Noon on the business day, so formatting never slips to the previous date. */
@@ -171,22 +173,45 @@ export function TimeChips({
 	onPick: (time: string) => void;
 	options: TimeOption[];
 }) {
+	const t = useText(assistantText);
+	// Grouped by part of the day so a long list scans quickly.
+	const periods = [
+		{ label: t.periodMorning, test: (hour: number) => hour < NOON },
+		{
+			label: t.periodAfternoon,
+			test: (hour: number) => hour >= NOON && hour < EVENING,
+		},
+		{ label: t.periodEvening, test: (hour: number) => hour >= EVENING },
+	]
+		.map((period) => ({
+			...period,
+			times: options.filter((option) =>
+				period.test(Number(option.time.slice(0, 2)))
+			),
+		}))
+		.filter((period) => period.times.length > 0);
 	return (
-		<div
-			className="grid grid-cols-4 gap-2 sm:grid-cols-5"
-			data-testid={`assistant-${kind}-options`}
-		>
-			{options.map((option) => (
-				<button
-					className={cn(chip, "px-0")}
-					data-time={option.time}
-					dir="ltr"
-					key={option.time}
-					onClick={() => onPick(option.time)}
-					type="button"
-				>
-					{option.time}
-				</button>
+		<div className="space-y-3" data-testid={`assistant-${kind}-options`}>
+			{periods.map((period) => (
+				<fieldset className="space-y-1.5" key={period.label}>
+					<legend className="mb-1.5 text-muted-foreground text-xs">
+						{period.label}
+					</legend>
+					<div className="grid grid-cols-4 gap-1.5">
+						{period.times.map((option) => (
+							<button
+								className={cn(chip, "h-9 rounded-lg px-0 py-0")}
+								data-time={option.time}
+								dir="ltr"
+								key={option.time}
+								onClick={() => onPick(option.time)}
+								type="button"
+							>
+								{option.time}
+							</button>
+						))}
+					</div>
+				</fieldset>
 			))}
 		</div>
 	);
@@ -335,8 +360,9 @@ function CreditRow({ minutes, type }: { minutes: number; type: SpaceType }) {
 			)}
 			{short ? (
 				<p
-					className="text-warning text-xs"
+					className="rounded-lg bg-warning/10 px-2.5 py-1.5 text-warning text-xs"
 					data-testid="assistant-credit-short"
+					role="alert"
 				>
 					{t.creditShort}
 				</p>
@@ -395,25 +421,45 @@ export function Summary({
 	const { range, space, type } = step;
 	const daily = type.bookingMode === "daily";
 	const minutes = creditMinutes(range);
+	// Same cached query as the credit row: when the balance cannot cover the booking,
+	// editing becomes the main action (the server would refuse; nothing is blocked here).
+	const subscriptions = useQuery({
+		queryFn: () => unwrap(api.me.subscriptions.$get()),
+		queryKey: ["me", "subscriptions"],
+	});
+	const balances = subscriptions.data?.items.find(
+		(item) => item.status === "active"
+	)?.balances as Record<string, number> | undefined;
+	const short =
+		type.consumesCredit !== null &&
+		balances !== undefined &&
+		(balances[type.consumesCredit] ?? 0) < minutes;
 	return (
 		<div
-			className="space-y-4 rounded-xl border bg-card p-4 text-sm"
+			className="overflow-hidden rounded-2xl border bg-card text-sm shadow-xs"
 			data-testid="assistant-summary"
 		>
-			<p className="font-heading font-semibold">{t.summaryTitle}</p>
-			<div className="space-y-3">
-				<Row icon={<MapPin aria-hidden className="size-4" />}>
-					<p className="font-medium">{localName(space)}</p>
-					<p className="text-muted-foreground text-xs">{localName(type)}</p>
-				</Row>
-				<Row icon={<CalendarDays aria-hidden className="size-4" />}>
-					<p>{f.date(range.startsAt)}</p>
-					<p className="text-muted-foreground text-xs" dir="auto">
+			<div className="space-y-1 border-b bg-muted/40 px-4 py-3.5">
+				<p className="font-medium text-muted-foreground text-xs">
+					{t.summaryTitle}
+				</p>
+				<p className="font-heading font-semibold text-base">
+					{localName(space)}
+					<span className="ms-1.5 font-normal font-sans text-muted-foreground text-xs">
+						{localName(type)}
+					</span>
+				</p>
+				<p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
+					<CalendarDays aria-hidden className="size-4 text-brand-text" />
+					<span>{f.date(range.startsAt)}</span>
+					<span className="text-muted-foreground" dir="auto">
 						{daily
 							? t.fullDay(f.time(range.startsAt), f.time(range.endsAt))
 							: `${f.time(range.startsAt)} – ${f.time(range.endsAt)} · ${f.duration(minutes)}`}
-					</p>
-				</Row>
+					</span>
+				</p>
+			</div>
+			<div className="space-y-3 px-4 py-3.5">
 				<CreditRow minutes={minutes} type={type} />
 				<StandingRow />
 				<Row icon={<Wallet aria-hidden className="size-4" />}>
@@ -429,38 +475,43 @@ export function Summary({
 					) : null}
 				</Row>
 			</div>
-			{error ? (
-				<p
-					className="rounded-lg bg-brand-soft px-3 py-2 text-brand-text text-xs"
-					data-testid="assistant-booking-error"
-					role="alert"
-				>
-					{error}
-				</p>
-			) : null}
-			<div className="flex flex-wrap items-center gap-2 border-t pt-4">
-				<Button
-					aria-busy={busy}
-					data-testid="assistant-confirm"
-					disabled={busy}
-					onClick={onConfirm}
-				>
-					{busy ? (
-						<LoaderCircle aria-hidden className="motion-safe:animate-spin" />
-					) : null}
-					{busy ? t.confirming : t.confirm}
-				</Button>
-				<Button
-					data-testid="assistant-edit"
-					disabled={busy}
-					onClick={onEdit}
-					variant="outline"
-				>
-					<Pencil aria-hidden />
-					{t.edit}
-				</Button>
+			<div className="space-y-3 border-t px-4 py-3.5">
+				{error ? (
+					<p
+						className="rounded-lg bg-brand-soft px-3 py-2 text-brand-text text-xs"
+						data-testid="assistant-booking-error"
+						role="alert"
+					>
+						{error}
+					</p>
+				) : null}
+				<div className="flex items-center gap-2">
+					<Button
+						aria-busy={busy}
+						className="h-10 flex-1"
+						data-testid="assistant-confirm"
+						disabled={busy}
+						onClick={onConfirm}
+						variant={short ? "outline" : "default"}
+					>
+						{busy ? (
+							<LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+						) : null}
+						{busy ? t.confirming : t.confirm}
+					</Button>
+					<Button
+						className={cn("h-10", short && "flex-1")}
+						data-testid="assistant-edit"
+						disabled={busy}
+						onClick={onEdit}
+						variant={short ? "default" : "outline"}
+					>
+						<Pencil aria-hidden />
+						{t.edit}
+					</Button>
+				</div>
+				<p className="text-muted-foreground text-xs">{t.confirmHint}</p>
 			</div>
-			<p className="text-muted-foreground text-xs">{t.confirmHint}</p>
 		</div>
 	);
 }

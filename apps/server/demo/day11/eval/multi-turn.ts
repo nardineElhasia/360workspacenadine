@@ -32,6 +32,8 @@ const FIELDS = ["date", "startsAt", "endsAt", "spaceHint"] as const;
 interface Expected {
 	/** The answer must pass the grounding guard (answerStatus "ok"). */
 	answer?: boolean;
+	/** Card kinds the answer must attach. */
+	cards?: string[];
 	/** null: any draft is acceptable (an ambiguous question-or-booking turn). */
 	draft: (KnownBooking & { missingFields: string[] }) | null;
 	/** Each entry must appear in the answer ("a|b" = either). */
@@ -145,6 +147,11 @@ function score(expected: Expected, result: TurnResult): string[] {
 	for (const entry of expected.tools ?? []) {
 		if (!either(entry, (name) => result.toolsUsed.includes(name))) {
 			errors.push("missing-tool");
+		}
+	}
+	for (const kind of expected.cards ?? []) {
+		if (!actual.cards.some((card) => card.kind === kind)) {
+			errors.push("missing-card");
 		}
 	}
 	const answer = latin(actual.answer ?? "");

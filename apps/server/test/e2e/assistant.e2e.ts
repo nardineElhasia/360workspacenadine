@@ -407,6 +407,30 @@ describe("360 Assistant in the browser", () => {
 		await page.close();
 	});
 
+	it("starts a booking from the welcome card without AI and keeps the chat across pages", async () => {
+		const { page, problems } = await openAssistant("en");
+		const before = turns.length;
+		await page.click('[data-testid="assistant-start-card"]');
+		await waitForStep(page, "type");
+		expect(turns.length).toBe(before);
+
+		// Minimize, move to another page, reopen: the conversation and the step remain.
+		await page.click('[data-testid="assistant-close"]');
+		await page.click('a[href="/bookings"]');
+		await page.waitForFunction(() => location.pathname.startsWith("/bookings"));
+		await page.click('[data-testid="assistant-launcher"]');
+		await waitForStep(page, "type");
+		expect(await page.$$('[data-role="member"]')).toHaveLength(1);
+
+		// A full reload keeps it too (per-tab, per-user storage).
+		await page.reload({ waitUntil: "domcontentloaded" });
+		await page.waitForSelector('[data-testid="assistant-launcher"]');
+		await page.click('[data-testid="assistant-launcher"]');
+		await waitForStep(page, "type");
+		expect(problems).toEqual([]);
+		await page.close();
+	});
+
 	it("answers a pricing question with a live plans card and no booking pickers", async () => {
 		const { page, problems } = await openAssistant("en");
 		await say(page, "How much are the plans?");

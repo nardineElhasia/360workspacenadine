@@ -35,8 +35,20 @@ It tells questions apart from booking requests: a question leaves the booking in
   - overtime terms and the cancellation deadline;
   - how payment works.
 - Books only when the member presses **Confirm booking**, through the existing `POST /bookings`.
-- Other features: a branded avatar, a welcome message, data-driven suggestions, a typing indicator, a "new conversation" action and auto-scroll.
+- Other features: a branded avatar, a typing indicator, a "new conversation" action and auto-scroll (an answer with cards scrolls to its start).
 - Layout: an expandable panel on desktop, full screen on phones, RTL and LTR, light and dark.
+
+## Experience (redesign, 2026-12-10)
+
+- **Launcher:** brand-red button with a short entrance animation. The page keeps room at the bottom so it never covers content. It turns into "minimize" while the chat is open.
+- **Welcome:** a personal greeting ("Hi Demo") and four start cards: Book a space, Prices and plans, Compare plans, Free today. "Book a space" and "Free today" open the pickers directly with no AI request. More example questions sit below.
+- **Messages:** member messages in a soft brand tint and assistant messages in neutral grey (red stays the accent: launcher, actions, highlights). Consecutive assistant messages share one avatar.
+- **Input:** one rounded field with the send button inside; Enter sends, Shift+Enter adds a line, nothing is sent while composing (IME) or while a reply is pending.
+- **Keeping the conversation:** minimizing only hides the panel. The conversation and any booking in progress are kept in this browser tab per signed-in user (`chat-store.ts`, sessionStorage), so they survive page changes and reloads. "New conversation" clears them; another account in the same tab never sees them.
+- **Plans:** a two-column comparison, with the recommended plan first and marked "Recommended". When a card is attached, the model keeps the text to two or three sentences.
+- **Times:** start and end slots grouped into Morning, Afternoon and Evening.
+- **Summary:** space and date/time as the heading, then credit, charges, payment and overtime, then a full-width Confirm. When the balance cannot cover the booking, a highlighted warning appears and Edit becomes the main action (the server still decides; nothing is blocked in the browser).
+
 
 ## Architecture
 
@@ -112,19 +124,20 @@ components/assistant/assistant.tsx  ── text ──▶   POST /api/v1/dev/ai/
 | Suite | Result |
 |---|---|
 | Day 11 10-case evaluation (live SDK, regression) | **10/10**, 0 errors, $0.125 (`docs/day-11/eval/results-assistant-tools.json`) |
-| Multi-turn evaluation (live SDK, tools on fixture data), 22 conversations / 29 turns | **29/29**, $0.46 (`eval/results-tools-v2.json`) |
+| Multi-turn evaluation (live SDK, tools on fixture data), 22 conversations / 29 turns | **29/29**, $0.46 (`eval/results-tools-v2.json`); after the redesign prompt change (short answers with cards, card checks added) **28/29** (`eval/results-redesign.json`: q1 answered correctly with the plans card, but listed 2 of the 4 missing fields of the untouched empty draft) |
 | Server route tests (`test/day11-assistant.test.ts`) | 16/16: access, delimiting, injection stripping, Zod 422, input 400, redaction, 503, rate limit, withheld unverified answer |
 | Tool and grounding tests (`test/day11-assistant-tools.test.ts`) | 8/8: exact allow-list, no user-id argument, argument validation, grounding (Arabic digits, sums/differences, invented prices), card-id filtering |
 | Web engine unit tests (`components/assistant/conversation.test.ts`) | 18/18 |
-| Browser end-to-end tests (`test/e2e/assistant.e2e.ts`) | 5/5 (details below) |
+| Browser end-to-end tests (`test/e2e/assistant.e2e.ts`) | 6/6 (details below); full browser suite 48/48 |
 | Production build | assistant JS absent from `.next/static` and `dist/` (grep) |
 
 The first run of the extended evaluation (`results-tools-v1.json`, 19/29) found two things: the dataset expected the wrong missing-fields list for an empty draft (fixed in the dataset), and the guard withheld correct arithmetic (Advanced − Pro = 240 LYD; 135 − 120 = 15 minutes left). The guard now accepts a sum or difference of two sourced figures and the booking's length; percentages and ratios are still withheld.
 
-The browser tests cover five cases:
+The browser tests cover six cases:
 
 - A correction followed by a booking in the database with −120 credit.
 - A pricing question answered with a live plans card and no booking pickers.
+- The "Book a space" card starts without an AI request, and the conversation survives minimize, page change and reload.
 - An Arabic RTL full-screen phone flow finished with pickers after a single AI call.
 - A friendly timeout error.
 - The assistant is not offered to staff.
@@ -140,7 +153,8 @@ The browser tests cover five cases:
 - The evaluation is small (29 turns); it shows the behaviour works but does not prove it across the board.
 - The grounding guard checks numbers, not wording: a wrong statement without a number (for example a misread policy) is not caught; sums or differences of unrelated figures also pass.
 - Each answer costs one Claude call with tool turns (about $0.01–0.03 in the evaluation).
-- Conversations are not stored; a reload starts over.
+- Conversations are kept only in the browser tab (sessionStorage); closing the tab ends them.
+- The timeout state is covered by the scripted browser test, not reproduced against the live model.
 - The turn budget is kept in memory, per server process.
 - A "today" request after opening hours have started is refused by the existing self-service rule, and the assistant offers other times or days.
 - Development only. Before production it needs its own review: costs, a server-side model key, persistent rate limiting and monitoring.
@@ -148,6 +162,6 @@ The browser tests cover five cases:
 ## Files
 
 - Server: `apps/server/demo/day11/assistant.ts`, `assistant-tools.ts` (tools, guard), `workspace-data.ts` (member-scoped reads), `http.ts` (route), `booking-draft.ts` (shared `runStructured`), `eval/multi-turn.ts`
-- Web: `apps/web/src/components/assistant/` (`assistant.tsx`, `answer-cards.tsx`, `step-view.tsx`, `conversation.ts`, `booking-logic.ts`, `text.ts`), `app/(app)/bookings/booking-rules.ts`
+- Web: `apps/web/src/components/assistant/` (`assistant.tsx`, `answer-cards.tsx`, `chat-store.ts`, `step-view.tsx`, `conversation.ts`, `booking-logic.ts`, `text.ts`), `app/(app)/bookings/booking-rules.ts`
 - Tests: `apps/server/test/day11-assistant.test.ts`, `apps/server/test/day11-assistant-tools.test.ts`, `apps/server/test/e2e/assistant.e2e.ts`, `apps/web/src/components/assistant/conversation.test.ts`
 - Data: `docs/360-assistant/eval/conversations.json`, `eval/workspace-fixture.json`

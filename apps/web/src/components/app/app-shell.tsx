@@ -260,6 +260,7 @@ function AccountMenu({ session }: { session: AppSession }) {
 export function AppShell({ children }: { children: ReactNode }) {
 	const t = useText(commonText);
 	const session = useAppSession();
+	const withAssistant = Boolean(Assistant) && session.role === "subscriber";
 	const { locale } = useLocale();
 	const online = useOnline();
 	const [menuOpen, setMenuOpen] = useState(false);
@@ -311,7 +312,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 						<AccountMenu session={session} />
 					</div>
 				</header>
-				<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+				<main
+					className={cn(
+						"mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+						// Room for the assistant launcher, so it never covers the last row.
+						withAssistant && "pb-24 lg:pb-24"
+					)}
+				>
 					{online ? null : (
 						<div className="mb-3">
 							<OfflineNotice />
@@ -320,7 +327,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					{children}
 				</main>
 			</div>
-			{Assistant && session.role === "subscriber" ? <Assistant /> : null}
+			{Assistant && withAssistant ? <Assistant /> : null}
 		</div>
 	);
 }

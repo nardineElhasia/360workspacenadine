@@ -14,13 +14,17 @@ import { Button } from "@360workspacenadine/ui/components/button";
 import { cn } from "@360workspacenadine/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+	CalendarClock,
+	CalendarPlus,
+	ChevronDown,
 	CircleCheck,
 	Maximize2,
 	MessagesSquare,
 	Minimize2,
 	RotateCcw,
+	Scale,
 	SendHorizontal,
-	X,
+	Tag,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -45,7 +49,9 @@ import { ApiError, api, json, unwrap } from "@/lib/api";
 import { useFormat } from "@/lib/format";
 import { useLocalName, useText } from "@/lib/i18n";
 import { useErrorText } from "@/lib/query";
+import { useAppSession } from "@/lib/session";
 import { type AnswerCard, AnswerCards } from "./answer-cards";
+import { clearChat, loadChat, saveChat } from "./chat-store";
 import {
 	type AvailableSpace,
 	type BookingState,
@@ -157,39 +163,59 @@ function turnErrorText(error: unknown, t: AssistantText, fallback: string) {
 export function Assistant() {
 	const t = useText(assistantText);
 	const [open, setOpen] = useState(false);
+	// Once opened, the panel stays mounted: minimizing only hides it, so the
+	// conversation (and a booking in progress) is kept.
+	const [mounted, setMounted] = useState(false);
 	const close = useCallback(() => setOpen(false), []);
+	const toggle = () => {
+		setMounted(true);
+		setOpen((value) => !value);
+	};
 	return (
 		<>
-			{open ? <ChatPanel onClose={close} /> : null}
+			{mounted ? <ChatPanel onClose={close} open={open} /> : null}
 			<button
 				aria-expanded={open}
-				aria-label={open ? t.close : t.open}
+				aria-label={open ? t.minimize : t.open}
 				className={cn(
-					"fixed end-5 bottom-5 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-black/15 shadow-lg transition-[transform,background-color] duration-200 ease-out-soft hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 active:scale-95",
+					"fixed end-5 bottom-5 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 ring-4 ring-background transition-[transform,background-color] duration-200 ease-out-soft hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-ring/60 active:scale-95",
+					"motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:animate-in motion-safe:duration-500",
 					open && "max-sm:hidden"
 				)}
 				data-testid="assistant-launcher"
-				onClick={() => setOpen((value) => !value)}
+				onClick={toggle}
+				title={open ? t.minimize : t.open}
 				type="button"
 			>
-				{open ? (
-					<X aria-hidden className="size-6" />
-				) : (
-					<MessagesSquare aria-hidden className="size-6" />
-				)}
+				<span
+					className="transition-transform duration-200 ease-out-soft"
+					key={open ? "open" : "closed"}
+				>
+					{open ? (
+						<ChevronDown aria-hidden className="size-6" />
+					) : (
+						<MessagesSquare aria-hidden className="size-6" />
+					)}
+				</span>
 			</button>
 		</>
 	);
 }
 
 /** Branded avatar: the "360" numerals in the heading face on brand red (not a logo). */
-function Avatar({ size = "sm" }: { size?: "sm" | "md" }) {
+const AVATAR_SIZES = {
+	lg: "size-14 text-base",
+	md: "size-9 text-xs",
+	sm: "size-7 text-[10px]",
+} as const;
+
+function Avatar({ size = "sm" }: { size?: keyof typeof AVATAR_SIZES }) {
 	return (
 		<span
 			aria-hidden
 			className={cn(
 				"flex shrink-0 items-center justify-center rounded-full bg-primary font-bold font-heading text-primary-foreground tracking-tight",
-				size === "md" ? "size-9 text-xs" : "size-7 text-[10px]"
+				AVATAR_SIZES[size]
 			)}
 		>
 			360
@@ -241,7 +267,9 @@ function stepQuestion(
 	}
 }
 
-function ChatPanel({ onClose }: { onClose: () => void }) {
+function ChatPanel({ onClose, open }: { onClose: () => void; open: boolean }) {
+	const session = useAppSession();
+	const userId = session.me.id;
 	const t = useText(assistantText);
 	const f = useFormat();
 	const localName = useLocalName();
@@ -250,22 +278,34 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 	const types = useSpaceTypes();
 	const typeList = useMemo(() => types.data?.items ?? [], [types.data]);
 	const [today] = useState(tripoliToday);
-	const idRef = useRef(1);
+	const idRef = useRef(0);
 	const welcome = useCallback(
 		(): Message[] => [{ id: 0, role: "assistant", text: t.welcome }],
 		[t.welcome]
 	);
-	const [messages, setMessages] = useState<Message[]>(welcome);
-	const [state, setState] = useState<BookingState>({});
+	const [stored] = useState(() => loadChat<Message>(userId));
+	const [messages, setMessages] = useState<Message[]>(
+		() => stored?.messages ?? welcome()
+	);
+	const [state, setState] = useState<BookingState>(stored?.state ?? {});
 	const [alternatives, setAlternatives] = useState(false);
-	const [booked, setBooked] = useState(false);
+	const [booked, setBooked] = useState(stored?.booked ?? false);
 	// The pickers appear only once the member is actually booking, not after a question.
-	const [bookingActive, setBookingActive] = useState(false);
+	const [bookingActive, setBookingActive] = useState(
+		stored?.bookingActive ?? false
+	);
 	const [draft, setDraft] = useState("");
 	const [expanded, setExpanded] = useState(false);
 	const [bookingError, setBookingError] = useState<string | null>(null);
 	const endRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLTextAreaElement>(null);
+	if (idRef.current === 0) {
+		idRef.current = Math.max(0, ...messages.map((message) => message.id)) + 1;
+	}
+
+	useEffect(() => {
+		saveChat(userId, { booked, bookingActive, messages, state });
+	}, [userId, booked, bookingActive, messages, state]);
 
 	const type = typeList.find((item) => item.id === state.typeId);
 	const availability = useQuery({
@@ -384,16 +424,28 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 	// Auto-scroll to the newest message or question.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-run whenever the conversation grows.
 	useEffect(() => {
+		if (!open) {
+			return;
+		}
 		const reduce = window.matchMedia(
 			"(prefers-reduced-motion: reduce)"
 		).matches;
-		endRef.current?.scrollIntoView({
-			behavior: reduce ? "auto" : "smooth",
-			block: "end",
-		});
-	}, [messages, busy, step.kind]);
+		const behavior = reduce ? "auto" : "smooth";
+		// An answer with cards is long: show its start, not the bottom of the last card.
+		const latest = messages.at(-1);
+		if (!busy && latest?.cards?.length) {
+			document
+				.querySelector(`[data-message-id="${latest.id}"]`)
+				?.scrollIntoView({ behavior, block: "start" });
+			return;
+		}
+		endRef.current?.scrollIntoView({ behavior, block: "end" });
+	}, [messages, busy, step.kind, open]);
 
 	useEffect(() => {
+		if (!open) {
+			return;
+		}
 		inputRef.current?.focus();
 		const onKey = (event: globalThis.KeyboardEvent) => {
 			if (event.key === "Escape") {
@@ -402,7 +454,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		};
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [onClose]);
+	}, [onClose, open]);
 
 	const send = (text: string) => {
 		const message = text.trim().slice(0, MAX_MESSAGE);
@@ -444,6 +496,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		book.reset();
 		update({});
 		setBookingActive(false);
+		clearChat(userId);
 		setMessages(welcome());
 		inputRef.current?.focus();
 	};
@@ -493,10 +546,18 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		},
 	};
 
+	// Starting a booking needs no AI call: the pickers ask for the rest.
+	const startBooking = (date?: string) => {
+		say({
+			role: "member",
+			text: date ? t.suggestToday : t.startBookingMessage,
+		});
+		update(date ? { date } : {});
+	};
+
 	const suggestions = useMemo(() => {
 		const [first, second] = typeList;
 		return [
-			t.suggestPrices,
 			t.suggestBalance,
 			t.suggestHours,
 			first ? t.suggestBook(localName(first)) : null,
@@ -504,32 +565,41 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 		].filter((item): item is string => Boolean(item));
 	}, [typeList, t, localName]);
 	const fresh = messages.length === 1;
-	const showSuggestions = !busy && (fresh || messages.at(-1)?.suggest === true);
+	const firstName = session.me.name?.split(" ")[0] ?? "";
+	const showSuggestions = !(busy || fresh) && messages.at(-1)?.suggest === true;
 
 	return (
 		<section
 			aria-label={t.assistantName}
 			className={cn(
 				"fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-foreground",
-				"sm:inset-auto sm:end-5 sm:bottom-24 sm:rounded-2xl sm:border sm:shadow-2xl sm:shadow-black/10",
+				"sm:inset-auto sm:end-5 sm:bottom-24 sm:rounded-3xl sm:border sm:shadow-2xl sm:shadow-black/15 dark:sm:shadow-black/50",
+				!open && "hidden",
 				expanded
-					? "sm:top-5 sm:w-[min(44rem,calc(100vw-2.5rem))]"
-					: "sm:h-[min(42rem,calc(100svh-8rem))] sm:w-[25rem]",
+					? "sm:top-20 sm:w-[min(44rem,calc(100vw-2.5rem))]"
+					: "sm:h-[min(44rem,calc(100svh-8rem))] sm:w-[26rem]",
 				"motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:animate-in motion-safe:duration-200"
 			)}
 			data-testid="assistant-panel"
 			role="dialog"
 		>
-			<header className="flex h-16 shrink-0 items-center gap-3 border-b px-4">
-				<Avatar size="md" />
-				<div className="min-w-0 flex-1">
-					<p className="truncate font-heading font-semibold text-sm">
-						{t.assistantName}
-					</p>
-					<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
-						<span aria-hidden className="size-1.5 rounded-full bg-success" />
-						{t.devPreview}
-					</p>
+			<header className="flex shrink-0 items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)]">
+				<div className="flex h-16 min-w-0 flex-1 items-center gap-3">
+					<span className="relative">
+						<Avatar size="md" />
+						<span
+							aria-hidden
+							className="absolute -end-0.5 -bottom-0.5 size-3 rounded-full border-2 border-background bg-success"
+						/>
+					</span>
+					<div className="min-w-0 flex-1">
+						<p className="truncate font-heading font-semibold text-sm">
+							{t.assistantName}
+						</p>
+						<p className="truncate text-muted-foreground text-xs">
+							{t.devPreview}
+						</p>
+					</div>
 				</div>
 				<Button
 					aria-label={t.newConversation}
@@ -543,6 +613,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 				</Button>
 				<Button
 					aria-label={t.expand}
+					aria-pressed={expanded}
 					className="max-sm:hidden"
 					onClick={() => setExpanded((value) => !value)}
 					size="icon"
@@ -552,32 +623,45 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 					{expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
 				</Button>
 				<Button
-					aria-label={t.close}
+					aria-label={t.minimize}
 					data-testid="assistant-close"
 					onClick={onClose}
 					size="icon"
-					title={t.close}
+					title={t.minimize}
 					variant="ghost"
 				>
-					<X aria-hidden />
+					<ChevronDown aria-hidden />
 				</Button>
 			</header>
 
 			<div
 				aria-live="polite"
-				className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5"
+				className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-5 [scrollbar-gutter:stable]"
 				data-testid="assistant-log"
 				role="log"
 			>
-				{messages.map((message) => (
-					<Bubble key={message.id} message={message} />
+				{fresh ? (
+					<Welcome
+						name={firstName}
+						onBook={() => startBooking()}
+						onSend={send}
+						onToday={() => startBooking(today)}
+						secondary={suggestions}
+					/>
+				) : null}
+				{messages.slice(1).map((message, index, list) => (
+					<Bubble
+						first={list[index - 1]?.role !== message.role}
+						key={message.id}
+						message={message}
+					/>
 				))}
 				{showSuggestions ? (
 					<div
 						className="flex flex-wrap gap-2 ps-9"
-						data-testid="assistant-suggestions"
+						data-testid="assistant-help-suggestions"
 					>
-						{suggestions.map((text) => (
+						{[t.suggestPrices, ...suggestions].map((text) => (
 							<button
 								className="rounded-full border bg-background px-3 py-1.5 text-start text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft hover:text-brand-text"
 								dir="auto"
@@ -616,46 +700,149 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 			</div>
 
 			<form
-				className="flex shrink-0 items-end gap-2 border-t bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+				className="shrink-0 bg-background px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 				onSubmit={submit}
 			>
-				<label className="sr-only" htmlFor="assistant-input">
-					{t.inputLabel}
-				</label>
-				<textarea
-					className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 sm:text-sm dark:bg-card"
-					data-testid="assistant-input"
-					dir="auto"
-					id="assistant-input"
-					maxLength={MAX_MESSAGE}
-					onChange={(event) => setDraft(event.target.value)}
-					onKeyDown={onKeyDown}
-					placeholder={t.inputPlaceholder}
-					ref={inputRef}
-					rows={1}
-					value={draft}
-				/>
-				<Button
-					aria-label={t.send}
-					className="size-10 rounded-xl"
-					data-testid="assistant-send"
-					disabled={busy || draft.trim().length === 0}
-					size="icon"
-					type="submit"
-				>
-					<SendHorizontal aria-hidden className="rtl:-scale-x-100" />
-				</Button>
+				<div className="flex items-end gap-1.5 rounded-2xl border bg-muted/40 p-1.5 transition-[border-color,box-shadow] focus-within:border-foreground/25 focus-within:bg-background focus-within:shadow-sm dark:bg-card">
+					<label className="sr-only" htmlFor="assistant-input">
+						{t.inputLabel}
+					</label>
+					<textarea
+						className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-base outline-none [field-sizing:content] placeholder:text-muted-foreground sm:text-sm"
+						data-testid="assistant-input"
+						dir="auto"
+						id="assistant-input"
+						maxLength={MAX_MESSAGE}
+						onChange={(event) => setDraft(event.target.value)}
+						onKeyDown={onKeyDown}
+						placeholder={t.inputPlaceholder}
+						ref={inputRef}
+						rows={1}
+						value={draft}
+					/>
+					<Button
+						aria-label={t.send}
+						className="size-10 shrink-0 rounded-xl disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+						data-testid="assistant-send"
+						disabled={busy || draft.trim().length === 0}
+						size="icon"
+						type="submit"
+					>
+						<SendHorizontal aria-hidden className="rtl:-scale-x-100" />
+					</Button>
+				</div>
 			</form>
 		</section>
 	);
 }
 
-function Bubble({ message }: { message: Message }) {
+const SUGGESTION_CARD =
+	"group flex min-h-20 flex-col items-start gap-2 rounded-2xl border bg-card p-3 text-start transition-[border-color,background-color,transform] duration-200 ease-out-soft hover:border-primary/40 hover:bg-brand-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]";
+
+/** First screen: a personal greeting and the four most common starts. */
+function Welcome({
+	name,
+	onBook,
+	onSend,
+	onToday,
+	secondary,
+}: {
+	name: string;
+	onBook: () => void;
+	onSend: (text: string) => void;
+	onToday: () => void;
+	secondary: string[];
+}) {
+	const t = useText(assistantText);
+	const cards = [
+		{
+			hint: t.cardBookHint,
+			icon: CalendarPlus,
+			label: t.cardBook,
+			onClick: onBook,
+		},
+		{
+			hint: t.cardPricesHint,
+			icon: Tag,
+			label: t.cardPrices,
+			onClick: () => onSend(t.suggestPrices),
+		},
+		{
+			hint: t.cardCompareHint,
+			icon: Scale,
+			label: t.cardCompare,
+			onClick: () => onSend(t.suggestCompare),
+		},
+		{
+			hint: t.cardTodayHint,
+			icon: CalendarClock,
+			label: t.cardToday,
+			onClick: onToday,
+		},
+	];
+	return (
+		<div
+			className="motion-safe:fade-in space-y-5 pt-2 pb-1 motion-safe:animate-in motion-safe:duration-300"
+			data-testid="assistant-suggestions"
+		>
+			<div className="flex flex-col items-center gap-3 text-center">
+				<Avatar size="lg" />
+				<div className="space-y-1">
+					<p className="font-heading font-semibold text-xl">
+						{t.greeting(name)}
+					</p>
+					<p className="mx-auto max-w-72 text-muted-foreground text-sm">
+						{t.greetingSub}
+					</p>
+				</div>
+			</div>
+			<div className="grid grid-cols-2 gap-2">
+				{cards.map((card) => (
+					<button
+						className={SUGGESTION_CARD}
+						data-testid="assistant-start-card"
+						key={card.label}
+						onClick={card.onClick}
+						type="button"
+					>
+						<span className="flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
+							<card.icon aria-hidden className="size-4" />
+						</span>
+						<span className="space-y-0.5">
+							<span className="block font-medium text-sm">{card.label}</span>
+							<span className="block text-muted-foreground text-xs leading-snug">
+								{card.hint}
+							</span>
+						</span>
+					</button>
+				))}
+			</div>
+			<div className="space-y-2">
+				<p className="text-muted-foreground text-xs">{t.moreQuestions}</p>
+				<div className="flex flex-wrap gap-2">
+					{secondary.map((text) => (
+						<button
+							className="rounded-full border bg-background px-3 py-1.5 text-start text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+							dir="auto"
+							key={text}
+							onClick={() => onSend(text)}
+							type="button"
+						>
+							{text}
+						</button>
+					))}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function Bubble({ first, message }: { first: boolean; message: Message }) {
 	if (message.role === "member") {
 		return (
-			<div className="flex justify-end">
+			<div className={cn("flex justify-end", first && "pt-2")}>
 				<p
-					className="motion-safe:fade-in max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-primary px-3.5 py-2 text-primary-foreground text-sm motion-safe:animate-in"
+					className="motion-safe:fade-in motion-safe:slide-in-from-bottom-1 max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-brand-soft px-3.5 py-2 text-foreground text-sm leading-relaxed motion-safe:animate-in"
 					data-role="member"
 					dir="auto"
 				>
@@ -665,13 +852,18 @@ function Bubble({ message }: { message: Message }) {
 		);
 	}
 	return (
-		<div className="space-y-2">
-			<div className="flex items-end gap-2">
-				<Avatar />
+		<div
+			className={cn("scroll-mt-3 space-y-2", first && "pt-2")}
+			data-message-id={message.id}
+		>
+			<div className="flex items-start gap-2">
+				{first ? <Avatar /> : <span aria-hidden className="w-7 shrink-0" />}
 				<div
 					className={cn(
-						"motion-safe:fade-in max-w-[85%] space-y-2 rounded-2xl rounded-es-md px-3.5 py-2 text-sm motion-safe:animate-in",
-						message.tone === "error" && "bg-brand-soft text-brand-text",
+						"motion-safe:fade-in motion-safe:slide-in-from-bottom-1 max-w-[85%] space-y-2 rounded-2xl px-3.5 py-2 text-sm leading-relaxed motion-safe:animate-in",
+						first && "rounded-ss-md",
+						message.tone === "error" &&
+							"border border-primary/25 bg-brand-soft text-brand-text",
 						message.tone === "success" && "bg-success/10 text-success",
 						message.tone ? "" : "bg-muted"
 					)}
@@ -713,9 +905,9 @@ function Bubble({ message }: { message: Message }) {
 
 function Typing({ label }: { label: string }) {
 	return (
-		<div className="flex items-end gap-2" data-testid="assistant-typing">
+		<div className="flex items-start gap-2 pt-2" data-testid="assistant-typing">
 			<Avatar />
-			<div className="flex items-center gap-1 rounded-2xl rounded-es-md bg-muted px-3.5 py-3">
+			<div className="motion-safe:fade-in flex items-center gap-1 rounded-2xl rounded-ss-md bg-muted px-3.5 py-3 motion-safe:animate-in">
 				<span className="sr-only">{label}</span>
 				{[0, 150, 300].map((delay) => (
 					<span
@@ -821,9 +1013,9 @@ function ActiveStep({
 			data-testid="assistant-step"
 		>
 			{question ? (
-				<div className="flex items-end gap-2">
+				<div className="flex items-start gap-2 pt-2">
 					<Avatar />
-					<p className="max-w-[85%] rounded-2xl rounded-es-md bg-muted px-3.5 py-2 text-sm">
+					<p className="motion-safe:fade-in max-w-[85%] rounded-2xl rounded-ss-md bg-muted px-3.5 py-2 text-sm leading-relaxed motion-safe:animate-in">
 						{question}
 					</p>
 				</div>

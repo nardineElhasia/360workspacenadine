@@ -316,7 +316,7 @@
             "intents": ["question"],
             "tools": ["list_plans"],
             "answer": true,
-            "facts": ["45", "480", "720"]
+            "cards": ["plans"]
           }
         }
       ]
@@ -339,7 +339,8 @@
             "intents": ["question"],
             "tools": ["list_plans"],
             "answer": true,
-            "facts": ["480", "720"]
+            "facts": ["480", "720"],
+            "cards": ["plans"]
           }
         }
       ]
@@ -474,7 +475,8 @@
             },
             "intents": ["question"],
             "tools": ["list_plans"],
-            "answer": true
+            "answer": true,
+            "cards": ["plans"]
           }
         }
       ]
