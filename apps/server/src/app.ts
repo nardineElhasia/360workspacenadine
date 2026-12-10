@@ -18,6 +18,7 @@ import {
 import { receptionAttendanceRoutes } from "./modules/attendance/routes";
 import { bookingRoutes, receptionRoutes } from "./modules/bookings/routes";
 import { adminChargeRoutes, myChargeRoutes } from "./modules/charges/routes";
+import { cronJobRoutes } from "./modules/cron/routes";
 import { healthRoutes } from "./modules/health/routes";
 import {
 	adminInsightRoutes,
@@ -51,6 +52,8 @@ const MAX_BODY_BYTES = 100 * 1024;
 
 export interface AppOptions {
 	corsOrigin: string;
+	/** Shared secret of GET /api/cron/jobs (scheduled jobs on serverless hosts); unset disables it. */
+	cronSecret?: string;
 	/** Development-only routes under /api/v1/dev (never passed in production). */
 	devRoutes?: Hono<AppEnv>;
 	logRequests?: boolean;
@@ -89,6 +92,8 @@ export function createApp(deps: AppDeps, options: AppOptions) {
 		c.set("deps", deps);
 		await next();
 	});
+
+	app.route("/api/cron", cronJobRoutes(options.cronSecret));
 
 	app.on(["POST", "GET"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
 
