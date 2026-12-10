@@ -1,9 +1,21 @@
-# Lefthook configuration
-# https://github.com/evilmartians/lefthook
+# Lefthook configuration — https://github.com/evilmartians/lefthook
+# Install hooks: npx lefthook install   (see docs/day-12/README.md)
 
 pre-commit:
   jobs:
+    - name: block-sensitive-files
+      run: sh scripts/guard-secrets.sh {staged_files}
     - name: ultracite
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,graphql,gql}"
       run: npx ultracite fix {staged_files}
       stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: block-protected-branches
+      run: sh scripts/guard-push.sh
+      use_stdin: true
+    - name: lint
+      run: npm run check
+    - name: types
+      run: npm run check-types
