@@ -74,8 +74,31 @@ Limitations: branch protection on a **private** repo needs GitHub Pro/Team (free
 
 Notes: the red commit needed `--no-verify` locally because Lefthook (pre-push types check) would otherwise block it; this bypassed a local hook only, never GitHub protection.
 
-## Remaining blockers
+## Branch protection limitation (HTTP 403)
 
-1. **Branch protection / required checks:** needs GitHub Pro (or Team) for this private repo, or making it public. Both are the owner's decision (public would expose the repository). Afterwards run `scripts/branch-protection.sh nardineElhasia/360workspacenadine`, then re-run the red-PR demo to confirm the merge button is blocked.
-2. **"Both repositories":** this project is one monorepo; only `nardineElhasia/360workspacenadine` was configured. The second repository intended by the trainer (probably the course repository) was not touched, per the project rule never to modify it. Please name it if it should be set up.
-3. Merging #1 and #2 into `development` and later `development` → `main` awaits approval.
+`PUT /repos/nardineElhasia/360workspacenadine/branches/{development,main}/protection` and `GET /rulesets` both return **403 "Upgrade to GitHub Pro or make this repository public to enable this feature."** The repository is private on a plan without branch protection. Therefore:
+
+- `main` and `development` are **not protected**; required checks and "require PR" are **not enforced** by GitHub.
+- A failing PR is **not blocked** from merging (PR #3 showed `MERGEABLE`/`UNSTABLE` while red). This is only avoided by process: merge only green PRs.
+- `scripts/branch-protection.sh` is ready; run it once the account supports it (GitHub Pro/Team, or a public repository, which has not been done and needs the owner's explicit approval). Afterwards re-run a red PR to confirm the merge button is blocked.
+- The local Lefthook pre-push guard blocks direct pushes to `main`/`development` from this machine only.
+
+## Merge flow executed
+
+1. PR #1 (CI, Lefthook, skill) green → merged into `development` with a merge commit.
+2. `development` merged into the #2 branch (no conflicts), CI re-run green → PR #2 merged into `development`.
+3. Release PR [#4](https://github.com/nardineElhasia/360workspacenadine/pull/4) `development` → `main` (Branch flow check passes only for `development` as head) → merged after green CI with the owner's approval.
+
+## Acceptance checklist
+
+- [x] Branch flow feature → PR + CI → `development` → PR + CI → `main` (used for #1, #2, #4)
+- [x] CI workflow on pull requests: install, lint/format, types, tests with isolated Postgres, build; no secrets, no paid AI evals
+- [x] Green CI evidence: #1, #2 (links above)
+- [x] Red CI evidence: #3 (deliberate type error)
+- [x] Fixed to green: #3 after revert; PR closed unmerged
+- [x] Lefthook pre-commit (Biome + secret/credential/.data guard) and pre-push (protected-branch guard, lint, types) verified locally
+- [x] PR description skill used (`.claude/skills/pr-description/SKILL.md`)
+- [x] No restricted font binaries (only Alexandria and Space Grotesk, OFL), no secrets in history; repository kept private
+- [x] Nothing deployed; trainer/course repository not touched; no extra repository created
+- [ ] Branch protection enforced: **blocked by HTTP 403 (plan)**
+- [ ] Failed PR blocked from merging: **not demonstrable until protection is enabled**
